@@ -389,6 +389,7 @@ internal static class FetchEngine
 
         var preflight = new ResourceRequest(uri, request.Kind)
         {
+            Destination = string.Empty,
             Method = "OPTIONS",
             Headers = headers,
             InitiatorOrigin = origin == "null" ? null : origin,

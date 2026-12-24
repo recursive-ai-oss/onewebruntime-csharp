@@ -32,6 +32,10 @@ internal sealed class ScriptAgent
     /// <summary>The document whose realm <paramref name="realm"/> is; null for a realm that is not a document's main one.</summary>
     internal ScriptingContext? DocumentOf(JsRealm realm) => _documents.TryGetValue(realm, out ScriptingContext? document) ? document : null;
 
+    /// <summary>The document whose realm a function was made in, or null.</summary>
+    internal ScriptingContext? DocumentOfFunction(JsObject function) =>
+        RealmOfOrNull(Engine!.MainRealm, function) is { } realm ? DocumentOf(realm) : null;
+
     /// <summary>
     /// The document whose realm a promise comes from, found through its constructor, when that is not <paramref name="first"/>, the
     /// document the engine was made for; else null.

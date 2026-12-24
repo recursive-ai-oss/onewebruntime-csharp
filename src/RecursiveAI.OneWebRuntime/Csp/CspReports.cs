@@ -156,6 +156,7 @@ internal static class CspReports
         string? initiator = source.Origin == "null" ? null : source.Origin;
         ResourceRequest Request(string method, List<KeyValuePair<string, string>> headers, byte[]? content = null) => new(url, ResourceKind.Other)
         {
+            Destination = "report",
             Method = method,
             Body = content,
             Headers = headers,

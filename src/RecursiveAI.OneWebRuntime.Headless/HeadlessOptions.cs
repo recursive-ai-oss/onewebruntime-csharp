@@ -117,6 +117,9 @@ public sealed class HeadlessOptions
     /// <summary>The screen for the Fullscreen API. Default: every request the standard allows is granted.</summary>
     public RecursiveAI.OneWebRuntime.Host.IFullscreenHost? Fullscreen { get; init; }
 
+    /// <summary>What <c>window.print()</c> does (<see cref="WebHost.Print"/>). Default: nothing.</summary>
+    public Action<RecursiveAI.OneWebRuntime.Hosting.ScriptingContext>? Print { get; init; }
+
     private Action<HeadlessPage>? _beforeScripts;
 
     // A copy with another BeforeScripts: every other setting is the caller's.

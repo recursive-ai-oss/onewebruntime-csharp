@@ -134,6 +134,14 @@ public sealed class WebHost
     /// <summary>The system clipboard behind <c>navigator.clipboard</c> and the clipboard events. Default none: the page's clipboard calls reject with <c>NotAllowedError</c>.</summary>
     public IClipboardHost? Clipboard { get; init; }
 
+    /// <summary>
+    /// What <c>window.print()</c> does, given the environment of the window that called it. It runs on that page's event-loop thread, between the
+    /// <c>beforeprint</c> and <c>afterprint</c> events of the window and its frames, and the script waits for it to return: take the copy to print before returning.
+    /// Not called from a sandboxed document without <c>allow-modals</c>. <c>navigator.userActivation</c> tells whether a person's act led to the call.
+    /// Default none: <c>print()</c> does nothing.
+    /// </summary>
+    public Action<Hosting.ScriptingContext>? Print { get; init; }
+
     /// <summary>How permissions are asked. Default <see cref="DenyPermissions"/>.</summary>
     public IPermissionPrompt Permissions { get; init; } = DenyPermissions.Instance;
 

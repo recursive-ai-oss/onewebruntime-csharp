@@ -41,6 +41,9 @@ public sealed partial class Navigable
     private long _navigationIds;
     private Pending? _loading;
     private bool _unloading;
+
+    // window.print() is running for this top-level window or a frame of it.
+    internal bool Printing { get; set; }
     private ScriptingContext? _stopped;
 
     // One session storage per top-level traversable: its frames share it.
@@ -405,6 +408,9 @@ public sealed partial class Navigable
 
         internal NavigationRequest Request { get; } = request;
 
+        /// <summary>Whether the user's act started it (<see cref="ResourceRequest.IsUserActivated"/>).</summary>
+        internal bool UserActivated { get; set; }
+
         /// <summary>The HTTP status of the response once there is one.</summary>
         internal int Status { get; set; }
 
@@ -460,6 +466,10 @@ public sealed partial class Navigable
         _pending?.Cancel.Cancel();
         _pending?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, stay));
         var pending = new Pending(++_navigationIds, source, request, target, initiator);
+
+        // A navigation no document asked for is the host's own: HTML's browser UI.
+        pending.UserActivated = request.Activated || (!request.FromElement && request.Kind != NavigationKind.Traverse
+            && (source is null && initiator is null || pending.Initiator?.HasUserActivation == true));
         _pending = pending;
         _endedWithoutContent = false;
         Sandbox = CurrentSandbox();
@@ -791,6 +801,8 @@ public sealed partial class Navigable
             ReferrerPolicy = policy,
             Credentials = "include",
             IsFrame = Parent is not null,
+            Destination = Parent is null ? "document" : _element.LocalName,
+            IsUserActivated = pending.UserActivated,
         };
         // Through the cookie store, as a document's own requests go; a top-level navigation is first-party to where it goes, a frame's
         // to the page it is in.

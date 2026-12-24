@@ -858,7 +858,8 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         bool ranges = url.Scheme is "http" or "https" && state.Player!.CanStream;
         Task<MediaContent> fetch = MediaFetch.ContentAsync(
             _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
-            MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), _host.Scripting?.ReferrerPolicy, cancel.Token);
+            MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), _host.Scripting?.ReferrerPolicy, cancel.Token,
+            destination: state.Element is HTMLVideoElement ? "video" : "audio");
         Then(
             fetch,
             t =>

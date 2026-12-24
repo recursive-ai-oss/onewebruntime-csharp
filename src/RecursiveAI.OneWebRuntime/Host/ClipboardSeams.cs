@@ -96,3 +96,8 @@ public sealed class InMemoryClipboard : IClipboardHost
 /// <param name="Data">The content; the page gets a <c>File</c> over a copy.</param>
 /// <param name="LastModified">When the file last changed.</param>
 public sealed record HostDroppedFile(string Name, string MimeType, ReadOnlyMemory<byte> Data, DateTimeOffset LastModified);
+
+/// <summary>Text or a link dropped on the page from outside it: one item of the drag data.</summary>
+/// <param name="Type">The MIME type, <c>text/plain</c>, <c>text/uri-list</c> or another; lower-cased for the page.</param>
+/// <param name="Data">The text. For <c>text/uri-list</c>, one URL a line.</param>
+public sealed record HostDroppedString(string Type, string Data);

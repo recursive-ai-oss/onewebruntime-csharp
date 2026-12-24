@@ -37,6 +37,23 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         }
     }
 
+    /// <summary>
+    /// Shows the host's own picture in a <c>video</c> element, for instance the text saying why it cannot be played. It takes the place of a frame: the
+    /// element's <c>object-fit</c> applies and script sees nothing of it. A player that shows a frame of its own, or is taken away, replaces it.
+    /// Call it on the page's event-loop thread.
+    /// </summary>
+    /// <param name="video">The <c>video</c> element of this layout's document.</param>
+    /// <param name="picture">The picture, or null to take it away. Its <see cref="MediaFrame.Id"/> is what says that it changed.</param>
+    public void ShowVideoPicture(MutableNode video, MediaFrame? picture)
+    {
+        if (video.IsNull || video.LocalName != "video")
+        {
+            throw new ArgumentException("Not a video element.", nameof(video));
+        }
+
+        ((IVideoLayout)this).VideoChanged(video, () => picture);
+    }
+
     private DomHost? _document;
 
     private MediaControls? _controls;

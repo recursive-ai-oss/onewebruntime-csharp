@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -290,5 +291,30 @@ public sealed class ClipboardAndDragTests
         Assert.Equal("dragenter:zone:Files:0|drop:zone:note.txt:text/plain:5:file:hello", Log(page));
         // Nothing under the point, nothing accepted.
         Assert.False(page.RunOnLoop(() => page.Script.DropFiles(700, 500, [file])));
+    }
+
+    [Fact]
+    public void Text_and_links_dropped_from_the_host_arrive_as_drag_events_and_the_page_accepts_by_canceling_drop()
+    {
+        using HeadlessPage page = Open("<body style='margin:0'><div id=zone style='position:absolute;left:200px;top:10px;width:100px;height:100px'>drop</div>"
+            + "<textarea id=area style='position:absolute;left:10px;top:200px;width:100px;height:50px'></textarea><script>"
+            + "const zone = document.getElementById('zone'), area = document.getElementById('area');"
+            + "zone.addEventListener('dragover', e => { console.log('over:' + e.dataTransfer.types.join(',') + ':' + e.dataTransfer.getData('text/plain')); e.preventDefault(); });"
+            + "zone.addEventListener('drop', e => { e.preventDefault(); console.log('drop:' + e.dataTransfer.getData('text') + ':' + e.dataTransfer.getData('url')); });"
+            + "area.addEventListener('drop', e => { console.log('area:' + e.dataTransfer.getData('text/plain')); if (area.value === 'mine') e.preventDefault(); });"
+            + "</script>");
+        IReadOnlyList<HostDroppedString> link = [new("text/uri-list", "https://example.com/"), new("Text/Plain", "a link")];
+        Assert.True(page.RunOnLoop(() => page.Script.DropStrings(250, 40, link)));
+        page.RunUntilIdle();
+        Assert.Equal("over:text/uri-list,text/plain:|drop:a link:https://example.com/", Log(page));
+
+        // A text field is offered the drop without asking; what goes into it is the host's to do unless the page cancels.
+        Assert.False(page.RunOnLoop(() => page.Script.DropStrings(50, 220, link)));
+        page.RunOnLoop(() => page.Script.Engine.Evaluate("document.getElementById('area').value = 'mine'"));
+        Assert.True(page.RunOnLoop(() => page.Script.DropStrings(50, 220, link)));
+        // Nothing but text is offered to it.
+        Assert.False(page.RunOnLoop(() => page.Script.DropStrings(50, 220, [link[0]])));
+        page.RunUntilIdle();
+        Assert.EndsWith("area:a link|area:a link", Log(page), StringComparison.Ordinal);
     }
 }

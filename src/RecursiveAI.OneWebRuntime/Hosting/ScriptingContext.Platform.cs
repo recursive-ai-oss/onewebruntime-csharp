@@ -113,6 +113,21 @@ public sealed partial class ScriptingContext
         return Dom?.DragDrop.DropFiles(x, y, files) ?? false;
     }
 
+    /// <summary>
+    /// Text or links the user dropped on the page from outside it (HTML §6.11.5), with the events of <see cref="DropFiles"/>: a page's <c>drop</c> listener reads
+    /// them with <c>getData</c>. A text field or editable element is also offered <c>drop</c> for <c>text/plain</c> when the page did not cancel <c>dragover</c>.
+    /// What a drop does by default (putting the text in the field, opening the link) is left to the host.
+    /// </summary>
+    /// <param name="x">Viewport x in CSS pixels.</param>
+    /// <param name="y">Viewport y in CSS pixels.</param>
+    /// <param name="items">The data, one item per type; a later item of a type already given is ignored.</param>
+    /// <returns>True when the page canceled <c>drop</c>; otherwise the default is the host's to do.</returns>
+    public bool DropStrings(double x, double y, IReadOnlyList<HostDroppedString> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return Dom?.DragDrop.DropStrings(x, y, items) ?? false;
+    }
+
     /// <summary>The global object as an event target: the window, or the worker global scope of a worker's environment.</summary>
     internal Dom.EventTarget GlobalObject => (Dom.EventTarget?)_window ?? _workerGlobal!;
 

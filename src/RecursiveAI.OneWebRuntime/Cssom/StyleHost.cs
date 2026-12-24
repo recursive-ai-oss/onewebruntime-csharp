@@ -724,6 +724,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         string? crossOrigin = link.GetAttribute("crossorigin");
         var request = new ResourceRequest(new Uri(url), wanted)
         {
+            Destination = destination == "fetch" ? string.Empty : destination,
             Integrity = link.GetAttribute("integrity") ?? string.Empty,
             ReferrerPolicy = LinkReferrerPolicy(link),
             Nonce = CspNonce.Of(_host, link),

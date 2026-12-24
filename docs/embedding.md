@@ -41,6 +41,10 @@ The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscre
 
 The element goes to the top layer and fills the viewport; the host resizes the viewport to the screen. `::backdrop` applies to it. It does not match `:modal` (it is held in the renderer's top layer as a popover, because OneRender blocks the whole page after an element with its modal state is removed). Selectors do not match `:fullscreen` yet: OneHtml treats it as matching nothing, and needs a form state for it, as it has for `:modal`, that OneRender passes through.
 
+## Printing
+
+`window.print()` calls `WebHost.Print` with the environment of the window that asked; without it, the call does nothing. The engine fires `beforeprint` at that window and its frames, calls the host on the page's event-loop thread and fires `afterprint` when it returns, so the host takes its copy before returning. A sandboxed document without `allow-modals` cannot print, and `print()` from inside those events is ignored.
+
 ## Settings a host changes while a page is open
 
 `WebHost.Navigator` (User-Agent, languages, `Intl` locale, touch points) and `WebHost.Settings` (screen size and orientation, `devicePixelRatio`, scripting) are one object each for a page, its frames and its workers. Change them on the page's thread (`Navigator.Update` with a new `NavigatorInfo` that has every value; the properties of `Settings` are settable), then call `ScriptingContext.HostSettingsChanged` on each document for `languagechange` and the orientation's `change`. Values are read as they are asked for, with two exceptions: an engine keeps the `Intl` locale it first read, and `ScriptingEnabled` is read when a document is made.

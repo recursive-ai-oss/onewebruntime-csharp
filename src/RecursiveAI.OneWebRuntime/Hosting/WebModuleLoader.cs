@@ -497,10 +497,16 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
         ArgumentNullException.ThrowIfNull(callback);
         if (callback.HostDefined is JsRealm realm && Agent?.DocumentOf(realm) is { } document && !ReferenceEquals(document, ScriptingContext.Current))
         {
-            // A job runs in the settings of its own realm, and not at all once that document is gone (HTML "HostCallJobCallback").
+            // A job runs in the settings of its own realm, and not at all once the document of the function it calls is gone (HTML
+            // "HostEnqueuePromiseJob"): a live document's function still hears of a promise it asked through a removed frame's then().
             if (document.IsDiscarded)
             {
-                return JsValue.Undefined;
+                if (Agent.DocumentOfFunction(callback.Callback) is not { IsDiscarded: false } own)
+                {
+                    return JsValue.Undefined;
+                }
+
+                document = own;
             }
 
             using IDisposable scope = document.MakeCurrent();

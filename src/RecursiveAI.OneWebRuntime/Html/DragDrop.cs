@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Events;
 using RecursiveAI.OneWebRuntime.Host;
@@ -250,7 +251,7 @@ internal sealed class DragDropController(DomHost host)
         _data = null;
     }
 
-    // ---- files dropped from outside ----
+    // ---- files and text dropped from outside ----
 
     /// <summary>
     /// A drag of files from outside the page ends over it: dragenter and dragover at the element under the point and, when dragover was canceled,
@@ -265,6 +266,27 @@ internal sealed class DragDropController(DomHost host)
             store.Items.Add(new DataItem { IsFile = true, Type = f.MimeType.ToLowerInvariant(), FileData = file });
         }
 
+        return Drop(x, y, store);
+    }
+
+    /// <summary>The same for string items: text and links.</summary>
+    public bool DropStrings(double x, double y, IReadOnlyList<HostDroppedString> items)
+    {
+        var store = new DragDataStore { Mode = DataStoreMode.Protected, EffectAllowed = "all", DropEffect = "none" };
+        foreach (HostDroppedString item in items)
+        {
+            string type = item.Type.ToLowerInvariant();
+            if (!store.Items.Any(i => i.Type == type))
+            {
+                store.Items.Add(new DataItem { IsFile = false, Type = type, Text = item.Data });
+            }
+        }
+
+        return Drop(x, y, store);
+    }
+
+    private bool Drop(double x, double y, DragDataStore store)
+    {
         var data = new DataTransfer(host.Scripting, store);
         Element? target = host.DocumentObject.ElementFromPoint(x, y);
         bool accepted = false;
@@ -274,7 +296,14 @@ internal sealed class DragDropController(DomHost host)
             Send("dragenter", target, x, y, null, data, store, DataStoreMode.Protected, cancelable: true);
             InitialDropEffect(store);
             bool over = !Send("dragover", target, x, y, null, data, store, DataStoreMode.Protected, cancelable: true);
-            if (over && Permits(store.EffectAllowed, store.DropEffect) && store.DropEffect != "none")
+            // HTML "drag-and-drop processing model": a text control or editable element takes text without the page asking for it.
+            bool editable = !over && TakesText(target) && store.Items.Any(i => !i.IsFile && i.Type == "text/plain");
+            if (editable)
+            {
+                InitialDropEffect(store);
+            }
+
+            if (editable || (over && Permits(store.EffectAllowed, store.DropEffect) && store.DropEffect != "none"))
             {
                 accepted = !Send("drop", target, x, y, null, data, store, DataStoreMode.ReadOnly, cancelable: true);
             }
@@ -287,6 +316,14 @@ internal sealed class DragDropController(DomHost host)
         store.Mode = DataStoreMode.Disabled;
         return accepted;
     }
+
+    private static bool TakesText(Element e) => e switch
+    {
+        HTMLInputElement input => input.Type is "text" or "search" or "url" or "tel" or "email" or "password" && !input.ReadOnly && !input.Disabled,
+        HTMLTextAreaElement area => !area.ReadOnly && !area.Disabled,
+        HTMLElement { IsContentEditable: true } => true,
+        _ => false,
+    };
 
     // ---- events ----
 
