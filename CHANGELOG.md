@@ -70,6 +70,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The rule objects of a `style` or `link` sheet are built when script first asks for them, and a block of thousands of declarations is built in linear time: large theme sheets no longer hold up page load.
 - An image element that shows no image, such as an `img` without a source, no longer makes the renderer lay the page out again.
 - An image starts to load without a layout being made for it, so the parser no longer waits there for style sheets; lazy images are placed at the first rendering update after those have loaded. A host's `ILayoutProviderFactory` can answer the new `TrySyncMedia` to choose among `srcset` sources without a layout (`OneRenderLayoutFactory` does).
 - A linked or imported style sheet that arrives restyles what it changes instead of building every style again, and the headless renderer no longer fetches such a sheet a second time.

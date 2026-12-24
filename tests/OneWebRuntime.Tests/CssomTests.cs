@@ -521,4 +521,18 @@ public sealed class CssomTests
         f.Document.AdoptedStyleSheets.Add(sheet);
         Assert.Equal("rgb(255, 0, 0)", f.Computed("p", "color"));
     }
+
+    [Fact]
+    public void Declarations_of_a_long_block_override_one_another_as_in_a_short_one()
+    {
+        const string Tail = "color: red; margin: 1px; margin-left: 2px; color: blue; --v0: again; padding-top: 3px; padding: 4px";
+        string head = string.Concat(Enumerable.Range(0, 40).Select(i => "--v" + i + ": " + i + "; "));
+        var f = new Fixture("<!doctype html><style id=s>a { " + head + Tail + " } b { --v0: again; " + Tail + " }</style>");
+        var sheet = ((HTMLStyleElement)f.Document.GetElementById("s")!).Sheet!;
+        string Block(int rule) => ((CSSStyleRule)sheet.CssRules[(uint)rule]!).Style.CssText;
+        string kept = string.Concat(Enumerable.Range(1, 39).Select(i => "--v" + i + ": " + i + "; "));
+
+        // --v0 declared again keeps its place in both.
+        Assert.Equal(Block(1).Replace("--v0: again; ", "--v0: again; " + kept, StringComparison.Ordinal), Block(0));
+    }
 }

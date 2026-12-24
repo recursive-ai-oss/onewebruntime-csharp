@@ -555,7 +555,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         foreach (Entry e in _entries.Values)
         {
             MutableNode node = e.Node;
-            if (node.IsStale || e.Sheet is null || !e.Sheet.Store.Items.Any(r => r is CSSImportRule))
+            if (node.IsStale || e.Sheet is null || !e.Sheet.MayImport || !e.Sheet.Store.Items.Any(r => r is CSSImportRule))
             {
                 continue;
             }
@@ -882,7 +882,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     /// </summary>
     private void LoadImports(CSSStyleSheet sheet, int depth, HashSet<string> chain)
     {
-        if (depth >= MaxImportDepth)
+        if (depth >= MaxImportDepth || !sheet.MayImport)
         {
             return;
         }

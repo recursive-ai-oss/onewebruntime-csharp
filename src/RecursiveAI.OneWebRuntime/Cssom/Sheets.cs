@@ -156,7 +156,26 @@ public partial class CSSStyleSheet
     /// <summary>The document behaviour the sheet belongs to: where its changes are published and whose media it is evaluated against.</summary>
     internal StyleHost? Host;
 
-    internal RuleList Store => _store;
+    internal RuleList Store
+    {
+        get
+        {
+            if (_unread is { } text)
+            {
+                _unread = null;
+                RuleParser.ParseSheet(text, _store, constructed: false);
+            }
+
+            return _store;
+        }
+    }
+
+    // The text of a sheet of the document whose rule objects nothing has asked for. The cascade parses the text itself, and building
+    // the objects too costs seconds on pages with large theme sheets.
+    private string? _unread;
+
+    // False when the sheet can be known to hold no @import without building its rules.
+    internal bool MayImport => _unread is not { } text || text.Contains("@import", StringComparison.OrdinalIgnoreCase) || text.Contains("@\\", StringComparison.Ordinal);
 
     internal MediaFeatures Features => Host?.Features ?? MediaFeatures.Default;
 
@@ -180,7 +199,7 @@ public partial class CSSStyleSheet
         sheet.HrefCore = href;
         sheet.TitleCore = title;
         sheet._originClean = href is null || !host.IsOpaqueSheet(href);
-        RuleParser.ParseSheet(text, sheet._store, constructed: false);
+        sheet._unread = text;
         return sheet;
     }
 
@@ -210,7 +229,7 @@ public partial class CSSStyleSheet
 
     private bool _originClean = true;
 
-    private RuleList Readable() => _originClean ? _store : throw new DomException("The rules of a cross-origin style sheet cannot be accessed.", "SecurityError");
+    private RuleList Readable() => _originClean ? Store : throw new DomException("The rules of a cross-origin style sheet cannot be accessed.", "SecurityError");
 
     /// <summary>Implements the legacy <c>rules</c>: the same list as <see cref="CssRules"/>.</summary>
     public virtual partial CSSRuleList Rules => _originClean && _rulesAlias is { } rules ? rules : _rulesAlias = Readable().View;
@@ -272,7 +291,7 @@ public partial class CSSStyleSheet
     /// <param name="index">The position; the end when null.</param>
     public virtual partial int AddRule(string selector, string style, uint? index)
     {
-        InsertRule(selector + " { " + style + " }", index ?? (uint)_store.Items.Count);
+        InsertRule(selector + " { " + style + " }", index ?? (uint)Store.Items.Count);
         return -1;
     }
 
@@ -295,7 +314,7 @@ public partial class CSSStyleSheet
     internal string Serialize()
     {
         var sb = new StringBuilder();
-        foreach (CSSRule r in _store.Items)
+        foreach (CSSRule r in Store.Items)
         {
             if (sb.Length > 0)
             {
