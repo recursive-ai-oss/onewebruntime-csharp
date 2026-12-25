@@ -107,6 +107,12 @@ a OneApp app adds `.OneApp` ([how the pieces fit](docs/oneapp.md)).
 | `RecursiveAI.OneWebRuntime.Browser` | The same C# API over the real DOM in `browser-wasm`. |
 | `RecursiveAI.OneWebRuntime.Browser.OneApp` | The OneApp integration for the browser backend. |
 
+## Known issue
+
+In versions 1.0.0 and 1.0.1, saved IndexedDB data can be damaged if the process
+is killed while it saves a transaction of more than about 2 MB. Version 1.1.0
+will fix this.
+
 ## Where to go
 
 - **JavaScript in a OneApp app:** [components in OneApp](docs/oneapp.md),
