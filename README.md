@@ -109,9 +109,9 @@ a OneApp app adds `.OneApp` ([how the pieces fit](docs/oneapp.md)).
 
 ## Known issue
 
-In versions 1.0.0 and 1.0.1, saved IndexedDB data can be damaged if the process
-is killed while it saves a transaction of more than about 2 MB. Version 1.1.0
-will fix this.
+In versions 1.0.0 and 1.0.1, saved IndexedDB data can be damaged when a
+transaction of more than about 2 MB does not complete: it is aborted, the page
+or the app is closed, or the process is killed. Version 1.1.0 will fix this.
 
 ## Where to go
 
