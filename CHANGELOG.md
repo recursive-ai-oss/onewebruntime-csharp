@@ -228,6 +228,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened, and closing a modal dialog is applied before focus moves on.
 - A media player that is still short of data 5 seconds after its last event is asked again, four times a second, so that a late `error` or `loadedmetadata` is no longer lost; a headless page does not wait for it.
 
+### Known limits
+
+- Inline `style` attributes apply whatever `style-src` and `style-src-attr` say. They change styles only and run no script.
+- A font of another origin can be used without that server's permission in two cases: its address has no font file extension, or the host's resolver follows redirects itself. The page cannot read the file.
+
 ## [1.0.1] - 2026-12-08
 - A promise of a removed frame's document, such as a refused `requestFullscreen()`, reaches the reactions a live document registers through the frame's `then`.
 
