@@ -8,11 +8,11 @@ A frame is laid out in its element's content box, which is its viewport; it foll
 
 ## Engines and isolation
 
-Documents of one origin that can reach each other (a page and its frames) are realms of one `ScriptEngine` with one microtask queue, so their objects pass between them directly. Another origin, and an opaque one (`sandbox` without `allow-same-origin`, `data:`), has its own engine: nothing of it can be referenced. There is one object per engine and navigable that stands for its window; it keeps its identity across navigations and is either the window or a stand-in with the members HTML allows across origins (`Navigation/CrossOriginWindow.cs`). There is no `document.domain`.
+Documents of one origin that can reach each other (a page and its frames) are realms of one `ScriptEngine` with one microtask queue, so their objects pass between them directly. Another origin, and an opaque one (`sandbox` without `allow-same-origin`, `data:`), has its own engine: nothing of it can be referenced. There is one object per engine and navigable that stands for its window; it keeps its identity across navigations and is either the window or a stand-in with the members HTML allows across origins (`Navigation/CrossOriginWindow.cs`). `document.domain` cannot relax an origin: setting it changes nothing.
 
 A frame's script runs through `ScriptingContext.JsRealm`; `ScriptingContext.Engine` may be shared, and its `Evaluate` runs in the engine's first realm: the first document's, or no document's with `WebHost.FreesReplacedDocuments`.
 
-The engine cannot release a realm, so a removed or navigated frame's realm stays until no document uses its engine, and the engine's script limits are shared by its documents.
+A removed or navigated frame's realm is given back to the engine, and what script still holds of it works as before. The engine's first realm stays as long as the engine does. The engine's script limits are shared by its documents.
 
 ## Cookies, storage, history
 

@@ -38,7 +38,7 @@ All documents of a page share the renderer's readers. While layout or the image 
 
 - `ResourceRequest` carries `Method`, `Headers`, `Body` (bytes) or `BodyStream` (a request body that streams; takes precedence), `Mode`, `Credentials`, `Redirect`, `Cache`, `Keepalive`, `Referrer`, `Integrity`, `InitiatorOrigin` and the `ResourceKind` (`Fetch`, `Xhr`, `EventSource`, …).
 - `ResourceRequest.Destination` is Fetch's request destination (empty for `fetch()`, XHR and WebSockets, which `Sec-Fetch-Dest` writes as `empty`; `object` and `embed` do not load). `IsUserActivated` is true for a navigation the user's act started: the document that asked had transient activation, or the host navigated other than through history. A frame loading what its element names is not.
-- `Redirect`: `follow` (default; the resolver follows and reports `FinalUrl`) or `manual` (return the redirect response unfollowed). **`fetch()`, XHR and `EventSource` send `manual` and the engine follows redirects itself**, so the redirect modes, method/body rewriting and the limit are the standard's. A resolver that follows anyway stays correct: the final URL it reports is recorded.
+- `Redirect`: `follow` (default; the resolver follows and reports `FinalUrl`) or `manual` (return the redirect response unfollowed). **The engine follows redirects itself and sends `manual`** for `fetch()`, XHR, `EventSource`, scripts, modules, workers, style sheets, fonts, images and media, so each hop is checked and the redirect modes, method/body rewriting and the limit are the standard's. A navigation asks with `follow`; while the engine applies cookies it takes that one hop at a time too. A resolver that follows anyway stays correct: the final URL it reports is recorded.
 - `ResourceResponse` has `Status`, `StatusText`, `Headers`, `FinalUrl` and a streaming `Body`. The engine disposes it.
 - `IWebSocketChannel` gained default members `CloseCode` (`ushort?`) and `CloseReason`; `CloseAsync(1005, …)` means "no status".
 - The default network implementation `NetworkResolver` (over `HttpClient` and `ClientWebSocket`) is opt-in: `new WebHost { Resolver = new NetworkResolver(options) }`. It keeps no cookies or cache, does not enforce CORS, decompresses gzip/deflate/brotli, and refuses what `Allow` refuses (redirect targets included).
@@ -62,8 +62,7 @@ Both run the continuation from the queued task itself, so the code after them is
 
 ## Known gaps
 
-- Generated `XMLHttpRequest` has no `timeout` attribute yet (a generator collision with the `ontimeout` handler); `TimeoutMilliseconds` stands in until the generator emits it.
-- Not implemented: `Request`/`Response.textStream`, `Window.fetchLater`, XHR `send(Document)`, XML `responseXML`. `RequestInit.signal: null` cannot be told from an absent signal in C#.
+- Not implemented: `Request`/`Response.textStream`, `Window.fetchLater`, XML `responseXML`. `RequestInit.signal: null` cannot be told from an absent signal in C#.
 - `ProgressEvent` and `MessageEvent` live in this area and are the ones other APIs (`postMessage`, `MessageChannel`) reuse.
 
 ## Tests
@@ -72,7 +71,7 @@ Both run the continuation from the queued task itself, so the code after them is
 
 ## WPT files runnable without the WPT server
 
-The suites for this area (`fetch/api`, `xhr`, `websockets`, `eventsource` at the pinned revision) are mostly server-backed. A scan of the window tests (not a run; the JS bindings and a WPT server resolver are not in yet) puts them in two groups:
+The suites for this area (`fetch/api`, `xhr`, `websockets`, `eventsource` at the pinned revision) are mostly server-backed. A scan of the window tests (not a run) puts them in two groups:
 
 | Directory | No server handler needed | Needs a handler |
 |---|---|---|
@@ -81,7 +80,7 @@ The suites for this area (`fetch/api`, `xhr`, `websockets`, `eventsource` at the
 | `websockets` | 8 | 206 |
 | `eventsource` | 15 | 50 |
 
-The first group (listed in `tests/wpt/net-in-process.txt`) runs on the in-memory resolver as soon as the bindings exist: headers, request/response construction and consumption, `data:`/`blob:`/`about:` fetches, XHR state machines and the constructor/readyState/url checks of WebSocket and EventSource. The second group needs an in-process server that implements the handlers the tests call. By number of references the first ones to write are `message.py` (45), `redirect.py` (41), `inspect-headers.py` (29), `trickle.py` (20), `content.py` (19), the stash handlers (`stash-take`, `stash-put`, `clean-stash`; 37), `preflight.py` (15, only meaningful once CORS is enforced), `status.py` (13) and `delay.py` (13). Cookie, CORS-preflight, service-worker and `.sub.` tests belong to the website tier.
+The first group (listed in `tests/wpt/net-in-process.txt`) can run on the in-memory resolver: headers, request/response construction and consumption, `data:`/`blob:`/`about:` fetches, XHR state machines and the constructor/readyState/url checks of WebSocket and EventSource. The second group needs an in-process server that implements the handlers the tests call. By number of references the first ones to write are `message.py` (45), `redirect.py` (41), `inspect-headers.py` (29), `trickle.py` (20), `content.py` (19), the stash handlers (`stash-take`, `stash-put`, `clean-stash`; 37), `preflight.py` (15), `status.py` (13) and `delay.py` (13). The counts leave out cookie, CORS-preflight, service-worker and `.sub.` tests.
 
 ## Where this differs from the standard (observed in Chrome)
 

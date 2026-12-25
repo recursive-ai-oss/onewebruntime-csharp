@@ -54,19 +54,19 @@ WebSocket handshakes call `IResourceResolver.ConnectWebSocketAsync(ResourceReque
 ## Not done
 
 - The Cookie Store API.
-- The first document request of `HeadlessPage.Load` does not go through the jar.
 - `SameSite` looks at the initiator and top level, not at the sites a redirect chain passed through.
 - `Set-Cookie` on a WebSocket handshake response is not stored.
-- There are no frames: the top-level document of a request is the document itself.
 
 ## Web platform tests
 
-`cookies/` at the pinned revision: 301 of 736 subtests pass and 18 of 73 files pass fully (16 more files need the WPT server and are not run). The runner answers the few Python handlers the tests need. The rest fail for these reasons:
+`cookies/` at the pinned revision: 314 of 765 subtests pass and 21 of 73 files pass fully (16 more files need the WPT server and are not run). The runner answers the few Python handlers the tests need. The rest fail for these reasons:
 
 | Cause | Where |
 |---|---|
-| No `iframe` documents (the tests read cookies back through one, mostly timing out) | most of `attributes/`, `name/`, `value/`, `path/`, `size/`, `encoding/`, `samesite/iframe*`, `schemeful-same-site/`, `partitioned-cookies/` |
-| No navigation, form submission or `window.open` | `samesite/form-*`, `window-open*`, `setcookie-*` |
-| Third-party cookies blocked by default | `samesite-none-secure/`, `samesite/multiple-samesite-attributes`, two subtests of `prefix/__secure.header.https` |
-| No service workers | `path/match-percent-encoded` |
-| No sandboxed or `about:blank` frames | `samesite/about-blank-*`, `samesite/sandbox-*` |
+| The runner does not answer `test_driver` calls made in a frame. The tests' helper frame makes one, so the first case times out and the rest do not run | `attributes/`, `encoding/`, `name/`, `path/`, `size/`, `value/` |
+| The runner writes the default port into the origins the tests expect (`https://oracle.test:443`), which no message's origin equals | most of `samesite/` |
+| Third-party cookies are blocked by default | `samesite-none-secure/`, `samesite/multiple-samesite-attributes` |
+| No service worker runs | `path/match-percent-encoded` |
+| A `__Host-` cookie with no `Path` attribute, or an empty one, is accepted where the default path is `/` | `prefix/__host.explicit-path` |
+| Cookies are not bound to a port or scheme | `origin-bound-cookies/` |
+| Not analysed | `partitioned-cookies/`, `third-party-cookies/`, `schemeful-same-site/`, `navigated-away` |

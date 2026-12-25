@@ -78,9 +78,8 @@ Order observed and tested: scripts in tree order (a parser-blocking `src` script
 `interactive` and `readystatechange`; deferred and module scripts; `DOMContentLoaded` at the document; `readyState` `complete` and
 `readystatechange`; `load` at the window. `load` waits for every request the page made (async scripts, stylesheets) but not for timers.
 
-Deviations: the document is parsed completely before its first script runs, so an inline script sees the elements after it and
-`document.write` into the parser is not supported (it needs OneHtml's incremental parser; switch the load to it when it is on the
-feed). The document is decoded as a navigation decodes it (byte order mark, `Content-Type` charset, `<meta charset>`, then windows-1252), so a resolver that serves UTF-8 markup should say `charset=utf-8` or the markup should declare it.
+The parser stops at each script (HTML §13.2.6.4.8), so a script sees only what comes before it and `document.write` adds to the
+document; a document of an XML type is parsed completely before its first script runs. The document is decoded as a navigation decodes it (byte order mark, `Content-Type` charset, `<meta charset>`, then windows-1252), so a resolver that serves UTF-8 markup should say `charset=utf-8` or the markup should declare it.
 
 ## Rendering updates (HTML §8.1.7.3)
 

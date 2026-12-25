@@ -399,7 +399,7 @@ Run with `oracle wpt run --engine owr --dir editing --dir selection --dir input-
 What fails, by the number of subtests:
 
 - **`document.execCommand`** runs `insertText`, `delete`, `forwardDelete`, `insertParagraph`, `insertLineBreak`, `selectAll`, `undo` and `redo` in an editing host, and the inline formatting commands such as `bold` through the renderer; `copy` and `cut` run with transient activation and `paste` is refused. A command the renderer does not support answers false. The `editing/other` and `editing/run` subtests, which assert the exact HTML a command produces, are mostly not expected to pass; the figures in this document predate the commands and were not re-measured.
-  Editing commands (`bold`, `delete`, `insertParagraph`, ...) and the DOM an editor's own default actions leave behind are a later piece; the typing default action here makes only `insertText`.
+  The DOM an editor's own default actions leave behind is a later piece; the typing default action here makes only `insertText`.
 - **Deleting and splitting by key** (`input-events-get-target-ranges-*`, `editing/other` joins of blocks and white-space preservation): Backspace, Delete and Enter in a `contenteditable` host do nothing by default; an editor that handles them itself (CodeMirror) is unaffected.
 - **Selection modification**: `selectAllChildren` and `addRange` offsets in some documents, and the initial selection of a focused host (`selection/contenteditable/initial-selection-on-focus`): focusing an editing host does not place a caret.
 - **`editing/whitespaces`**, **`edit-context`**: need the white-space rewriting of inserted text and `EditContext`, neither of which exists.

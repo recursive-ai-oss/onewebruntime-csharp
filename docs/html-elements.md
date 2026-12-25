@@ -49,8 +49,8 @@ Focus follows §6.6 on OneHtml's focus helpers: `focus()`/`blur()` with the `foc
 
 ## Tables
 
-`HTMLTableElement`, the section, row and cell interfaces follow §4.9: `rows` is ordered head, body (with direct `tr` children), foot; `insertRow`/`deleteRow`/`insertCell`/`deleteCell` take `-1` for "last" and throw `IndexSizeError` outside the range; `createTHead` and friends place the section as the spec says. `HTMLObjectElement` is listed and barred from validation; with no nested browsing contexts yet its content document and window are null.
+`HTMLTableElement`, the section, row and cell interfaces follow §4.9: `rows` is ordered head, body (with direct `tr` children), foot; `insertRow`/`deleteRow`/`insertCell`/`deleteCell` take `-1` for "last" and throw `IndexSizeError` outside the range; `createTHead` and friends place the section as the spec says. `HTMLObjectElement` is listed and barred from validation; it loads no document, so its content document and window are null.
 
 ## Not covered yet
 
-A file picker (a file input has the files that script or the host puts in `files`), the `Option()` and `Image()` factory functions as bindings (the behaviour exists), `nonce` hiding, a validation bubble.
+A file picker (a file input has the files that script or the host puts in `files`), a validation bubble.

@@ -59,10 +59,10 @@ The engine computes the intersection (`ComputeIntersection`): the target's box i
 ## Known gaps
 
 - `checkVisibility` is the engine's: box existence, `content-visibility`, `opacity: 0`, `visibility`; it is not told apart from `contentVisibilityAuto` skipping that the engine does not report as skipped.
-- `getBoxQuads`, `convertQuadFromNode` and friends, `Text.getBoxQuads` are not implemented (they throw "not implemented"). `Range.getClientRects/getBoundingClientRect` report the line fragments of a range's characters in text nodes (`ILayoutProvider.TryGetRangeClientRects`, answered by the renderer's `LayoutQueries.GetRangeClientRects`; see `codemirror.md`).
+- `getBoxQuads` gives one quad per box fragment of an element (`box: margin` gives the border box), the viewport for a document and none for a text node. `convertQuadFromNode` and its companions are not implemented.
+- `Range.getClientRects/getBoundingClientRect` report the line fragments of a range's characters in text nodes (`ILayoutProvider.TryGetRangeClientRects`, answered by the renderer's `LayoutQueries.GetRangeClientRects`; see `codemirror.md`).
 - `CaretPosition.getClientRect()` is null.
 - `scrollParent` is not implemented. `currentCSSZoom` is the product of the computed `zoom` of the element and its ancestors (1 without a box).
-- `DOMRect` setters, `DOMMatrix`, `DOMPoint`, `DOMQuad` have no behaviour yet.
 - Smooth scrolling (the engine supports it on the host clock; the web API always scrolls instantly) and vertical and right-to-left writing modes in `scrollIntoView`.
 
 ## Comparison with Chrome for Testing
