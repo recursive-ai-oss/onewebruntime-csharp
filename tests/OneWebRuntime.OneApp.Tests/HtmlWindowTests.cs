@@ -41,6 +41,65 @@ public sealed class HtmlWindowTests
         }
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'", false)]
+    public void What_the_window_reads_to_paint_for_a_script_is_held_to_the_policy(string? policy, bool read)
+    {
+        var asked = new List<string>();
+        var web = new OneAppWebRuntime(new OneAppWebRuntimeOptions { Resolver = new Asked(asked) });
+        string meta = policy is null ? "" : "<meta http-equiv=Content-Security-Policy content=\"" + policy + "\">";
+        string html = meta + "<div id=p></div><script>const s = document.createElement('style'); s.textContent = \"@import 'https://other.test/a.css'; #p { width: 9px; height: 9px; background-image: url(https://other.test/b.png) }\"; document.body.appendChild(s); window.ran = 1</script>";
+        AppHost host = new AppOptions(html) { Backend = PlatformBackendKind.Headless, UseGpu = false }.CreateHost(web);
+        using (host)
+        using (web)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                host.Step(5);
+            }
+
+            Assert.Equal("1", Eval(web, "String(window.ran)"));
+            lock (asked)
+            {
+                Assert.Equal(read, asked.Contains("https://other.test/a.css"));
+                Assert.Equal(read, asked.Contains("https://other.test/b.png"));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_meta_policy_of_the_windows_html_holds_its_scripts()
+    {
+        var (host, web) = Open("<meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><script>window.ran = 1</script>");
+        using (host)
+        using (web)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                host.Step(5);
+            }
+
+            Assert.Equal("undefined", Eval(web, "String(window.ran)"));
+        }
+    }
+
+    private sealed class Asked(List<string> asked) : IResourceResolver
+    {
+        public ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
+        {
+            lock (asked)
+            {
+                asked.Add(request.Url.AbsoluteUri);
+            }
+
+            return ValueTask.FromResult(new ResourceResponse(404) { FinalUrl = request.Url });
+        }
+
+        public ValueTask<IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, CancellationToken cancellationToken) =>
+            throw new ResourceResolverException("no sockets");
+    }
+
     [Fact]
     public void A_module_script_in_the_windows_html_runs()
     {

@@ -46,6 +46,29 @@ public sealed class HtmlSemanticsScriptTests
         Assert.StartsWith("true true|", log);
     }
 
+    [Theory]
+    [InlineData("d.remove()")]
+    [InlineData("wrap.remove()")]
+    [InlineData("wrap.innerHTML = ''")]
+    [InlineData("wrap.replaceWith(document.createElement('span'))")]
+    [InlineData("other.append(d)")]
+    public void A_removed_modal_dialog_leaves_the_page_usable(string removal)
+    {
+        string log = Run($$"""
+            <button id=b style="position:absolute;left:10px;top:10px;width:80px;height:30px">b</button><div id=wrap></div><div id=other></div>
+            <script>
+            const d = document.createElement('dialog'); wrap.append(d); d.showModal();
+            {{removal}};
+            console.log(document.elementFromPoint(20, 20).id, d.matches(':modal'), d.open);
+            b.focus(); console.log(document.activeElement.id);
+            other.append(d);
+            try { d.showModal(); console.log('shown'); } catch (e) { console.log(e.name); }
+            console.log(document.elementFromPoint(20, 20).id);
+            </script>
+            """);
+        Assert.Equal("b false true|b|InvalidStateError|b", log);
+    }
+
     [Fact]
     public void Clamped_unsigned_reflection_clamps_and_defaults()
     {

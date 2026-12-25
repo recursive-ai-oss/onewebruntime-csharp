@@ -350,7 +350,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                     stack.Push(n.ShadowRoot);
                 }
 
-                if (n.Namespace == ElementNamespace.Html && n.LocalName is "style" or "link")
+                // An SVG style element styles the page like an HTML one, and is held to the same policy.
+                if ((n.Namespace == ElementNamespace.Html && n.LocalName is "style" or "link") || (n.Namespace == ElementNamespace.Svg && n.LocalName == "style"))
                 {
                     UpdateEntry(n, list, seen);
                 }
@@ -426,9 +427,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 Release(e);
                 e.Text = text;
                 e.Media = media;
-                // A policy that refuses the element leaves it with an empty sheet.
+                // A policy that refuses the element leaves it with an empty sheet, which also stands in for the element's text in the cascade.
                 bool allowed = _host.Scripting?.Csp.AllowsInline(Csp.InlineKind.Style, text, CspNonce.Of(_host, n), n) ?? true;
                 e.Sheet = CSSStyleSheet.CreateOwned(this, owner, allowed ? text : string.Empty, media, null, n.GetAttribute("title"));
+                e.Edit = allowed ? null : string.Empty;
                 created = true;
             }
         }
@@ -611,7 +613,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     private void StartLinkLoad(MutableNode link)
     {
-        if (link.IsStale || !link.IsConnected || _host.Loop is not { } loop)
+        if (link.IsStale || !link.IsConnected || _host.IsUnshown || _host.Loop is not { } loop)
         {
             return;
         }
@@ -938,7 +940,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             {
                 Attach(sheet, rule, url, text, depth, chain);
             }
-            else if (_host.Loop is { } loop)
+            else if (!_host.IsUnshown && _host.Loop is { } loop)
             {
                 if (!_importWaiters.TryGetValue(url, out List<Action>? waiters))
                 {
@@ -1143,25 +1145,38 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
     }
 
-    // The transition-property names of the element and those it inherits from, "*" for an animation, or nothing.
-    private string InheritedMotion(IStyleLayout layout, MutableNode n, WorkingSnapshot snapshot)
+    // The element at or around a node: a shadow root stands for its host.
+    private static MutableNode ElementAt(MutableNode n)
     {
         while (!n.IsNull && n.Kind != NodeKind.Element)
         {
             n = n.Kind == NodeKind.Document ? default : n.Host;
         }
 
-        if (n.IsNull)
+        return n;
+    }
+
+    // The transition-property names of the element and those it inherits from, "*" for an animation, or nothing.
+    // A page chooses how deeply it nests, so the walk up is a loop and not a recursion.
+    private string InheritedMotion(IStyleLayout layout, MutableNode n, WorkingSnapshot snapshot)
+    {
+        var unknown = new Stack<(ulong Key, string Own)>();
+        string motion = string.Empty;
+        for (n = ElementAt(n); !n.IsNull; n = ElementAt(n.Parent))
         {
-            return string.Empty;
+            if (_motion.TryGetValue(n.Key, out string? known))
+            {
+                motion = known;
+                break;
+            }
+
+            unknown.Push((n.Key, layout.HasScriptAnimation(n) ? "*" : Motion(_known!.GetStyle(snapshot.ToNode(n)))));
         }
 
-        if (!_motion.TryGetValue(n.Key, out string? motion))
+        while (unknown.TryPop(out (ulong Key, string Own) element))
         {
-            motion = layout.HasScriptAnimation(n) ? "*" : Motion(_known!.GetStyle(snapshot.ToNode(n)));
-            string above = InheritedMotion(layout, n.Parent, snapshot);
-            motion = motion.Length == 0 ? above : above.Length == 0 ? motion : motion + "," + above;
-            _motion[n.Key] = motion;
+            motion = element.Own.Length == 0 ? motion : motion.Length == 0 ? element.Own : element.Own + "," + motion;
+            _motion[element.Key] = motion;
         }
 
         return motion;
@@ -1221,20 +1236,24 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     private bool Hidden(MutableNode n, WorkingSnapshot snapshot)
     {
-        while (!n.IsNull && n.Kind != NodeKind.Element)
+        var unknown = new Stack<ulong>();
+        bool hidden = false;
+        for (n = ElementAt(n); !n.IsNull && !hidden; n = ElementAt(n.Parent))
         {
-            n = n.Kind == NodeKind.Document ? default : n.Host;
+            if (_hidden.TryGetValue(n.Key, out bool known))
+            {
+                hidden = known;
+                break;
+            }
+
+            unknown.Push(n.Key);
+            hidden = _known!.GetStyle(snapshot.ToNode(n)).GetComputedValue("display") == "none";
         }
 
-        if (n.IsNull)
+        // What makes one hidden is at or above every element walked over.
+        while (unknown.TryPop(out ulong key))
         {
-            return false;
-        }
-
-        if (!_hidden.TryGetValue(n.Key, out bool hidden))
-        {
-            hidden = _known!.GetStyle(snapshot.ToNode(n)).GetComputedValue("display") == "none" || Hidden(n.Parent, snapshot);
-            _hidden[n.Key] = hidden;
+            _hidden[key] = hidden;
         }
 
         return hidden;

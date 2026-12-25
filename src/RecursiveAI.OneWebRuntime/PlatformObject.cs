@@ -10,10 +10,22 @@ namespace RecursiveAI.OneWebRuntime;
 /// </summary>
 /// <remarks>
 /// Threading: platform objects belong to the event-loop thread of their document and are not thread-safe. The class carries no state of
-/// its own; identity comes from the instance, and the wrapper cache lives in <see cref="Hosting.WebRealm"/>.
+/// its own beyond the reference to its script object (see <see cref="Hosting.WebRealm.Wrap"/>); identity comes from the instance.
+/// A copy made with <see cref="object.MemberwiseClone"/> is another object with a script object of its own, but it carries the
+/// reference and so keeps the original and the original's script engine in memory until the copy is wrapped or dropped.
 /// </remarks>
 public abstract class PlatformObject
 {
+    // The script object in the page's own world, set once by WebRealm.Keep, and the group of realms that may hand it out. Read it only through
+    // WebRealm.TryGetWrapper: any other realm would give its script objects of another origin or of an isolated world.
+    //
+    // The reference is strong on purpose. Script can link wrappers through objects that hold one another in .NET (an element and its class list),
+    // and with the wrappers only in weak tables the collector needs one pass over every table per link, quadratic time with all threads stopped.
+    // It also means a platform object must not be kept in a static field: it would keep the first realm that saw it, and give it to later pages.
+    internal object? WrapperGroup;
+
+    internal RecursiveAI.OneEcma.JsHostObject? Wrapper;
+
     /// <summary>Creates the object.</summary>
     protected PlatformObject()
     {

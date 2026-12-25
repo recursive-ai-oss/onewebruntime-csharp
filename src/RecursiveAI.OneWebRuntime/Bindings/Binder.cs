@@ -173,7 +173,9 @@ internal static class Binder
         using var scope = new CallScope(realm, false);
         try
         {
-            return body(realm, iface, args, newTarget);
+            JsValue made = body(realm, iface, args, newTarget);
+            realm.KeepConstructed(made);
+            return made;
         }
         catch (Exception e) when (e is not (JsException or JsLimitException))
         {
@@ -187,7 +189,9 @@ internal static class Binder
         using var scope = new CallScope(realm, false);
         try
         {
-            return body();
+            JsValue made = body();
+            realm.KeepConstructed(made);
+            return made;
         }
         catch (Exception e) when (e is not (JsException or JsLimitException))
         {
@@ -208,7 +212,7 @@ internal static class Binder
         return Construct(realm, () =>
         {
             var element = realm.HtmlConstructor(realm, iface, newTarget);
-            if (realm.Js.TryGetWrapper(element, out var existing))
+            if (realm.TryGetWrapper((PlatformObject)element, out var existing))
             {
                 // An element being upgraded keeps its wrapper; it only takes the prototype of new.target.
                 realm.Js.SetPrototypeOf(existing, iface.PrototypeFor(newTarget));

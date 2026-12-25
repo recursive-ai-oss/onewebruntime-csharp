@@ -36,7 +36,7 @@ public sealed partial class ScriptingContext
             return AdoptedSheetResolution.Ready(known.AsConstructed());
         }
 
-        Task<ModuleScript> fetch = Modules.StartFetch(url, ModuleType.Css, Modules.DocumentUrl, out _);
+        Task<ModuleScript> fetch = Modules.StartFetch(url, ModuleType.Css, Modules.DocumentUrl, out _, nonce: string.Empty);
         // A sheet already made for the module map is adopted at once, and so is a data: URL, whose body needs no fetch. Anything else finishes
         // in a later task even when the resolver answers at once, as a network fetch always does.
         if (url.Scheme == "data" && fetch.IsCompletedSuccessfully && fetch.Result.Source is { } text)
@@ -115,7 +115,8 @@ public sealed partial class ScriptingContext
             return;
         }
 
-        Task<ModuleScript> fetch = Modules.StartFetch(url, type.Value, Modules.DocumentUrl, out _);
+        string nonce = Html.CspNonce.Of(Dom!, link) ?? string.Empty;
+        Task<ModuleScript> fetch = Modules.StartFetch(url, type.Value, Modules.DocumentUrl, out _, nonce);
         Loop.BeginExternal();
         _ = fetch.ContinueWith(
             (task, _) =>

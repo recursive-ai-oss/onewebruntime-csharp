@@ -243,14 +243,6 @@ public sealed partial class ScriptingContext
         }
     }
 
-    // The referrer of a read the renderer makes by address alone.
-    internal Uri? RendererReferrer(Uri url)
-    {
-        string? nonce = null, policy = null;
-        FromElement(url, ref nonce, ref policy);
-        return Referrers.Determine(DocumentUrl, url, policy ?? ReferrerPolicy);
-    }
-
     // form-action: whether this document's policy lets a form send its entries there.
     internal bool AllowsFormAction(Uri url) => _csp is null
         || _csp.AllowsUrl(Destinations.FormAction, UpgradesInsecureRequests ? PolicyResolver.UpgradeInsecure(url) : url);
@@ -316,6 +308,28 @@ public sealed partial class ScriptingContext
         }
 
         return headers;
+    }
+
+    // The meta elements in the head of a document that was there before anything watched insertions. They all apply from the start, also
+    // to what stands before them.
+    private void ApplyParsedPolicies(MutableDocument document)
+    {
+        for (MutableNode html = document.Root.FirstChild; !html.IsNull; html = html.NextSibling)
+        {
+            for (MutableNode head = html.FirstChild; !head.IsNull; head = head.NextSibling)
+            {
+                if (head.Kind == OneHtml.NodeKind.Element && head.LocalName == "head")
+                {
+                    for (MutableNode meta = head.FirstChild; !meta.IsNull; meta = meta.NextSibling)
+                    {
+                        if (meta.Kind == OneHtml.NodeKind.Element && meta.Namespace == OneHtml.ElementNamespace.Html && meta.LocalName == "meta")
+                        {
+                            ApplyMeta(meta);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // A meta element of the document was inserted.

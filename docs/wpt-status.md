@@ -103,8 +103,8 @@ Why the rest fails:
   used pixel values (the resolved-value rules for positioned boxes belong to layout), about 750 subtests. Others: `@import` layer/media tests time out,
   `CSSFontFeatureValuesRule` and `CSSCounterStyleRule` have no behaviour, `CSS.supports` edge cases.
 - **safe-passing-of-structured-data.** `Worker` and `SharedWorker` constructors are not implemented (18 and the nested-worker files),
-  `WebAssembly` is not defined, `createImageBitmap` and `ImageData` structured clone are missing, `history.pushState` does not reject
-  `SharedArrayBuffer` payloads. The `messagechannel` and blob-data files stop at harness errors for the same reasons.
+  `WebAssembly` is not defined, `createImageBitmap` and `ImageData` structured clone are missing.
+  The `messagechannel` and blob-data files stop at harness errors for the same reasons.
 - **webidl.** Tests that need a child browsing context (`HTMLIFrameElement.contentWindow`, about 43), `Animation` constructor, and
   `SharedArrayBuffer` constructors; `Error.stack` is not a string on some host errors.
 

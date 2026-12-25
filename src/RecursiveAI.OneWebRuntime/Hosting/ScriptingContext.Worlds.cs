@@ -67,6 +67,7 @@ public sealed partial class ScriptingContext
 
         InstallGlobals(js);
         InstallConsole(js);
+        HideSharedMemory(js);
         CompileStringTimersIn(realm);
         // Definitions are the page's: an isolated world has no registry, so it cannot add behaviour to the page's elements.
         js.DefineData(js.Global, "customElements", JsValue.Null, JsAttributes.All);
@@ -194,7 +195,7 @@ public sealed partial class ScriptingContext
         JsValue copy;
         try
         {
-            var options = new StructuredCloneOptions { Host = new CrossWorldCloneHost(world.Realm) };
+            var options = new StructuredCloneOptions { Host = new CrossWorldCloneHost(world.Realm), AllowSharedMemory = CrossOriginIsolated };
             copy = world.Realm.Js.Deserialize(Engine.Serialize(value, options), options);
         }
         catch (JsException)

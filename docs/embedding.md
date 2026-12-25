@@ -30,6 +30,26 @@ Generated metadata a host can read without reflection over names: `JsName(name)`
 
 Several script environments can live in one process (several windows, tests): a typed proxy reaches the environment its target belongs to (an element or window through its document, a proxy or handle through its realm). `JsBridge.Host` is only the fallback for module-level members, which have no target.
 
+## The page's thread and its stack
+
+A page's scripts, timers and events run on the thread that drives its `SynchronizationContext`, on that thread's stack; a headless page
+runs them on the thread that calls it. Workers have threads of their own. Default sizes differ: 8 MB on Linux for the main thread and
+for new and pool threads, 1.5 MB for the threads of a .NET application on Windows.
+
+.NET ends the process when a thread runs out of stack, and nothing can catch it. The walks over nested content in this library do not
+recurse with the depth of the page, and the script engine keeps part of the stack free for the .NET code that script calls: 1 MiB on a
+thread with 2 MiB or more, less on a smaller one. Script that recurses further gets a `RangeError`.
+
+- Run pages on a thread with at least 2 MB of stack, better 8 MB (`new Thread(run, 8 * 1024 * 1024)`). The DOM calls we measured need
+  about half a megabyte at most, for the layout of some nested content. On a smaller thread that can be more than the engine keeps free.
+- .NET functions you add that need more than that stack can still end the process. Set `EngineLimits.HostStackReserve` in
+  `WebHost.ScriptLimits` for them. Limits you set there replace this library's: also set `Fuel` and `MaxAllocatedBytes` high
+  (`1L << 62`), because the engine counts both over a page's whole life.
+- Drive a page from near the top of its thread. Called with less stack left than the engine keeps free, its script gets the `RangeError`
+  at once.
+
+This is not a security boundary. A host that runs pages it does not trust should run them in a process it can afford to lose.
+
 ## Full screen
 
 The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscreen` to an `IFullscreenHost`. Without one `fullscreenEnabled` is false and every request is refused. `HeadlessPage` grants by default (`HeadlessOptions.Fullscreen`).

@@ -151,6 +151,9 @@ public sealed class ResourceRequest
 
     internal bool Redirected { get; init; }
 
+    // The violations of report-only policies are already reported (by the preflight that went first).
+    internal bool PolicyReported { get; init; }
+
     internal string[]? Directives { get; init; }
 
     // A copy with some members replaced. The body stream is shared, not copied.
@@ -175,6 +178,7 @@ public sealed class ResourceRequest
             Nonce = Nonce,
             ParserInserted = ParserInserted,
             Redirected = redirected ?? Redirected,
+            PolicyReported = PolicyReported,
             Directives = Directives,
             Integrity = Integrity,
             Destination = _destination!,

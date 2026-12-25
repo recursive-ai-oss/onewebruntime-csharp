@@ -525,6 +525,7 @@ public sealed class DocumentParser
             // HTML §8.4.2 document open, steps 9-10: the document's tree and, as the active document of a window, the window.
             document.EraseAllEventListeners(includeWindow: true);
             owner._context.Dom?.Media?.ListenersErased();
+            owner._context.Dom?.InputBridge?.Listen();
         }
 
         public override void ParserAborted(MutableDocument document, IncrementalParser aborted)

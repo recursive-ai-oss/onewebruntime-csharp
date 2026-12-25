@@ -58,7 +58,13 @@ internal sealed partial class InputBridge
     internal InputBridge(DomHost host)
     {
         _host = host;
-        if (host.Document.EventWindow is not { } window)
+        Listen();
+    }
+
+    /// <summary>Adds the bridge's listeners to the window: at first, and again when <c>document.open()</c> has erased them.</summary>
+    internal void Listen()
+    {
+        if (_host.Document.EventWindow is not { } window)
         {
             return;
         }
@@ -363,6 +369,10 @@ internal sealed partial class InputBridge
         if (_host.Wrap(path[0].Node) is HTMLInputElement or HTMLTextAreaElement)
         {
             TextControlSync.Pull((HTMLElement)_host.Wrap(path[0].Node)!);
+        }
+        else if (_host.Wrap(path[0].Node) is HTMLSelectElement select)
+        {
+            select.PullSelectedness();
         }
     }
 }

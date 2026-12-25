@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -133,6 +134,10 @@ public sealed class WebRealm
         {
             return JsValue.Null;
         }
+        if (value.Wrapper is { } made && ReferenceEquals(made.Target, value) && ReferenceEquals(value.WrapperGroup, WrapperGroup))
+        {
+            return JsValue.FromObject(made);
+        }
         // A window or a node of another document (a frame's, the parent's) is that document's object, whichever document's script asked
         // for it: the window through its navigable's proxy, the node wrapped in its own realm.
         if (Owner is ScriptingContext own && own.Navigable is not null)
@@ -155,12 +160,64 @@ public sealed class WebRealm
         {
             return JsValue.FromObject(proxy);
         }
-        // The wrapper is cached against the C# object in the script realm, weakly, so it lives as long as the object does. A hit makes no closure.
+        // The engine's table of this realm: the wrappers an isolated world, or a realm outside the object's group, made for itself.
         if (Js.TryGetWrapper(value, out JsHostObject? cached))
         {
             return JsValue.FromObject(cached);
         }
-        return JsValue.FromObject(Js.GetWrapper(value, () => CreateWrapper(value)));
+
+        // DOM "create an event": an event belongs to the realm of its target, not of the first listener that happens to see it.
+        if (value is Dom.Event { Target: { } target } && Owner is ScriptingContext asking && asking.Navigable is not null && ReferenceEquals(asking.Realm, this))
+        {
+            ScriptingContext? targets = target switch { Html.Window window => window.Scripting, Dom.Node node => node.Ctx.Scripting, _ => null };
+            if (targets is not null && !ReferenceEquals(targets, asking) && ReferenceEquals(targets.Agent, asking.Agent))
+            {
+                return targets.Realm.Wrap(value);
+            }
+        }
+
+        JsHostObject fresh = CreateWrapper(value);
+        Keep(value, fresh);
+        return JsValue.FromObject(fresh);
+    }
+
+    // The realms that hand out one script object for one platform object: the page realms of an agent (a document and its frames of one
+    // origin), so it stays the same object, with its properties, also after a node is adopted or a realm released (Web IDL 3.2, "the same
+    // JavaScript object"). Documents of another origin have another agent. A realm outside the engine's documents is a group of its own, and
+    // an isolated world is in none.
+    private object? WrapperGroup => IsIsolated ? null : Owner is ScriptingContext context ? context.Agent : this;
+
+    /// <summary>The script object already made for <paramref name="value"/> that this realm hands out.</summary>
+    internal bool TryGetWrapper(PlatformObject value, [NotNullWhen(true)] out JsHostObject? wrapper)
+    {
+        // A copy of an object (MemberwiseClone) carries the field, but the script object in it stands for the original.
+        if (value.Wrapper is { } made && ReferenceEquals(made.Target, value) && ReferenceEquals(value.WrapperGroup, WrapperGroup))
+        {
+            wrapper = made;
+            return true;
+        }
+
+        return Js.TryGetWrapper(value, out wrapper);
+    }
+
+    // Records a script object just made on its platform object. The first group to make one keeps the place; the others rely on the engine's
+    // table of their realm.
+    internal void Keep(PlatformObject value, JsHostObject wrapper)
+    {
+        if ((value.Wrapper is null || !ReferenceEquals(value.Wrapper.Target, value)) && WrapperGroup is { } group)
+        {
+            value.WrapperGroup = group;
+            value.Wrapper = wrapper;
+        }
+    }
+
+    // A constructor made this wrapper itself, without going through Wrap.
+    internal void KeepConstructed(JsValue made)
+    {
+        if (made.AsObject is JsHostObject { Target: PlatformObject value } wrapper)
+        {
+            Keep(value, wrapper);
+        }
     }
 
     /// <summary>The WindowProxy of a realm whose global object is a <c>Window</c> (HTML 7.2.2), or null.</summary>

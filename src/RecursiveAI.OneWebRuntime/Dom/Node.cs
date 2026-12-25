@@ -143,9 +143,14 @@ public partial class Node
     {
         if (MNode.Kind == NodeKind.Document)
         {
-            return Run(() => Ctx.CreateSibling(Doc.CloneDocument(subtree), Doc.IsXmlDocument ? XMLDocument.NewXMLDocument() : null).DocumentObject);
+            return Run(() =>
+            {
+                DomHost copy = Ctx.CreateSibling(Doc.CloneDocument(subtree), Doc.IsXmlDocument ? XMLDocument.NewXMLDocument() : null);
+                copy.CopyStartedScripts(Ctx, Doc.Root, copy.Document.Root);
+                return copy.DocumentObject;
+            });
         }
-        return Run(() => Ctx.Wrap(Doc.CloneNode(MNode, subtree))!);
+        return Run(() => Ctx.Wrap(Ctx.CloneNode(MNode, subtree))!);
     }
 
     /// <summary>Implements <c>isSameNode(otherNode)</c>.</summary>

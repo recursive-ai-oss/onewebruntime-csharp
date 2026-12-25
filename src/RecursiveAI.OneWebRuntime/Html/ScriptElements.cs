@@ -35,7 +35,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// </remarks>
 public sealed class ScriptElements : MutationHooks
 {
-    private enum ScriptKind
+    internal enum ScriptKind
     {
         None,
         Classic,
@@ -59,8 +59,6 @@ public sealed class ScriptElements : MutationHooks
         public bool ParserInserted { get; set; }
 
         public bool ForceAsync { get; set; } = true;
-
-        public bool AlreadyStarted { get; set; }
 
         public ScriptKind Kind { get; set; }
 
@@ -193,7 +191,7 @@ public sealed class ScriptElements : MutationHooks
             // HTML §13.4: the fragment parser marks the script elements it makes as "already started", so they never run.
             // The fragment parser is an HTML parser too, so "force async" is off (HTML §4.12.1).
             Entry parsed = GetEntry(inserted);
-            parsed.AlreadyStarted = true;
+            _context.Dom!.SetScriptStarted(inserted);
             parsed.ForceAsync = false;
         }
         else if (ParserDepth > 0 && IsScript(inserted))
@@ -237,7 +235,7 @@ public sealed class ScriptElements : MutationHooks
         }
     }
 
-    private bool ParserPending(MutableNode n) => _entries.TryGetValue(n.Key, out Entry? e) && e.ParserInserted && !e.AlreadyStarted;
+    private bool ParserPending(MutableNode n) => _entries.TryGetValue(n.Key, out Entry? e) && e.ParserInserted && !_context.Dom!.ScriptStarted(n);
 
     // ---- prepare the script element (HTML §4.12.1.1) ----
 
@@ -248,13 +246,8 @@ public sealed class ScriptElements : MutationHooks
     /// <param name="el">The script element.</param>
     public void Prepare(MutableNode el)
     {
-        if (_context.ScriptingDisabled)
-        {
-            return;
-        }
-
         Entry st = GetEntry(el);
-        if (st.AlreadyStarted)
+        if (_context.Dom!.ScriptStarted(el))
         {
             return;
         }
@@ -288,7 +281,13 @@ public sealed class ScriptElements : MutationHooks
             st.ParserInserted = true;
             st.ForceAsync = false;
         }
-        st.AlreadyStarted = true;
+        _context.Dom!.SetScriptStarted(el);
+        // Scripting is disabled here, or the document is unloaded or its frame gone: the element has started all the same, and runs nowhere later.
+        if (_context.ScriptingDisabled || _context.IsDiscarded || _context.Navigable is { IsDetached: true })
+        {
+            return;
+        }
+
         st.Kind = kind;
         if (kind == ScriptKind.Classic && el.HasAttribute("nomodule"))
         {
@@ -361,6 +360,12 @@ public sealed class ScriptElements : MutationHooks
     {
         _inlineCount++;
         string name = SourceUrl(source) ?? baseUrl.AbsoluteUri.Split('#')[0] + "#inline-script-" + _inlineCount;
+        RememberInline(name, source, parserInserted);
+        return name;
+    }
+
+    private void RememberInline(string name, string source, bool parserInserted)
+    {
         if (parserInserted && source.Length > 0)
         {
             // Scripts with the same text are told apart by their order in the document.
@@ -368,7 +373,6 @@ public sealed class ScriptElements : MutationHooks
             _inlineTexts[source] = earlier + 1;
             _inlineSources[name] = (source, earlier);
         }
-        return name;
     }
 
     // Browsers name a script by its last "//# sourceURL=" comment, in stacks and in the errors they report (ECMA-426 describes such
@@ -425,7 +429,8 @@ public sealed class ScriptElements : MutationHooks
         return new ErrorReport(report.Message)
         {
             // A script named by a sourceURL comment is reported under that name, at its place in the document.
-            Source = report.Source.Contains("#inline-script-", StringComparison.Ordinal) ? _context.Modules.DocumentUrl.AbsoluteUri.Split('#')[0] : report.Source,
+            Source = report.Source.Contains("#inline-script-", StringComparison.Ordinal) || report.Source.Contains("#inline-module-", StringComparison.Ordinal)
+                ? _context.Modules.DocumentUrl.AbsoluteUri.Split('#')[0] : report.Source,
             Line = line + report.Line - 1,
             Column = report.Line == 1 ? column + report.Column - 1 : report.Column,
             Value = report.Value,
@@ -438,7 +443,7 @@ public sealed class ScriptElements : MutationHooks
         value is null ? "" : value.Equals("use-credentials", StringComparison.OrdinalIgnoreCase) ? "use-credentials" : "anonymous";
 
     // HTML §4.12.1.1 step "determine the script's type".
-    private static ScriptKind DetermineKind(MutableNode el)
+    internal static ScriptKind DetermineKind(MutableNode el)
     {
         string? type = el.GetAttribute("type");
         string? language = el.GetAttribute("language");
@@ -700,11 +705,13 @@ public sealed class ScriptElements : MutationHooks
         if (st.HasSrc)
         {
             st.ModuleId = st.Url!.AbsoluteUri;
-            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy, Nonce = st.Nonce, ParserInserted = st.InsertedByParser });
+            // Its own nonce, or an empty one for none: the fallback to the referrer's is for what a script imports, not for elements.
+            _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy, Nonce = st.Nonce ?? string.Empty, ParserInserted = st.InsertedByParser });
         }
         else
         {
             st.ModuleId = _context.Modules.RegisterInlineModule(source, baseUrl);
+            RememberInline(st.ModuleId, source, st.ParserInserted);
         }
         if (st.ParserInserted && !st.HasAsync)
         {
@@ -748,7 +755,7 @@ public sealed class ScriptElements : MutationHooks
                     }
                     else
                     {
-                        _loop.ReportException(ErrorReport.FromException(new JsException(value)));
+                        _loop.ReportException(ErrorReport.FromRejection(value, tracked));
                     }
                 }
                 else if (st.HasSrc)

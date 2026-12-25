@@ -48,6 +48,8 @@ internal sealed partial class DomHost : IDisposable
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
         _htmlHookRegistration = document.AddMutationHooks(new Html.HtmlHooks(this));
         document.AddMutationHooks(new Html.PolicyHooks(this));
+        document.AddMutationHooks(new ScriptHooks(this), "script");
+        document.AddMutationHooks(new TemplateHooks(this), "template");
         _eventHooks = new DomEventHooks(this);
         document.EventHooks = _eventHooks;
         Invokers = new Html.InvokerActivation(this);
@@ -84,7 +86,7 @@ internal sealed partial class DomHost : IDisposable
     /// </summary>
     internal void ActivateHandlerAttributes(MutableNode n)
     {
-        if (DefaultView is null || Scripting is { ScriptingDisabled: true } || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
+        if (!MakesHandlers || _dormant?.Contains(n.Key) == true || n.Kind != NodeKind.Element || n.Namespace is not (ElementNamespace.Html or ElementNamespace.Svg))
         {
             return;
         }
@@ -95,6 +97,24 @@ internal sealed partial class DomHost : IDisposable
             {
                 EventHandlerAdapter.ContentAttributeChanged(element, a.LocalName[2..], a.Value, keepExisting: true);
             }
+        }
+    }
+
+    // Whether event handler content attributes become handlers here. Not in a document without a window, and not in a frame's document that
+    // can no longer or may never run script: sandboxed, unloaded, or its frame removed.
+    internal bool MakesHandlers =>
+        DefaultView is not null && Scripting is not { ScriptingDisabled: true } && Scripting is not { IsDiscarded: true }
+        && Scripting is not { Navigable.IsDetached: true };
+
+    // Elements adopted from a frame's document that made no handlers. As observed in Chrome, moving them gives their attributes none either;
+    // setting an attribute again does, and so does a copy (import, clone).
+    private HashSet<ulong>? _dormant;
+
+    internal void CarryDormantHandlers(DomHost from, MutableNode oldNode, MutableNode newNode)
+    {
+        if (from._dormant?.Remove(oldNode.Key) == true || (from.DefaultView is not null && !from.MakesHandlers))
+        {
+            (_dormant ??= []).Add(newNode.Key);
         }
     }
 
@@ -351,6 +371,12 @@ internal sealed partial class DomHost : IDisposable
         (_services?.CreatedProvider as IDiscardableLayout)?.Discard();
     }
 
+    // Whether the markup of this node may fetch. It may not in a document without a browsing context, and template contents belong to one
+    // (HTML §4.12.3) although their nodes are kept with the page's. A node that has moved to another document since its load was queued
+    // does not fetch here either.
+    internal bool Loads(MutableNode node) => !IsUnshown && _copyingOutside == 0 && ReferenceEquals(node.Document, Document) && ReferenceEquals(Document.NodeDocumentOf(node), Document)
+        && !IsOutsidePage(node);
+
     /// <summary>The document's object.</summary>
     // The maker of the document's requests (ResourceRequest.InitiatorOrigin), with or without a script environment.
     internal string? InitiatorOrigin =>
@@ -445,6 +471,12 @@ internal sealed partial class DomHost : IDisposable
     {
         public override void InsertionSteps(MutableNode inserted)
         {
+            // Insertion adopts (DOM §4.2.3): the tree is in its new parent's document now.
+            if (owner._outside is { Count: > 0 } && owner._outside.ContainsKey(inserted.Key) && !owner.IsOutsidePage(inserted.Parent))
+            {
+                owner._outside.Remove(inserted.Key);
+            }
+
             if (!owner._table.TryGet(inserted, out var obj) || obj is null)
             {
                 return;
@@ -489,6 +521,12 @@ internal sealed partial class DomHost : IDisposable
 
         public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
         {
+            // A removed node stays in its document.
+            if (!oldParent.IsNull && !oldParent.IsConnected && owner.IsOutsidePage(oldParent))
+            {
+                owner.MarkOutside(removed);
+            }
+
             if (!owner._table.TryGet(removed, out var obj) || obj is null)
             {
                 if (!oldParent.IsNull)

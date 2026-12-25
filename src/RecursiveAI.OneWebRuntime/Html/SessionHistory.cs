@@ -198,7 +198,7 @@ internal sealed class SessionHistory
     internal void PushOrReplaceState(object? data, string? url, bool replace)
     {
         // Step 3: StructuredSerializeForStorage(data), rethrowing DataCloneError.
-        SerializedValue serialized = StructuredClone.Serialize(data, null, _context.Messaging.CloneHost(null));
+        SerializedValue serialized = new StructuredSerializer(_context.Messaging.CloneHost(null), null) { ForStorage = true }.Serialize(data);
         UrlRecord newUrl = Url;
         if (!string.IsNullOrEmpty(url))
         {

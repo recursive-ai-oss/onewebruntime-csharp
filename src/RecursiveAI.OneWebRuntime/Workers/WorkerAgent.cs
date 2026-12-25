@@ -632,7 +632,7 @@ internal sealed class WorkerAgent : IDisposable
                 }
                 else
                 {
-                    context.Loop.ReportException(ErrorReport.FromException(new JsException(value)));
+                    context.Loop.ReportException(ErrorReport.FromRejection(value, tracked));
                 }
             });
         }

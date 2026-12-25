@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using RecursiveAI.OneLite;
 using RecursiveAI.OneLite.Storage.Pager;
 using RecursiveAI.OneLite.Storage.Vfs;
@@ -79,6 +80,12 @@ internal interface IIdbPersistence
 
     /// <summary>Writes a list of changes atomically. Throws <see cref="DomError"/> (<c>QuotaExceededError</c> or <c>UnknownError</c>) when it cannot.</summary>
     void Apply(IReadOnlyList<PersistOp> ops);
+
+    /// <summary>Whether the last failure was because the stored data is damaged, as opposed to a full or failing store.</summary>
+    bool Damaged { get; }
+
+    /// <summary>Deletes damaged data and writes <paramref name="ops"/> into a new file. Throws as <see cref="Apply"/> does.</summary>
+    void Replace(IReadOnlyList<PersistOp> ops);
 }
 
 /// <summary>
@@ -90,40 +97,100 @@ internal interface IIdbPersistence
 /// <para>Threading: event-loop thread (see <see cref="StorageAreaVfs"/> for blocking). The schema is five tables (database, store,
 /// index, record, index record); keys are stored in their self-describing encoding (<see cref="Key.Encode"/>) and values as the bytes the
 /// value model produced.</para>
+/// <para>No page may reach the database file before the commit: OneLite 1.0.1 can leave a file damaged when a process is killed after
+/// its page cache has overflowed into the file. So one transaction may write 128 MiB of records and index entries, the cache is sized to
+/// hold that, and the file refuses writes while the statements run. A transaction over either limit fails as a full store does and leaves
+/// what was saved.</para>
 /// <para>Names that contain a lone UTF-16 surrogate are stored escaped, because the SQL text column is UTF-8.</para>
 /// </remarks>
 internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
 {
     private const string FileName = "indexeddb.sqlite";
 
-    private readonly Database _db;
-    private readonly RecursiveAI.OneLite.Connection _conn;
-    private readonly Dictionary<string, Statement> _statements = new(StringComparer.Ordinal);
+    // The keys and values one transaction may write, with 64 bytes for each record or index entry. Deleting does not count, so that
+    // what is stored can always be deleted.
+    private const long TransactionBytes = 128L << 20;
 
-    /// <summary>Opens (creating when needed) the database file in the area.</summary>
+    // After this much file traffic the connection is closed, which gives the page cache's memory back.
+    private const long RecycleBytes = 8L << 20;
+
+    private readonly IStorageArea _area;
+    private readonly StorageAreaVfs _vfs;
+    private readonly Dictionary<string, Statement> _statements = new(StringComparer.Ordinal);
+    private Database? _db;
+    private RecursiveAI.OneLite.Connection? _conn;
+
+    /// <summary>Uses the database file in the area; it is opened, and created when needed, by the first load or write.</summary>
     public OneLitePersistence(IStorageArea area)
+    {
+        _area = area;
+        _vfs = new StorageAreaVfs(area);
+    }
+
+    /// <inheritdoc />
+    public bool Damaged { get; private set; }
+
+    // The page cache beyond as many bytes as the file already has. It grows only as pages are touched. Three times the write limit
+    // leaves room for the second B-tree that holds each key and for half-full pages.
+    internal long CacheBytes { get; init; } = 3 * TransactionBytes;
+
+    private void Open()
+    {
+        if (_conn is not null)
+        {
+            return;
+        }
+        _vfs.Traffic = 0;
+        long cache = CacheBytes + _vfs.Length(FileName);
+        _db = Database.Open(FileName, new DatabaseOptions { Vfs = _vfs, JournalMode = JournalMode.Delete, CacheSize = (int)-Math.Min(cache / 1024, int.MaxValue) });
+        _conn = _db.Connect();
+        if (Rows("PRAGMA page_count") is [[0L]])
+        {
+            // OneLite 1.0.1 does not journal the first commit of a new file, so that commit writes one page only.
+            Exec("PRAGMA user_version = 1");
+        }
+        Exec("CREATE TABLE IF NOT EXISTS owr_db(name TEXT PRIMARY KEY, version INTEGER NOT NULL)");
+        Exec("CREATE TABLE IF NOT EXISTS owr_store(db TEXT NOT NULL, name TEXT NOT NULL, keypath TEXT, autoinc INTEGER NOT NULL, gen INTEGER NOT NULL, PRIMARY KEY(db, name))");
+        Exec("CREATE TABLE IF NOT EXISTS owr_index(db TEXT NOT NULL, store TEXT NOT NULL, name TEXT NOT NULL, keypath TEXT NOT NULL, uniq INTEGER NOT NULL, multi INTEGER NOT NULL, PRIMARY KEY(db, store, name))");
+        Exec("CREATE TABLE IF NOT EXISTS owr_rec(db TEXT NOT NULL, store TEXT NOT NULL, k BLOB NOT NULL, v BLOB NOT NULL, PRIMARY KEY(db, store, k))");
+        Exec("CREATE TABLE IF NOT EXISTS owr_irec(db TEXT NOT NULL, store TEXT NOT NULL, idx TEXT NOT NULL, k BLOB NOT NULL, p BLOB NOT NULL, PRIMARY KEY(db, store, idx, k, p))");
+    }
+
+    private void Close()
     {
         try
         {
-            _db = Database.Open(FileName, new DatabaseOptions { Vfs = new StorageAreaVfs(area), JournalMode = JournalMode.Delete });
-            _conn = _db.Connect();
-            Exec("CREATE TABLE IF NOT EXISTS owr_db(name TEXT PRIMARY KEY, version INTEGER NOT NULL)");
-            Exec("CREATE TABLE IF NOT EXISTS owr_store(db TEXT NOT NULL, name TEXT NOT NULL, keypath TEXT, autoinc INTEGER NOT NULL, gen INTEGER NOT NULL, PRIMARY KEY(db, name))");
-            Exec("CREATE TABLE IF NOT EXISTS owr_index(db TEXT NOT NULL, store TEXT NOT NULL, name TEXT NOT NULL, keypath TEXT NOT NULL, uniq INTEGER NOT NULL, multi INTEGER NOT NULL, PRIMARY KEY(db, store, name))");
-            Exec("CREATE TABLE IF NOT EXISTS owr_rec(db TEXT NOT NULL, store TEXT NOT NULL, k BLOB NOT NULL, v BLOB NOT NULL, PRIMARY KEY(db, store, k))");
-            Exec("CREATE TABLE IF NOT EXISTS owr_irec(db TEXT NOT NULL, store TEXT NOT NULL, idx TEXT NOT NULL, k BLOB NOT NULL, p BLOB NOT NULL, PRIMARY KEY(db, store, idx, k, p))");
+            foreach (var s in _statements.Values)
+            {
+                s.Dispose();
+            }
+            _conn?.Dispose();
+            _db?.Dispose();
         }
         catch (Exception e) when (e is OneLiteException or VfsException or IOException)
         {
-            throw new DomError("UnknownError", "The database file could not be opened: " + e.Message);
+            // Nothing is uncommitted here; the next open recovers from whatever is left.
+        }
+        finally
+        {
+            _statements.Clear();
+            _conn = null;
+            _db = null;
         }
     }
+
+    // Errors that say the file does not hold what was written to it. The SQL is fixed, so an SQL error means a damaged schema; the
+    // exceptions come from reading rows that are not the ones written.
+    private static bool IsDamage(Exception e) => e is OneLiteException o
+        ? ResultCode.Primary(o.Code) is ResultCode.Error or ResultCode.Corrupt or ResultCode.NotADb
+        : e is InvalidDataException or InvalidCastException or NullReferenceException or IndexOutOfRangeException or ArgumentException or FormatException or OverflowException;
 
     /// <inheritdoc />
     public List<DatabaseState> Load()
     {
         try
         {
+            Open();
             var result = new List<DatabaseState>();
             var byName = new Dictionary<string, DatabaseState>(StringComparer.Ordinal);
             foreach (var row in Rows("SELECT name, version FROM owr_db"))
@@ -193,16 +260,28 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
                 {
                     pendingIx[ix] = list = [];
                 }
-                list.Add(new Entry(Key.Decode((byte[])row[3]!), Key.Decode((byte[])row[4]!), null));
+                var primary = Key.Decode((byte[])row[4]!);
+                // An entry whose record is gone is dropped: nothing could be read through it.
+                if (ix.Store.Records.Find(primary) is not null)
+                {
+                    list.Add(new Entry(Key.Decode((byte[])row[3]!), primary, null));
+                }
             }
             foreach (var (ix, list) in pendingIx)
             {
                 ix.Records.Load(list);
             }
+            if (_vfs.Traffic > RecycleBytes)
+            {
+                Close();
+            }
             return result;
         }
-        catch (Exception e) when (e is OneLiteException or VfsException or IOException or InvalidDataException or InvalidCastException)
+        catch (Exception e)
         {
+            // Everything is caught: the bytes are the host's, and a damaged file must fail the request, not the event loop.
+            Damaged = IsDamage(e);
+            Close();
             throw new DomError("UnknownError", "The database could not be read: " + e.Message);
         }
     }
@@ -210,55 +289,93 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
     /// <inheritdoc />
     public void Apply(IReadOnlyList<PersistOp> ops)
     {
+        long written = 0;
+        foreach (var op in ops)
+        {
+            if (op.Kind is OpKind.PutRecord or OpKind.PutIndexRecord)
+            {
+                written += 64 + (op.KeyBytes?.Length ?? 0) + (op.ValueBytes?.Length ?? 0);
+            }
+        }
+        if (written > TransactionBytes)
+        {
+            throw new DomError("QuotaExceededError", "The transaction writes more than " + (TransactionBytes >> 20) + " MiB.");
+        }
+        Write(ops);
+    }
+
+    private void Write(IReadOnlyList<PersistOp> ops)
+    {
         if (ops.Count == 0)
         {
             return;
         }
         try
         {
+            Open();
             Exec("BEGIN IMMEDIATE");
+            _vfs.RefuseDatabaseWrites(true);
+            foreach (var op in ops)
+            {
+                Run(op);
+            }
+            _vfs.RefuseDatabaseWrites(false);
+            Exec("COMMIT");
+            if (_vfs.Traffic > RecycleBytes)
+            {
+                Close();
+            }
+        }
+        catch (Exception e)
+        {
+            bool tooLarge = _vfs.Refused;
+            _vfs.RefuseDatabaseWrites(false);
             try
             {
-                foreach (var op in ops)
-                {
-                    Run(op);
-                }
-                Exec("COMMIT");
-            }
-            catch
-            {
-                try
+                if (_conn is not null)
                 {
                     Exec("ROLLBACK");
                 }
-                catch (OneLiteException)
-                {
-                    // The original failure is the one to report.
-                }
-                throw;
             }
-        }
-        catch (OneLiteException e) when (e.Code == VfsCodes.Full)
-        {
-            throw new DomError("QuotaExceededError", "The storage is full.");
-        }
-        catch (Exception e) when (e is OneLiteException or VfsException or IOException)
-        {
+            catch (Exception)
+            {
+                // The original failure is the one to report. The next open recovers from the journal.
+            }
+            Close();
+            if (tooLarge)
+            {
+                throw new DomError("QuotaExceededError", "The transaction changes too much data at once.");
+            }
+            if (e is OneLiteException full && ResultCode.Primary(full.Code) == ResultCode.Full)
+            {
+                throw new DomError("QuotaExceededError", "The storage is full.");
+            }
+            Damaged = IsDamage(e);
             throw new DomError("UnknownError", "The changes could not be written: " + e.Message);
         }
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    public void Replace(IReadOnlyList<PersistOp> ops)
     {
-        foreach (var s in _statements.Values)
+        Close();
+        try
         {
-            s.Dispose();
+            // The journal first: left beside a new file it would be played into it.
+            StorageWait.Run(_area.DeleteAsync(FileName + "-journal", CancellationToken.None));
+            StorageWait.Run(_area.DeleteAsync(FileName, CancellationToken.None));
         }
-        _statements.Clear();
-        _conn.Dispose();
-        _db.Dispose();
+        catch (Exception e)
+        {
+            throw new DomError("UnknownError", "The damaged data could not be deleted: " + e.Message);
+        }
+        Damaged = false;
+        // What was stored may be more than one transaction is allowed to write; the cache for a new file has to hold it all.
+        Write(ops);
     }
+
+    /// <inheritdoc />
+    public void Dispose() => Close();
 
     private void Run(PersistOp o)
     {
@@ -342,7 +459,7 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
     {
         if (!_statements.TryGetValue(sql, out var st))
         {
-            st = _conn.Prepare(sql);
+            st = _conn!.Prepare(sql);
             _statements[sql] = st;
         }
         else
@@ -370,7 +487,7 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
     private List<object?[]> Rows(string sql)
     {
         var rows = new List<object?[]>();
-        using var st = _conn.Prepare(sql);
+        using var st = _conn!.Prepare(sql);
         while (st.Step())
         {
             var row = new object?[st.ColumnCount];

@@ -107,6 +107,7 @@ internal sealed partial class StyleHost
             // CSSOM "serialize a string": double quotes, however the sheet wrote it.
             "content" or "quotes" when value.Contains('\'') => DoubleQuoteStrings(value),
             "-webkit-line-clamp" when value == "auto" => "none",
+            "box-sizing" when value == "content-box" && IsQuirksTextControl() => "border-box",
             "color-interpolation" or "color-interpolation-filters" => value.ToLowerInvariant(),
             "caret-color" when value == "auto" => Get("color"),
             _ when value == "currentcolor" && name != "color" && name.EndsWith("-color", StringComparison.Ordinal) => Get("color"),
@@ -136,6 +137,10 @@ internal sealed partial class StyleHost
             },
             _ => value == "-0px" ? "0px" : value,
         };
+
+        // HTML §15.3 "quirks mode" styles: inputs and text areas are sized by their border box. The renderer's style sheet lacks the rule.
+        private bool IsQuirksTextControl() => element.LocalName is "input" or "textarea" && element.OwnerDocument?.CompatMode == "BackCompat"
+            && style.GetSpecified("box-sizing").Origin != StyleOrigin.Author;
 
         private static string DoubleQuoteStrings(string value)
         {
@@ -253,7 +258,7 @@ internal sealed partial class StyleHost
             }
 
             // (The renderer also works out what the cascade left in a math function.)
-            if (!math && !unsettled && layout && KeepsStyles && !NeedsBox(name, computed))
+            if (!math && !unsettled && layout && KeepsStyles && !NeedsBox(name, computed) && CascadeIsEnough(name, computed))
             {
                 return name == "line-height" ? UsedLineHeight(computed) : null;
             }
@@ -290,7 +295,7 @@ internal sealed partial class StyleHost
 
             return name switch
             {
-                "display" => element.LocalName == "noscript"
+                "display" => element.LocalName is "noscript" or "audio"
                     || ((computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
                         && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem())),
                 "float" => computed != "none" && IsOutOfFlow(),
@@ -323,15 +328,20 @@ internal sealed partial class StyleHost
                 "top" or "right" or "bottom" or "left" => style.GetComputedValue("position") != "static",
                 "width" or "height" => !IsInlineBox(),
                 "grid-template-columns" or "grid-template-rows" => style.GetComputedValue("display").EndsWith("grid", StringComparison.Ordinal),
-                // An absolute length is the used one, tables aside.
-                _ when name.StartsWith("margin-", StringComparison.Ordinal) || name.StartsWith("padding-", StringComparison.Ordinal) =>
-                    !IsPixels(computed) || style.GetComputedValue("display").Contains("table", StringComparison.Ordinal),
                 _ => true,
             };
-
-            static bool IsPixels(string value) => value.EndsWith("px", StringComparison.Ordinal)
-                && double.TryParse(value.AsSpan(0, value.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
         }
+
+        // Without a box the value is the computed one. The cascade has it as it stands only for keywords, zero and percentages: it
+        // computes math functions in rem or em alone as pixels, leaves units such as lh and dvh, and knows no width or height attributes.
+        private bool CascadeIsEnough(string name, string computed) => name switch
+        {
+            "transform" => true,
+            // The renderer knows that buttons among inputs keep a normal line height.
+            "line-height" => element.LocalName != "input",
+            "width" or "height" when element.HasAttribute(name) => false,
+            _ => computed is "auto" or "none" or "0px" || computed.EndsWith('%'),
+        };
 
         private bool IsWithoutBox() => style.GetComputedValue("display") is "none" or "contents"
             || (pseudo is "::before" or "::after" or ":before" or ":after" && style.GetComputedValue("content") is "none" or "normal")

@@ -21,6 +21,9 @@ internal sealed class FetchRequestData
     // An EventSource request: its headers are all the engine's own, and it is never preflighted.
     internal bool NoPreflight { get; set; }
 
+    // Set for one hop once its preflight has passed the policies, so that the request after it is not reported a second time.
+    internal bool PolicyReported { get; set; }
+
     internal string SerializedOrigin => RedirectTainted ? "null" : Origin;
 
     /// <summary>The method, normalized. Default <c>GET</c>.</summary>

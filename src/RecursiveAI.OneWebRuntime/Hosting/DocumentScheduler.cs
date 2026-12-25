@@ -6,19 +6,24 @@ namespace RecursiveAI.OneWebRuntime.Hosting;
 
 // The host scheduler as one document uses it. A wait that is still pending holds its callback, and through it the document, so everything the
 // document asked for is withdrawn when it is unloaded (HTML "unloading document cleanup steps": timers and the like are cleared).
-internal sealed class DocumentScheduler(IScheduler host) : IScheduler
+internal sealed class DocumentScheduler(IScheduler host) : IBackgroundScheduler
 {
     private readonly HashSet<Wait> _waits = [];
     private bool _closed;
 
-    public IScheduledCallback Schedule(TimeSpan delay, Action callback)
+    public IScheduledCallback Schedule(TimeSpan delay, Action callback) => Schedule(delay, callback, background: false);
+
+    public IScheduledCallback ScheduleInBackground(TimeSpan delay, Action callback) => Schedule(delay, callback, background: true);
+
+    private Wait Schedule(TimeSpan delay, Action callback, bool background)
     {
         var wait = new Wait(this);
-        return Start(wait, () => host.Schedule(delay, () =>
+        Action run = () =>
         {
             wait.Finished();
             callback();
-        }));
+        };
+        return Start(wait, () => background && host is IBackgroundScheduler idle ? idle.ScheduleInBackground(delay, run) : host.Schedule(delay, run));
     }
 
     public IScheduledCallback RequestFrame(Action<double> callback)

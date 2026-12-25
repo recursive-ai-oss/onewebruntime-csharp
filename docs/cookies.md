@@ -45,7 +45,7 @@ WebSocket handshakes call `IResourceResolver.ConnectWebSocketAsync(ResourceReque
 ## Behaviour
 
 - A cookie without `SameSite` is `Lax`. There is no two-minute allowance for cross-site `POST`.
-- Unpartitioned third-party cookies are blocked by default. `CookieJarOptions.ThirdParty = ThirdPartyCookiePolicy.Allow` sends and stores them under the `SameSite` rules, which sites that sign in through another site may need.
+- Unpartitioned third-party cookies are blocked by default. `CookieJarOptions.ThirdParty = ThirdPartyCookiePolicy.Allow` sends and stores them under the `SameSite` rules (in requests and in `document.cookie`, so a cross-site frame has `SameSite=None` cookies only), which sites that sign in through another site may need.
 - Sites are schemeful; `ws` and `wss` count as `http` and `https`.
 - `Secure` cookies are accepted over `http` from loopback hosts.
 - Name plus value up to 4096 bytes, lifetime up to 400 days, 180 cookies per domain and 3000 in all, least recently used first out.

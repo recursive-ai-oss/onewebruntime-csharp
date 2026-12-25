@@ -55,8 +55,8 @@ public partial class WorkerGlobalScope
     /// <summary>Implements <c>isSecureContext</c>: true, as for a window.</summary>
     public virtual partial bool IsSecureContext => true;
 
-    /// <summary>Implements <c>crossOriginIsolated</c>: false; cross-origin isolation belongs to the website tier.</summary>
-    public virtual partial bool CrossOriginIsolated => false;
+    /// <summary>Implements <c>crossOriginIsolated</c>: false for now; cross-origin isolation belongs to the website tier.</summary>
+    public virtual partial bool CrossOriginIsolated => Scripting.CrossOriginIsolated;
 
     /// <summary>Implements <c>indexedDB</c>: the factory of the origin's databases.</summary>
     /// <exception cref="DomException"><c>SecurityError</c> for an opaque origin or when the host provides no storage.</exception>

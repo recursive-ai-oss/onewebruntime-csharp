@@ -42,6 +42,13 @@ public interface IScheduler
     IScheduledCallback RequestFrame(Action<double> callback);
 }
 
+// A scheduler that can tell a wait that keeps an eye on something which may never happen from one the page is waiting on: a host that runs
+// a page until nothing is left to do does not count the first.
+internal interface IBackgroundScheduler : IScheduler
+{
+    IScheduledCallback ScheduleInBackground(TimeSpan delay, Action callback);
+}
+
 /// <summary>The system clock. The only place in the engine that reads real time.</summary>
 public sealed class SystemClock : IClock
 {
@@ -84,7 +91,7 @@ public sealed class SystemClock : IClock
 /// for equal times, in the order they were scheduled. Frame callbacks run on <see cref="RunFrame"/>. Deterministic; used by tests and
 /// by hosts that render offscreen.
 /// </summary>
-public sealed class ManualClock : IClock, IScheduler
+public sealed class ManualClock : IClock, IScheduler, IBackgroundScheduler
 {
     // Workers wait on this clock from their own threads while the page advances it, so every list and the reading are guarded; callbacks run outside the lock.
     private readonly object _gate = new();
@@ -118,12 +125,16 @@ public sealed class ManualClock : IClock, IScheduler
     }
 
     /// <inheritdoc />
-    public IScheduledCallback Schedule(TimeSpan delay, Action callback)
+    public IScheduledCallback Schedule(TimeSpan delay, Action callback) => Add(delay, callback, background: false);
+
+    IScheduledCallback IBackgroundScheduler.ScheduleInBackground(TimeSpan delay, Action callback) => Add(delay, callback, background: true);
+
+    private Handle Add(TimeSpan delay, Action callback, bool background)
     {
         ArgumentNullException.ThrowIfNull(callback);
         lock (_gate)
         {
-            var entry = new Entry(_now + Math.Max(0, delay.TotalMilliseconds), _sequence++, callback);
+            var entry = new Entry(_now + Math.Max(0, delay.TotalMilliseconds), _sequence++, callback, background);
             _timers.Add(entry);
             return new Handle(() =>
             {
@@ -153,7 +164,7 @@ public sealed class ManualClock : IClock, IScheduler
         }
     }
 
-    /// <summary>The due time, in monotonic milliseconds, of the earliest timer that has not run, or null when none waits. Lets a host that drives the clock jump to the next event.</summary>
+    /// <summary>The due time, in monotonic milliseconds, of the earliest timer that has not run, or null when none waits. A poll of something that may never happen, such as a stalled media player, runs as time passes but is not counted. Lets a host that drives the clock jump to the next event.</summary>
     public double? NextTimerDue
     {
         get
@@ -163,7 +174,7 @@ public sealed class ManualClock : IClock, IScheduler
                 double? due = null;
                 foreach (var e in _timers)
                 {
-                    if (due is null || e.Due < due)
+                    if (!e.Background && (due is null || e.Due < due))
                     {
                         due = e.Due;
                     }
@@ -244,7 +255,7 @@ public sealed class ManualClock : IClock, IScheduler
         }
     }
 
-    private sealed record Entry(double Due, long Sequence, Action Callback);
+    private sealed record Entry(double Due, long Sequence, Action Callback, bool Background);
 
     private sealed record FrameEntry(Action<double> Callback);
 

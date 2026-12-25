@@ -1,0 +1,245 @@
+# What Chrome 156 does with page.html. id, source, move, ran outside the page, ran after the move, fetched outside, fetched after the move.
+s0-append	DOMParser html	append		onerror		bad css iframe img import modpre poster preload
+s0-adopt	DOMParser html	adopt		onerror		bad css iframe img import modpre poster preload
+s0-import	DOMParser html	import		onerror		bad css iframe img import modpre poster preload video
+s0-clone	DOMParser html	clone		onerror		bad css iframe img import modpre poster preload video
+s1-append	DOMParser xhtml	append		onerror		bad css iframe img import modpre poster preload
+s1-adopt	DOMParser xhtml	adopt		onerror		bad css iframe img import modpre poster preload
+s1-import	DOMParser xhtml	import		onerror		bad css iframe img import modpre poster preload video
+s1-clone	DOMParser xhtml	clone		onerror		bad css iframe img import modpre poster preload video
+s2-append	DOMParser text/xml	append		onerror		bad css iframe img import modpre poster preload
+s2-adopt	DOMParser text/xml	adopt		onerror		bad css iframe img import modpre poster preload
+s2-import	DOMParser text/xml	import		onerror		bad css iframe img import modpre poster preload video
+s2-clone	DOMParser text/xml	clone		onerror		bad css iframe img import modpre poster preload video
+s3-append	DOMParser svg	append				img import
+s3-adopt	DOMParser svg	adopt				img import
+s3-import	DOMParser svg	import				img import
+s3-clone	DOMParser svg	clone				img import
+s4-append	createHTMLDocument + body.innerHTML	append		onerror		bad css iframe img import modpre poster preload
+s4-adopt	createHTMLDocument + body.innerHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s4-import	createHTMLDocument + body.innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s4-clone	createHTMLDocument + body.innerHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s5-append	createHTMLDocument + innerHTML of detached div	append		onerror		bad css iframe img import modpre poster preload
+s5-adopt	createHTMLDocument + innerHTML of detached div	adopt		onerror		bad css iframe img import modpre poster preload
+s5-import	createHTMLDocument + innerHTML of detached div	import		onerror		bad css iframe img import modpre poster preload video
+s5-clone	createHTMLDocument + innerHTML of detached div	clone		onerror		bad css iframe img import modpre poster preload video
+s6-append	createHTMLDocument + outerHTML	append		onerror		bad css iframe img import modpre poster preload
+s6-adopt	createHTMLDocument + outerHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s6-import	createHTMLDocument + outerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s6-clone	createHTMLDocument + outerHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s7-append	createHTMLDocument + insertAdjacentHTML	append		onerror		bad css iframe img import modpre poster preload
+s7-adopt	createHTMLDocument + insertAdjacentHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s7-import	createHTMLDocument + insertAdjacentHTML	import		onerror		bad css iframe img import modpre poster preload video
+s7-clone	createHTMLDocument + insertAdjacentHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s8-append	createHTMLDocument + setHTMLUnsafe	append		onerror		bad css iframe img import modpre poster preload
+s8-adopt	createHTMLDocument + setHTMLUnsafe	adopt		onerror		bad css iframe img import modpre poster preload
+s8-import	createHTMLDocument + setHTMLUnsafe	import		onerror		bad css iframe img import modpre poster preload video
+s8-clone	createHTMLDocument + setHTMLUnsafe	clone		onerror		bad css iframe img import modpre poster preload video
+s9-append	createHTMLDocument + createContextualFragment	append		inline module onerror src		bad css iframe img import modpre poster preload src
+s9-adopt	createHTMLDocument + createContextualFragment	adopt		inline module onerror src		bad css iframe img import modpre poster preload src
+s9-import	createHTMLDocument + createContextualFragment	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s9-clone	createHTMLDocument + createContextualFragment	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s10-append	createHTMLDocument + createElement	append		inline src svg		css img src
+s10-adopt	createHTMLDocument + createElement	adopt		inline src svg		css img src
+s10-import	createHTMLDocument + createElement	import		inline src svg		css img src
+s10-clone	createHTMLDocument + createElement	clone		inline src svg		css img src
+s11-append	createHTMLDocument + document.write	append		onerror		bad css iframe img import modpre poster preload
+s11-adopt	createHTMLDocument + document.write	adopt		onerror		bad css iframe img import modpre poster preload
+s11-import	createHTMLDocument + document.write	import		onerror		bad css iframe img import modpre poster preload video
+s11-clone	createHTMLDocument + document.write	clone		onerror		bad css iframe img import modpre poster preload video
+s12-append	createDocument xhtml + innerHTML	append		onerror		bad css iframe img import modpre poster preload
+s12-adopt	createDocument xhtml + innerHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s12-import	createDocument xhtml + innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s12-clone	createDocument xhtml + innerHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s13-append	createDocument null + createElementNS	append				css img
+s13-adopt	createDocument null + createElementNS	adopt				css img
+s13-import	createDocument null + createElementNS	import				css img
+s13-clone	createDocument null + createElementNS	clone				css img
+s14-append	page: detached div innerHTML	append	onerror		bad img poster video	css iframe import modpre preload
+s14-adopt	page: detached div innerHTML	adopt	onerror		bad img poster video	css iframe import modpre preload
+s14-import	page: detached div innerHTML	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s14-clone	page: detached div innerHTML	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s15-append	page: detached div insertAdjacentHTML	append	onerror		bad img poster video	css iframe import modpre preload
+s15-adopt	page: detached div insertAdjacentHTML	adopt	onerror		bad img poster video	css iframe import modpre preload
+s15-import	page: detached div insertAdjacentHTML	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s15-clone	page: detached div insertAdjacentHTML	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s16-append	page: detached div setHTMLUnsafe	append	onerror		bad img poster video	css iframe import modpre preload
+s16-adopt	page: detached div setHTMLUnsafe	adopt	onerror		bad img poster video	css iframe import modpre preload
+s16-import	page: detached div setHTMLUnsafe	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s16-clone	page: detached div setHTMLUnsafe	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s17-append	page: detached div outerHTML	append	onerror		bad img poster video	css iframe import modpre preload
+s17-adopt	page: detached div outerHTML	adopt	onerror		bad img poster video	css iframe import modpre preload
+s17-import	page: detached div outerHTML	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s17-clone	page: detached div outerHTML	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s18-append	page: createContextualFragment	append	onerror	inline module src	bad img poster video	css iframe import modpre preload src
+s18-adopt	page: createContextualFragment	adopt	onerror	inline module src	bad img poster video	css iframe import modpre preload src
+s18-import	page: createContextualFragment	import	onerror	inline module onerror src svg	bad img poster video	bad css iframe import modpre preload src video
+s18-clone	page: createContextualFragment	clone	onerror	inline module onerror src svg	bad img poster video	bad css iframe import modpre preload src video
+s19-append	page: createElement	append		inline src svg	img	css src
+s19-adopt	page: createElement	adopt		inline src svg	img	css src
+s19-import	page: createElement	import		inline src svg	img	css src
+s19-clone	page: createElement	clone		inline src svg	img	css src
+s20-append	template.innerHTML content	append		onerror		bad css iframe img import modpre poster preload
+s20-adopt	template.innerHTML content	adopt		onerror		bad css iframe img import modpre poster preload
+s20-import	template.innerHTML content	import		onerror		bad css iframe img import modpre poster preload video
+s20-clone	template.innerHTML content	clone		onerror		bad css iframe img import modpre poster preload video
+s21-append	template.innerHTML content, template imported	append		onerror		bad css iframe img import modpre poster preload
+s21-adopt	template.innerHTML content, template imported	adopt		onerror		bad css iframe img import modpre poster preload
+s21-import	template.innerHTML content, template imported	import		onerror		bad css iframe img import modpre poster preload video
+s21-clone	template.innerHTML content, template imported	clone		onerror		bad css iframe img import modpre poster preload video
+s22-append	template.innerHTML, content cloned	append		onerror		bad css iframe img import modpre poster preload
+s22-adopt	template.innerHTML, content cloned	adopt		onerror		bad css iframe img import modpre poster preload
+s22-import	template.innerHTML, content cloned	import		onerror		bad css iframe img import modpre poster preload video
+s22-clone	template.innerHTML, content cloned	clone		onerror		bad css iframe img import modpre poster preload video
+s23-append	nested template content	append		onerror		bad css iframe img import modpre poster preload
+s23-adopt	nested template content	adopt		onerror		bad css iframe img import modpre poster preload
+s23-import	nested template content	import		onerror		bad css iframe img import modpre poster preload video
+s23-clone	nested template content	clone		onerror		bad css iframe img import modpre poster preload video
+s24-append	template in inert document	append		onerror		bad css iframe img import modpre poster preload
+s24-adopt	template in inert document	adopt		onerror		bad css iframe img import modpre poster preload
+s24-import	template in inert document	import		onerror		bad css iframe img import modpre poster preload video
+s24-clone	template in inert document	clone		onerror		bad css iframe img import modpre poster preload video
+s25-append	template in cloned inert document	append		onerror		bad css iframe img import modpre poster preload
+s25-adopt	template in cloned inert document	adopt		onerror		bad css iframe img import modpre poster preload
+s25-import	template in cloned inert document	import		onerror		bad css iframe img import modpre poster preload video
+s25-clone	template in cloned inert document	clone		onerror		bad css iframe img import modpre poster preload video
+s26-append	inert document cloned whole	append		onerror		bad css iframe img import modpre poster preload
+s26-adopt	inert document cloned whole	adopt		onerror		bad css iframe img import modpre poster preload
+s26-import	inert document cloned whole	import		onerror		bad css iframe img import modpre poster preload video
+s26-clone	inert document cloned whole	clone		onerror		bad css iframe img import modpre poster preload video
+s27-append	inert document importNode into inert	append		onerror		bad css iframe img import modpre poster preload
+s27-adopt	inert document importNode into inert	adopt		onerror		bad css iframe img import modpre poster preload
+s27-import	inert document importNode into inert	import		onerror		bad css iframe img import modpre poster preload video
+s27-clone	inert document importNode into inert	clone		onerror		bad css iframe img import modpre poster preload video
+s28-append	inert document adoptNode into inert	append		onerror		bad css iframe img import modpre poster preload
+s28-adopt	inert document adoptNode into inert	adopt		onerror		bad css iframe img import modpre poster preload
+s28-import	inert document adoptNode into inert	import		onerror		bad css iframe img import modpre poster preload video
+s28-clone	inert document adoptNode into inert	clone		onerror		bad css iframe img import modpre poster preload video
+s29-append	node cloneNode in inert document	append		onerror		bad css iframe img import modpre poster preload
+s29-adopt	node cloneNode in inert document	adopt		onerror		bad css iframe img import modpre poster preload
+s29-import	node cloneNode in inert document	import		onerror		bad css iframe img import modpre poster preload video
+s29-clone	node cloneNode in inert document	clone		onerror		bad css iframe img import modpre poster preload video
+s30-append	Range.extractContents from inert	append		onerror		bad css iframe img import modpre poster preload
+s30-adopt	Range.extractContents from inert	adopt		onerror		bad css iframe img import modpre poster preload
+s30-import	Range.extractContents from inert	import		onerror		bad css iframe img import modpre poster preload video
+s30-clone	Range.extractContents from inert	clone		onerror		bad css iframe img import modpre poster preload video
+s31-append	Range.cloneContents from inert	append		onerror		bad css iframe img import modpre poster preload
+s31-adopt	Range.cloneContents from inert	adopt		onerror		bad css iframe img import modpre poster preload
+s31-import	Range.cloneContents from inert	import		onerror		bad css iframe img import modpre poster preload video
+s31-clone	Range.cloneContents from inert	clone		onerror		bad css iframe img import modpre poster preload video
+s32-append	parseHTMLUnsafe	append		onerror		bad css iframe img import modpre poster preload
+s32-adopt	parseHTMLUnsafe	adopt		onerror		bad css iframe img import modpre poster preload
+s32-import	parseHTMLUnsafe	import		onerror		bad css iframe img import modpre poster preload video
+s32-clone	parseHTMLUnsafe	clone		onerror		bad css iframe img import modpre poster preload video
+s33-append	parseHTMLUnsafe declarative shadow root	append		onerror		bad css iframe img import modpre poster preload
+s33-adopt	parseHTMLUnsafe declarative shadow root	adopt		onerror		bad css iframe img import modpre poster preload
+s33-import	parseHTMLUnsafe declarative shadow root	import		onerror		bad css iframe img import modpre poster preload video
+s33-clone	parseHTMLUnsafe declarative shadow root	clone		onerror		bad css iframe img import modpre poster preload video
+s34-append	inert setHTMLUnsafe declarative shadow root	append		onerror		bad css iframe img import modpre poster preload
+s34-adopt	inert setHTMLUnsafe declarative shadow root	adopt		onerror		bad css iframe img import modpre poster preload
+s34-import	inert setHTMLUnsafe declarative shadow root	import		onerror		bad css iframe img import modpre poster preload video
+s34-clone	inert setHTMLUnsafe declarative shadow root	clone		onerror		bad css iframe img import modpre poster preload video
+s35-append	inert attachShadow + innerHTML	append		onerror		bad css iframe img import modpre poster preload
+s35-adopt	inert attachShadow + innerHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s35-import	inert attachShadow + innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s35-clone	inert attachShadow + innerHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s36-append	XHR document html	append		onerror		bad css iframe img import modpre poster preload
+s36-adopt	XHR document html	adopt		onerror		bad css iframe img import modpre poster preload
+s36-import	XHR document html	import		onerror		bad css iframe img import modpre poster preload video
+s36-clone	XHR document html	clone		onerror		bad css iframe img import modpre poster preload video
+s37-append	XHR document xhtml	append		onerror		bad css iframe img import modpre poster preload
+s37-adopt	XHR document xhtml	adopt		onerror		bad css iframe img import modpre poster preload
+s37-import	XHR document xhtml	import		onerror		bad css iframe img import modpre poster preload video
+s37-clone	XHR document xhtml	clone		onerror		bad css iframe img import modpre poster preload video
+s38-append	XHR responseXML text/xml	append		onerror		bad css iframe img import modpre poster preload
+s38-adopt	XHR responseXML text/xml	adopt		onerror		bad css iframe img import modpre poster preload
+s38-import	XHR responseXML text/xml	import		onerror		bad css iframe img import modpre poster preload video
+s38-clone	XHR responseXML text/xml	clone		onerror		bad css iframe img import modpre poster preload video
+s39-append	XHR document text/xml	append		onerror		bad css iframe img import modpre poster preload
+s39-adopt	XHR document text/xml	adopt		onerror		bad css iframe img import modpre poster preload
+s39-import	XHR document text/xml	import		onerror		bad css iframe img import modpre poster preload video
+s39-clone	XHR document text/xml	clone		onerror		bad css iframe img import modpre poster preload video
+s40-append	XHR document + innerHTML	append		onerror		bad css iframe img import modpre poster preload
+s40-adopt	XHR document + innerHTML	adopt		onerror		bad css iframe img import modpre poster preload
+s40-import	XHR document + innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s40-clone	XHR document + innerHTML	clone		onerror		bad css iframe img import modpre poster preload video
+s41-append	XSLTProcessor output	append				
+s41-adopt	XSLTProcessor output	adopt				
+s41-import	XSLTProcessor output	import				
+s41-clone	XSLTProcessor output	clone				
+s42-append	sandboxed frame parsed (no allow-scripts)	append			bad css iframe img import modpre poster preload src video	bad css iframe img import modpre poster preload
+s42-adopt	sandboxed frame parsed (no allow-scripts)	adopt			bad css iframe img import modpre poster preload src video	bad css iframe img import modpre poster preload
+s42-import	sandboxed frame parsed (no allow-scripts)	import		onerror	bad css iframe img import modpre poster preload src video	bad css iframe img import modpre poster preload video
+s42-clone	sandboxed frame parsed (no allow-scripts)	clone			bad css iframe img import modpre poster preload src video	bad css iframe img import modpre poster preload video
+s43-append	sandboxed frame innerHTML	append			bad css iframe img import modpre poster preload video	bad css iframe img import modpre poster preload
+s43-adopt	sandboxed frame innerHTML	adopt			bad css iframe img import modpre poster preload video	bad css iframe img import modpre poster preload
+s43-import	sandboxed frame innerHTML	import		onerror	bad css iframe img import modpre poster preload video	bad css iframe img import modpre poster preload video
+s43-clone	sandboxed frame innerHTML	clone			bad css iframe img import modpre poster preload video	bad css iframe img import modpre poster preload video
+s44-append	removed frame document + innerHTML	append				bad css iframe img import modpre poster preload
+s44-adopt	removed frame document + innerHTML	adopt				bad css iframe img import modpre poster preload
+s44-import	removed frame document + innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s44-clone	removed frame document + innerHTML	clone				bad css iframe img import modpre poster preload video
+s45-append	removed frame document + write	append				bad css iframe img import modpre poster preload
+s45-adopt	removed frame document + write	adopt				bad css iframe img import modpre poster preload
+s45-import	removed frame document + write	import		onerror		bad css iframe img import modpre poster preload video
+s45-clone	removed frame document + write	clone				bad css iframe img import modpre poster preload video
+s46-append	navigated-away frame document + innerHTML	append				bad css iframe img import modpre poster preload
+s46-adopt	navigated-away frame document + innerHTML	adopt				bad css iframe img import modpre poster preload
+s46-import	navigated-away frame document + innerHTML	import		onerror		bad css iframe img import modpre poster preload video
+s46-clone	navigated-away frame document + innerHTML	clone				bad css iframe img import modpre poster preload video
+s47-append	innerHTML template on detached div, content imported	append	onerror		bad img poster video	css iframe import modpre preload
+s47-adopt	innerHTML template on detached div, content imported	adopt	onerror		bad img poster video	css iframe import modpre preload
+s47-import	innerHTML template on detached div, content imported	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s47-clone	innerHTML template on detached div, content imported	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s48-append	innerHTML template on page body, content imported	append	onerror		bad img poster video	css iframe import modpre preload
+s48-adopt	innerHTML template on page body, content imported	adopt	onerror		bad img poster video	css iframe import modpre preload
+s48-import	innerHTML template on page body, content imported	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s48-clone	innerHTML template on page body, content imported	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s49-append	insertAdjacentHTML nested template, inner content	append		onerror		bad css iframe img import modpre poster preload
+s49-adopt	insertAdjacentHTML nested template, inner content	adopt		onerror		bad css iframe img import modpre poster preload
+s49-import	insertAdjacentHTML nested template, inner content	import		onerror		bad css iframe img import modpre poster preload video
+s49-clone	insertAdjacentHTML nested template, inner content	clone		onerror		bad css iframe img import modpre poster preload video
+s50-append	template.innerHTML, template cloned	append		onerror		bad css iframe img import modpre poster preload
+s50-adopt	template.innerHTML, template cloned	adopt		onerror		bad css iframe img import modpre poster preload
+s50-import	template.innerHTML, template cloned	import		onerror		bad css iframe img import modpre poster preload video
+s50-clone	template.innerHTML, template cloned	clone		onerror		bad css iframe img import modpre poster preload video
+s51-append	nested template, outer content cloned	append		onerror		bad css iframe img import modpre poster preload
+s51-adopt	nested template, outer content cloned	adopt		onerror		bad css iframe img import modpre poster preload
+s51-import	nested template, outer content cloned	import		onerror		bad css iframe img import modpre poster preload video
+s51-clone	nested template, outer content cloned	clone		onerror		bad css iframe img import modpre poster preload video
+s52-append	createContextualFragment with template	append		inline module onerror src		bad css iframe img import modpre poster preload src
+s52-adopt	createContextualFragment with template	adopt		inline module onerror src		bad css iframe img import modpre poster preload src
+s52-import	createContextualFragment with template	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s52-clone	createContextualFragment with template	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s53-append	page: setHTMLUnsafe declarative shadow root	append	onerror		bad img poster video	css iframe import modpre preload
+s53-adopt	page: setHTMLUnsafe declarative shadow root	adopt	onerror		bad img poster video	css iframe import modpre preload
+s53-import	page: setHTMLUnsafe declarative shadow root	import	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s53-clone	page: setHTMLUnsafe declarative shadow root	clone	onerror	onerror	bad img poster video	bad css iframe import modpre preload video
+s54-append	DOMParser template content	append		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s54-adopt	DOMParser template content	adopt		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s54-import	DOMParser template content	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s54-clone	DOMParser template content	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s55-append	DOMParser template content cloned	append		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s55-adopt	DOMParser template content cloned	adopt		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s55-import	DOMParser template content cloned	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s55-clone	DOMParser template content cloned	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s56-append	frame parser template content	append		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s56-adopt	frame parser template content	adopt		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s56-import	frame parser template content	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s56-clone	frame parser template content	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s57-append	frame parser template content cloned	append		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s57-adopt	frame parser template content cloned	adopt		inline module onerror src svg		bad css iframe img import modpre poster preload src
+s57-import	frame parser template content cloned	import		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s57-clone	frame parser template content cloned	clone		inline module onerror src svg		bad css iframe img import modpre poster preload src video
+s58-append	template content, deep clone of each node	append		onerror		bad css iframe img import modpre poster preload
+s58-adopt	template content, deep clone of each node	adopt		onerror		bad css iframe img import modpre poster preload
+s58-import	template content, deep clone of each node	import		onerror		bad css iframe img import modpre poster preload video
+s58-clone	template content, deep clone of each node	clone		onerror		bad css iframe img import modpre poster preload video
+t0	own template, content cloned	append		inline module onerror src upgraded		bad img src
+t1	own template, content cloned	adopt		inline module onerror src upgraded		bad img src
+t2	own template, content cloned	import		inline module onerror src upgraded		bad img src
+t3	own template, content cloned	clone		inline module onerror src upgraded		bad img src
+t4	own template, content imported	append	onerror upgraded	inline module src	bad img	src
+t5	own template, content imported	adopt	onerror upgraded	inline module src	bad img	src
+t6	own template, content imported	import	onerror upgraded	inline module onerror src upgraded	bad img	bad src
+t7	own template, content imported	clone	onerror upgraded	inline module onerror src upgraded	bad img	bad src

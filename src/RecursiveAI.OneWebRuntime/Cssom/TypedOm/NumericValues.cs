@@ -8,6 +8,12 @@ using DomException = RecursiveAI.OneWebRuntime.Dom.DomException;
 namespace RecursiveAI.OneWebRuntime.Cssom;
 
 
+/// <summary>One thing left to write of a math value: text, or a value with how it is to be written.</summary>
+internal readonly record struct MathPart(string? Text, CSSNumericValue? Value = null, bool Nested = false, bool Parenless = false)
+{
+    public static implicit operator MathPart(string text) => new(text);
+}
+
 /// <summary>A term of a sum value (CSS Typed OM §4.3.1): a number and a map of units to integer powers, kept sorted by unit.</summary>
 internal sealed class SumTerm(double value, List<KeyValuePair<string, int>> units)
 {
@@ -411,49 +417,106 @@ public partial class CSSNumericValue
         return true;
     }
 
-    private static bool EqualNumeric(CSSNumericValue a, CSSNumericValue b)
-    {
-        if (a.GetType() != b.GetType())
-        {
-            return false;
-        }
+    // Math values nest as deeply as script likes and may share operands, so the walks over them keep their own stacks and are bounded.
+    private const int MaxTreeSteps = 1 << 22;
+    private const int MaxSumTerms = 1 << 16;
+    private const int MaxSerializedLength = 1 << 26;
 
-        switch (a)
+    private static void Step(ref int steps)
+    {
+        if (++steps > MaxTreeSteps)
         {
-            case CSSUnitValue ua:
+            throw WebErrors.RangeError("The math value is too large.");
+        }
+    }
+
+    /// <summary>The values an operation works on; none for a unit value.</summary>
+    internal virtual IReadOnlyList<CSSNumericValue> Operands => [];
+
+    private static bool EqualNumeric(CSSNumericValue first, CSSNumericValue second)
+    {
+        var work = new Stack<(CSSNumericValue A, CSSNumericValue B)>();
+        work.Push((first, second));
+        int steps = 0;
+        while (work.TryPop(out (CSSNumericValue A, CSSNumericValue B) pair))
+        {
+            Step(ref steps);
+            (CSSNumericValue a, CSSNumericValue b) = pair;
+            if (a.GetType() != b.GetType())
+            {
+                return false;
+            }
+
+            if (a is CSSUnitValue ua)
+            {
                 var ub = (CSSUnitValue)b;
-                return ua.Unit == ub.Unit && ua.Value.Equals(ub.Value);
-            case CSSMathSum or CSSMathProduct or CSSMathMin or CSSMathMax:
-                IReadOnlyList<CSSNumericValue> xa = ((CSSMathValue)a).MathItems;
-                IReadOnlyList<CSSNumericValue> xb = ((CSSMathValue)b).MathItems;
-                if (xa.Count != xb.Count)
+                if (ua.Unit != ub.Unit || !ua.Value.Equals(ub.Value))
                 {
                     return false;
                 }
 
-                for (int i = 0; i < xa.Count; i++)
-                {
-                    if (!EqualNumeric(xa[i], xb[i]))
-                    {
-                        return false;
-                    }
-                }
+                continue;
+            }
 
-                return true;
-            case CSSMathClamp ca:
-                var cb = (CSSMathClamp)b;
-                return EqualNumeric(ca.Lower, cb.Lower) && EqualNumeric(ca.Value, cb.Value) && EqualNumeric(ca.Upper, cb.Upper);
-            case CSSMathNegate na:
-                return EqualNumeric(na.Value, ((CSSMathNegate)b).Value);
-            case CSSMathInvert ia:
-                return EqualNumeric(ia.Value, ((CSSMathInvert)b).Value);
-            default:
+            IReadOnlyList<CSSNumericValue> xa = a.Operands;
+            IReadOnlyList<CSSNumericValue> xb = b.Operands;
+            if (xa.Count == 0 || xa.Count != xb.Count)
+            {
                 return false;
+            }
+
+            for (int i = xa.Count - 1; i >= 0; i--)
+            {
+                work.Push((xa[i], xb[i]));
+            }
         }
+
+        return true;
     }
 
     /// <summary>§4.3.1 "create a sum value"; null for failure.</summary>
     internal List<SumTerm>? CreateSum()
+    {
+        // Operands before the operation that uses them.
+        var work = new Stack<(CSSNumericValue Value, bool OperandsDone)>();
+        var done = new Stack<List<SumTerm>>();
+        work.Push((this, false));
+        int steps = 0;
+        while (work.TryPop(out (CSSNumericValue Value, bool OperandsDone) next))
+        {
+            Step(ref steps);
+            (CSSNumericValue value, bool operandsDone) = next;
+            IReadOnlyList<CSSNumericValue> operands = value.Operands;
+            if (!operandsDone && operands.Count > 0)
+            {
+                work.Push((value, true));
+                for (int i = operands.Count - 1; i >= 0; i--)
+                {
+                    work.Push((operands[i], false));
+                }
+
+                continue;
+            }
+
+            var sums = new List<SumTerm>[operands.Count];
+            for (int i = sums.Length - 1; i >= 0; i--)
+            {
+                sums[i] = done.Pop();
+            }
+
+            // A failure anywhere fails the whole value.
+            if (value.SumOf(sums) is not { } sum)
+            {
+                return null;
+            }
+
+            done.Push(sum);
+        }
+
+        return done.Pop();
+    }
+
+    private List<SumTerm>? SumOf(List<SumTerm>[] operands)
     {
         switch (this)
         {
@@ -476,23 +539,17 @@ public partial class CSSNumericValue
                     return [new SumTerm(value, units)];
                 }
 
-            case CSSMathSum sum:
+            case CSSMathSum:
                 {
                     var terms = new List<SumTerm>();
-                    foreach (CSSNumericValue item in sum.Items)
+                    foreach (List<SumTerm> sub in operands)
                     {
-                        List<SumTerm>? sub = item.CreateSum();
-                        if (sub is null)
-                        {
-                            return null;
-                        }
-
                         foreach (SumTerm t in sub)
                         {
                             SumTerm? existing = terms.Find(x => x.SameUnits(t));
                             if (existing is null)
                             {
-                                terms.Add(t);
+                                Keep(terms, t);
                             }
                             else
                             {
@@ -520,39 +577,25 @@ public partial class CSSNumericValue
                     return terms;
                 }
 
-            case CSSMathNegate neg:
+            case CSSMathNegate:
+                foreach (SumTerm t in operands[0])
                 {
-                    List<SumTerm>? inner = neg.Value.CreateSum();
-                    if (inner is null)
-                    {
-                        return null;
-                    }
-
-                    foreach (SumTerm t in inner)
-                    {
-                        t.Value = -t.Value;
-                    }
-
-                    return inner;
+                    t.Value = -t.Value;
                 }
 
-            case CSSMathProduct product:
+                return operands[0];
+
+            case CSSMathProduct:
                 {
                     List<SumTerm> acc = [new SumTerm(1, [])];
-                    foreach (CSSNumericValue item in product.Items)
+                    foreach (List<SumTerm> next in operands)
                     {
-                        List<SumTerm>? next = item.CreateSum();
-                        if (next is null)
-                        {
-                            return null;
-                        }
-
                         var temp = new List<SumTerm>();
                         foreach (SumTerm a in acc)
                         {
                             foreach (SumTerm b in next)
                             {
-                                temp.Add(new SumTerm(a.Value * b.Value, SumTerm.MultiplyUnits(a.Units, b.Units)));
+                                Keep(temp, new SumTerm(a.Value * b.Value, SumTerm.MultiplyUnits(a.Units, b.Units)));
                             }
                         }
 
@@ -562,10 +605,10 @@ public partial class CSSNumericValue
                     return acc;
                 }
 
-            case CSSMathInvert inv:
+            case CSSMathInvert:
                 {
-                    List<SumTerm>? inner = inv.Value.CreateSum();
-                    if (inner is null || inner.Count > 1)
+                    List<SumTerm> inner = operands[0];
+                    if (inner.Count > 1)
                     {
                         return null;
                     }
@@ -584,10 +627,9 @@ public partial class CSSNumericValue
                 {
                     bool isMin = this is CSSMathMin;
                     SumTerm? best = null;
-                    foreach (CSSNumericValue item in ((CSSMathValue)this).MathItems)
+                    foreach (List<SumTerm> s in operands)
                     {
-                        List<SumTerm>? s = item.CreateSum();
-                        if (s is null || s.Count != 1 || (best is not null && !best.SameUnits(s[0])))
+                        if (s.Count != 1 || (best is not null && !best.SameUnits(s[0])))
                         {
                             return null;
                         }
@@ -604,6 +646,17 @@ public partial class CSSNumericValue
             default:
                 return null;
         }
+    }
+
+    // A product of sums multiplies out, so the number of terms is bounded.
+    private static void Keep(List<SumTerm> terms, SumTerm term)
+    {
+        if (terms.Count >= MaxSumTerms)
+        {
+            throw WebErrors.RangeError("The math value has too many terms.");
+        }
+
+        terms.Add(term);
     }
 
     private static CSSUnitValue? ToUnitValue(SumTerm item)
@@ -712,7 +765,41 @@ public partial class CSSNumericValue
     }
 
     /// <summary>§6.3: the serialization with nesting state for math values.</summary>
-    internal virtual string SerializeNumeric(bool nested, bool parenless) => Serialize();
+    /// <summary>Appends what this value writes, in order: text, and the operands still to be written.</summary>
+    internal virtual void Expand(bool nested, bool parenless, List<MathPart> parts) => parts.Add(Serialize());
+
+    /// <summary>The text of a math value (§6.5).</summary>
+    private protected string SerializeTree()
+    {
+        var sb = new StringBuilder();
+        var work = new Stack<MathPart>();
+        var parts = new List<MathPart>();
+        work.Push(new MathPart(null, this));
+        int steps = 0;
+        while (work.TryPop(out MathPart next))
+        {
+            Step(ref steps);
+            if (sb.Length > MaxSerializedLength)
+            {
+                throw WebErrors.RangeError("The math value is too large to serialize.");
+            }
+
+            if (next.Value is not { } value)
+            {
+                sb.Append(next.Text);
+                continue;
+            }
+
+            parts.Clear();
+            value.Expand(next.Nested, next.Parenless, parts);
+            for (int i = parts.Count - 1; i >= 0; i--)
+            {
+                work.Push(parts[i]);
+            }
+        }
+
+        return sb.ToString();
+    }
 }
 
 /// <summary>CSS Typed OM §4.3.3 <c>CSSUnitValue</c>: a number with a unit, or a bare number or percentage.</summary>
@@ -743,7 +830,6 @@ public partial class CSSUnitValue
 
     internal override string Serialize() => TypedNumbers.WithUnit(_value, _unit);
 
-    internal override string SerializeNumeric(bool nested, bool parenless) => Serialize();
 
     internal string SerializeMin(double minimumPx) => TypedNumbers.WithUnit(_value, _unit, minimumPx);
 }
@@ -777,8 +863,12 @@ public partial class CSSMathValue
     /// <summary>The operands of a sum, product, minimum or maximum.</summary>
     internal virtual IReadOnlyList<CSSNumericValue> MathItems => [];
 
+    internal override IReadOnlyList<CSSNumericValue> Operands => MathItems;
+
     /// <summary>Implements <c>operator</c>.</summary>
     public virtual partial CSSMathOperator Operator => throw new InvalidOperationException();
+
+    internal override string Serialize() => SerializeTree();
 }
 
 /// <summary>The operand-list classes: sum, product, minimum and maximum share their storage.</summary>
@@ -807,14 +897,19 @@ public partial class CSSMathSum
     private List<CSSNumericValue> _items = [];
     private CSSNumericArray? _array;
 
-    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args) =>
+    private NumType _type = null!;
+
+    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args)
+    {
         _items = MathOperands.Take(args, true, AddTypes, "CSSMathSum");
+        _type = AddTypes(_items)!;
+    }
 
     internal List<CSSNumericValue> Items => _items;
 
     internal override IReadOnlyList<CSSNumericValue> MathItems => _items;
 
-    internal override NumType NType => AddTypes(_items)!;
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>values</c>.</summary>
     public virtual partial CSSNumericArray Values => _array ??= new CSSNumericArray(_items);
@@ -822,27 +917,25 @@ public partial class CSSMathSum
     /// <summary>Implements <c>operator</c>: <c>sum</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Sum;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless)
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts)
     {
-        var sb = new StringBuilder();
-        sb.Append(parenless ? string.Empty : nested ? "(" : "calc(");
-        sb.Append(_items[0].SerializeNumeric(true, false));
+        parts.Add(parenless ? string.Empty : nested ? "(" : "calc(");
+        parts.Add(new MathPart(null, _items[0], true));
         for (int i = 1; i < _items.Count; i++)
         {
             if (_items[i] is CSSMathNegate n)
             {
-                sb.Append(" - ").Append(n.Value.SerializeNumeric(true, false));
+                parts.Add(" - ");
+                parts.Add(new MathPart(null, n.Value, true));
             }
             else
             {
-                sb.Append(" + ").Append(_items[i].SerializeNumeric(true, false));
+                parts.Add(" + ");
+                parts.Add(new MathPart(null, _items[i], true));
             }
         }
 
-        sb.Append(parenless ? string.Empty : ")");
-        return sb.ToString();
+        parts.Add(parenless ? string.Empty : ")");
     }
 }
 
@@ -852,14 +945,19 @@ public partial class CSSMathProduct
     private List<CSSNumericValue> _items = [];
     private CSSNumericArray? _array;
 
-    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args) =>
+    private NumType _type = null!;
+
+    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args)
+    {
         _items = MathOperands.Take(args, true, MultiplyTypes, "CSSMathProduct");
+        _type = MultiplyTypes(_items)!;
+    }
 
     internal List<CSSNumericValue> Items => _items;
 
     internal override IReadOnlyList<CSSNumericValue> MathItems => _items;
 
-    internal override NumType NType => MultiplyTypes(_items)!;
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>values</c>.</summary>
     public virtual partial CSSNumericArray Values => _array ??= new CSSNumericArray(_items);
@@ -867,27 +965,25 @@ public partial class CSSMathProduct
     /// <summary>Implements <c>operator</c>: <c>product</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Product;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless)
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts)
     {
-        var sb = new StringBuilder();
-        sb.Append(parenless ? string.Empty : nested ? "(" : "calc(");
-        sb.Append(_items[0].SerializeNumeric(true, false));
+        parts.Add(parenless ? string.Empty : nested ? "(" : "calc(");
+        parts.Add(new MathPart(null, _items[0], true));
         for (int i = 1; i < _items.Count; i++)
         {
             if (_items[i] is CSSMathInvert n)
             {
-                sb.Append(" / ").Append(n.Value.SerializeNumeric(true, false));
+                parts.Add(" / ");
+                parts.Add(new MathPart(null, n.Value, true));
             }
             else
             {
-                sb.Append(" * ").Append(_items[i].SerializeNumeric(true, false));
+                parts.Add(" * ");
+                parts.Add(new MathPart(null, _items[i], true));
             }
         }
 
-        sb.Append(parenless ? string.Empty : ")");
-        return sb.ToString();
+        parts.Add(parenless ? string.Empty : ")");
     }
 }
 
@@ -897,12 +993,17 @@ public partial class CSSMathMin
     private List<CSSNumericValue> _items = [];
     private CSSNumericArray? _array;
 
-    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args) =>
+    private NumType _type = null!;
+
+    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args)
+    {
         _items = MathOperands.Take(args, true, AddTypes, "CSSMathMin");
+        _type = AddTypes(_items)!;
+    }
 
     internal override IReadOnlyList<CSSNumericValue> MathItems => _items;
 
-    internal override NumType NType => AddTypes(_items)!;
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>values</c>.</summary>
     public virtual partial CSSNumericArray Values => _array ??= new CSSNumericArray(_items);
@@ -910,19 +1011,22 @@ public partial class CSSMathMin
     /// <summary>Implements <c>operator</c>: <c>min</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Min;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts) => FunctionParts("min", _items, parts);
 
-    internal override string SerializeNumeric(bool nested, bool parenless) => FunctionText("min", _items);
-
-    internal static string FunctionText(string name, List<CSSNumericValue> items)
+    internal static void FunctionParts(string name, IReadOnlyList<CSSNumericValue> items, List<MathPart> parts)
     {
-        var parts = new List<string>(items.Count);
-        foreach (CSSNumericValue v in items)
+        parts.Add(name + "(");
+        for (int i = 0; i < items.Count; i++)
         {
-            parts.Add(v.SerializeNumeric(true, true));
+            if (i > 0)
+            {
+                parts.Add(", ");
+            }
+
+            parts.Add(new MathPart(null, items[i], true, true));
         }
 
-        return name + "(" + string.Join(", ", parts) + ")";
+        parts.Add(")");
     }
 }
 
@@ -932,12 +1036,17 @@ public partial class CSSMathMax
     private List<CSSNumericValue> _items = [];
     private CSSNumericArray? _array;
 
-    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args) =>
+    private NumType _type = null!;
+
+    private partial void Construct(params IReadOnlyList<Union<double, CSSNumericValue>> args)
+    {
         _items = MathOperands.Take(args, true, AddTypes, "CSSMathMax");
+        _type = AddTypes(_items)!;
+    }
 
     internal override IReadOnlyList<CSSNumericValue> MathItems => _items;
 
-    internal override NumType NType => AddTypes(_items)!;
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>values</c>.</summary>
     public virtual partial CSSNumericArray Values => _array ??= new CSSNumericArray(_items);
@@ -945,9 +1054,7 @@ public partial class CSSMathMax
     /// <summary>Implements <c>operator</c>: <c>max</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Max;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless) => CSSMathMin.FunctionText("max", _items);
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts) => CSSMathMin.FunctionParts("max", _items, parts);
 }
 
 /// <summary>CSS Typed OM §4.3.4 <c>CSSMathClamp</c>.</summary>
@@ -956,6 +1063,7 @@ public partial class CSSMathClamp
     private CSSNumericValue _lower = null!;
     private CSSNumericValue _value = null!;
     private CSSNumericValue _upper = null!;
+    private NumType _type = null!;
 
     private partial void Construct(Union<double, CSSNumericValue> lower, Union<double, CSSNumericValue> value, Union<double, CSSNumericValue> upper)
     {
@@ -968,9 +1076,12 @@ public partial class CSSMathClamp
         _lower = items[0];
         _value = items[1];
         _upper = items[2];
+        _type = AddTypes(items)!;
     }
 
-    internal override NumType NType => AddTypes([_lower, _value, _upper])!;
+    internal override IReadOnlyList<CSSNumericValue> Operands => [_lower, _value, _upper];
+
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>lower</c>.</summary>
     public virtual partial CSSNumericValue Lower => _lower;
@@ -984,25 +1095,31 @@ public partial class CSSMathClamp
     /// <summary>Implements <c>operator</c>: <c>clamp</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Clamp;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless) => CSSMathMin.FunctionText("clamp", [_lower, _value, _upper]);
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts) => CSSMathMin.FunctionParts("clamp", Operands, parts);
 }
 
 /// <summary>CSS Typed OM §4.3.4 <c>CSSMathNegate</c>.</summary>
 public partial class CSSMathNegate
 {
     private CSSNumericValue _value = null!;
+    private NumType _type = null!;
 
     internal CSSMathNegate(CSSNumericValue value)
         : this()
     {
         _value = value;
+        _type = value.NType;
     }
 
-    private partial void Construct(Union<double, CSSNumericValue> arg) => _value = Rectify(arg);
+    private partial void Construct(Union<double, CSSNumericValue> arg)
+    {
+        _value = Rectify(arg);
+        _type = _value.NType;
+    }
 
-    internal override NumType NType => _value.NType;
+    internal override IReadOnlyList<CSSNumericValue> Operands => [_value];
+
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>value</c>.</summary>
     public virtual partial CSSNumericValue Value => _value;
@@ -1010,26 +1127,37 @@ public partial class CSSMathNegate
     /// <summary>Implements <c>operator</c>: <c>negate</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Negate;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless) =>
-        (parenless ? string.Empty : nested ? "(" : "calc(") + "-" + _value.SerializeNumeric(true, false) + (parenless ? string.Empty : ")");
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts)
+    {
+        parts.Add(parenless ? string.Empty : nested ? "(" : "calc(");
+        parts.Add("-");
+        parts.Add(new MathPart(null, _value, true));
+        parts.Add(parenless ? string.Empty : ")");
+    }
 }
 
 /// <summary>CSS Typed OM §4.3.4 <c>CSSMathInvert</c>.</summary>
 public partial class CSSMathInvert
 {
     private CSSNumericValue _value = null!;
+    private NumType _type = null!;
 
     internal CSSMathInvert(CSSNumericValue value)
         : this()
     {
         _value = value;
+        _type = value.NType.Invert();
     }
 
-    private partial void Construct(Union<double, CSSNumericValue> arg) => _value = Rectify(arg);
+    private partial void Construct(Union<double, CSSNumericValue> arg)
+    {
+        _value = Rectify(arg);
+        _type = _value.NType.Invert();
+    }
 
-    internal override NumType NType => _value.NType.Invert();
+    internal override IReadOnlyList<CSSNumericValue> Operands => [_value];
+
+    internal override NumType NType => _type;
 
     /// <summary>Implements <c>value</c>.</summary>
     public virtual partial CSSNumericValue Value => _value;
@@ -1037,8 +1165,11 @@ public partial class CSSMathInvert
     /// <summary>Implements <c>operator</c>: <c>invert</c>.</summary>
     public override CSSMathOperator Operator => CSSMathOperator.Invert;
 
-    internal override string Serialize() => SerializeNumeric(false, false);
-
-    internal override string SerializeNumeric(bool nested, bool parenless) =>
-        (parenless ? string.Empty : nested ? "(" : "calc(") + "1 / " + _value.SerializeNumeric(true, false) + (parenless ? string.Empty : ")");
+    internal override void Expand(bool nested, bool parenless, List<MathPart> parts)
+    {
+        parts.Add(parenless ? string.Empty : nested ? "(" : "calc(");
+        parts.Add("1 / ");
+        parts.Add(new MathPart(null, _value, true));
+        parts.Add(parenless ? string.Empty : ")");
+    }
 }

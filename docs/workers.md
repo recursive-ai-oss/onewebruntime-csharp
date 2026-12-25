@@ -36,7 +36,8 @@ embedded asset archive).
 
 ## Limits and not done
 
-- `SharedArrayBuffer`/`Atomics`: need cross-origin isolation (the origin model); not available in workers.
+- Shared memory needs cross-origin isolation, which is not implemented. No page, frame or worker has the `SharedArrayBuffer` constructor
+  (`Atomics` is there), and a shared buffer made some other way cannot be cloned or sent: `DataCloneError`.
 - `OffscreenCanvas` and `ImageData` are not yet transferable/cloneable across threads (they need serialization steps on the canvas seam).
 - `WorkerGlobalScope.fonts`, `WorkerNavigator.permissions` and `createImageBitmap` in workers throw `PlatformMemberNotImplementedException`.
 - Workers created from `<iframe>`/`data:` documents, `extendedLifetime` and worker CSP need documents and navigation (the website tier).

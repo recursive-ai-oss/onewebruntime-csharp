@@ -78,6 +78,7 @@ public sealed partial class ScriptingContext
         InstallConsoleHooks();
         _scriptHost!.PrintSink = text => Console.Log(text);
         InstallConsole(Realm.Js);
+        HideSharedMemory(Realm.Js);
         InstallWebPlatform();
     }
 

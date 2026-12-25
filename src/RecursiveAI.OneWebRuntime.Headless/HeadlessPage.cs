@@ -429,78 +429,13 @@ public sealed class HeadlessPage : IDisposable
         _frameOwed = true;
     }
 
-    // Style sheets and images are read while the renderer builds and paints its page, synchronous steps; the answer comes from the resolver.
-    // The nonce of the link element that asks for this sheet: a policy may allow it by that alone.
-    // What the renderer reads, for the document that asks: a frame's is held to the frame's policy.
+    // Style sheets and images are read while the renderer builds and paints its page, synchronous steps; the answer comes from the resolver,
+    // for the document that asks: a frame's reads are held to the frame's policies.
     private byte[]? LoadSync(string url, ResourceKind kind)
     {
         ScriptingContext asker = ScriptingContext.Current ?? Script;
-        if (!Uri.TryCreate(asker.DocumentUrl, url, out Uri? abs))
-        {
-            return null;
-        }
-        // Fonts are read the way sheets are.
-        bool font = kind == ResourceKind.Style && Path.GetExtension(abs.AbsolutePath).ToUpperInvariant() is ".WOFF2" or ".WOFF" or ".TTF" or ".OTF" or ".TTC";
-        // The document itself asks for its pictures and sheets too, and reports them; fonts only the renderer asks for.
-        LoadDecision Check(ResourceKind what) => asker.CheckLoad(new LoadCheck(what, abs) { ByAddress = true, Report = what == ResourceKind.Font && font });
-        LoadDecision decision = Check(font ? ResourceKind.Font : kind);
-        if (decision.Url is not { } target)
-        {
-            return null;
-        }
-        // What arrives must be allowed as what it is, whatever it was named.
-        bool Judged(byte[] body) => kind != ResourceKind.Style || IsFont(body) == font || Check(font ? ResourceKind.Style : ResourceKind.Font).Allowed;
-
-        // A sheet the asking document fetches itself (an @import, or a link without one of its own) is not asked for a second time. The document
-        // knows it by the address before any upgrade.
-        if (kind == ResourceKind.Style && asker.Dom is { } dom && dom.Styles.TryGetSheet(abs.GetLeftPart(UriPartial.Query), out string? held))
-        {
-            return held is null ? null : [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(held)];
-        }
-
-        if (target.Scheme == "data")
-        {
-            return Fetch.DataUrl.Read(target) is { } data && Judged(data) ? data : null;
-        }
-        try
-        {
-            // The renderer's sheets and images are no-cors requests with credentials, made by the document.
-            var request = new ResourceRequest(target, font ? ResourceKind.Font : kind)
-            {
-                Mode = "no-cors",
-                Credentials = "include",
-                InitiatorOrigin = asker.DocumentUrl.Scheme is "http" or "https" ? asker.DocumentUrl.GetLeftPart(UriPartial.Authority) : null,
-                Referrer = decision.Referrer,
-            };
-            using ResourceResponse r = _options.Resolver.FetchAsync(request, CancellationToken.None).AsTask().GetAwaiter().GetResult();
-            if (r.Status >= 400)
-            {
-                return null;
-            }
-            using var ms = new MemoryStream();
-            r.Body.CopyTo(ms);
-            byte[] bytes = ms.ToArray();
-            if (!Judged(bytes))
-            {
-                return null;
-            }
-            // The renderer knows neither a sheet's response charset nor who refers to it, so it is given a sheet as UTF-8.
-            if (kind != ResourceKind.Style || IsFont(bytes))
-            {
-                return bytes;
-            }
-            string text = asker.DecodeStyleSheet(abs, bytes, DocumentDecoding.ContentTypeOf(r.Headers));
-            return [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(text)];
-        }
-        catch (ResourceResolverException)
-        {
-            return null;
-        }
+        return Uri.TryCreate(asker.DocumentUrl, url, out Uri? abs) ? asker.ReadForRenderer(abs, kind, _options.Resolver) : null;
     }
-
-    private static bool IsFont(byte[] body) => body.Length >= 4
-        && (body.AsSpan(0, 4).SequenceEqual("wOF2"u8) || body.AsSpan(0, 4).SequenceEqual("wOFF"u8) || body.AsSpan(0, 4).SequenceEqual("OTTO"u8)
-            || body.AsSpan(0, 4).SequenceEqual("ttcf"u8) || body.AsSpan(0, 4).SequenceEqual("\0\u0001\0\0"u8));
 
     // ---- running ----
 

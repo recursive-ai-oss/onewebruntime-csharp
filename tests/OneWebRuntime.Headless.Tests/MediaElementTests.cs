@@ -51,6 +51,10 @@ public sealed partial class MediaElementTests
 
         public bool CanStream => Streams;
 
+        // While set, what was opened stays unread, as with a slow network: no event, readyState 0.
+        public bool Hold { get; set; }
+        private string? _held;
+
         private static string Head(Stream stream)
         {
             if (stream.Length < 5)
@@ -69,7 +73,11 @@ public sealed partial class MediaElementTests
         public void Open(Stream stream)
         {
             Source = stream;
-            if (stream is MemoryStream)
+            if (Hold)
+            {
+                _held = Head(stream);
+            }
+            else if (!Streams || stream is MemoryStream)
             {
                 Opened(Head(stream));
             }
@@ -146,6 +154,12 @@ public sealed partial class MediaElementTests
                 Opened(done.IsCompletedSuccessfully ? done.Result : "");
             }
 
+            if (!Hold && _held is { } held)
+            {
+                _held = null;
+                Opened(held);
+            }
+
             while (_events.TryDequeue(out string? name))
             {
                 Event?.Invoke(name);
@@ -198,10 +212,11 @@ public sealed partial class MediaElementTests
     {
         public List<Player> Players { get; } = [];
         public bool Streams { get; init; }
+        public bool Holds { get; init; }
 
         public IMediaPlayer CreatePlayer(IClock clock)
         {
-            var player = new Player { Streams = Streams };
+            var player = new Player { Streams = Streams, Hold = Holds };
             Players.Add(player);
             return player;
         }
@@ -219,7 +234,7 @@ public sealed partial class MediaElementTests
             .Add("/a.webm", "media")
             .Add("/bad.webm", "junk");
         var page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = playback });
-        page.RunUntilIdle();
+        FinishLoads(page);
         return page;
     }
 
@@ -229,7 +244,22 @@ public sealed partial class MediaElementTests
     private static void Run(HeadlessPage page, string script)
     {
         Eval(page, script);
+        FinishLoads(page);
+    }
+
+    // Runs until nothing is queued and no load is in flight. RunUntilIdle alone waits a quarter of a second for work on other threads, which
+    // a busy machine can take longer for.
+    private static void FinishLoads(HeadlessPage page)
+    {
         page.RunUntilIdle();
+        for (int i = 0; i < 1000 && page.Script.Loop.ExternalOperations > 0; i++)
+        {
+            System.Threading.Thread.Sleep(10);
+            page.RunUntilIdle();
+        }
+
+        // A load queues its last task before it stops counting.
+        page.RunUntilIdle(0);
     }
 
     private static (int, int, int) Pixel(HeadlessPage page, int x, int y)
@@ -268,11 +298,23 @@ public sealed partial class MediaElementTests
             .Add("/f.html", "<body style='margin:0'><video muted src=a.webm poster=none.png style='display:block;width:100px;height:100px'></video>")
             .Add("/a.webm", "media");
         using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = new Playback() });
-        page.RunUntilIdle();
+        FinishLoads(page);
         Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
         Eval(page, "document.querySelector('iframe').contentDocument.querySelector('video').play()");
         page.RunUntilIdle(100);
         Assert.Equal((255, 0, 0), Pixel(page, 50, 50));
+    }
+
+    [Fact]
+    public void A_player_that_is_ready_long_after_the_last_event_is_still_heard()
+    {
+        var playback = new Playback { Holds = true };
+        using HeadlessPage page = Open("window.v = watch(document.createElement('video')); v.muted = true; v.src = 'a.webm';", playback);
+        // The stalled player does not keep the page busy, and is still asked while time passes.
+        Assert.Equal(StopReason.Idle, page.RunUntilIdle(10_000).Reason);
+        Assert.Single(playback.Players).Hold = false;
+        page.AdvanceTime(1000);
+        Assert.Equal("loadstart,loadedmetadata,canplaythrough", Eval(page, "log.join()"));
     }
 
     [Fact]
@@ -327,7 +369,7 @@ public sealed partial class MediaElementTests
     public void Cross_origin_media_taints_a_canvas_and_needs_the_servers_consent_with_crossorigin()
     {
         var files = new MapResolver()
-            .Add("/index.html", "<body><script>window.draw = async (src, cors) => { const v = document.createElement('video'); if (cors) v.crossOrigin = 'anonymous'; v.src = src;"
+            .Add("/index.html", "<body><script>window.draw = async (src, cors) => { window.result = undefined; const v = document.createElement('video'); if (cors) v.crossOrigin = 'anonymous'; v.src = src;"
                 + " await new Promise(r => { v.oncanplaythrough = r; v.onerror = r; }); if (v.error) return window.result = 'error';"
                 + " const c = document.createElement('canvas'); const g = c.getContext('2d'); g.drawImage(v, 0, 0);"
                 + " try { window.result = g.getImageData(0, 0, 1, 1).data.join(); } catch (e) { window.result = e.name; } };</script>")

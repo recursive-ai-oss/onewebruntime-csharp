@@ -533,9 +533,11 @@ namespace RecursiveAI.OneWebRuntime.Html
                 return;
             }
 
-            // The steps run again for a track that moves along with its media element.
+            // The steps run again for a track that moves along with its media element. One that was in a document without a browsing context
+            // has not been fetched yet.
             if (element.Track.ListedBy == media)
             {
+                _host.Loop?.QueueMicrotask(() => Load(element));
                 return;
             }
 
@@ -607,7 +609,7 @@ namespace RecursiveAI.OneWebRuntime.Html
         internal void Load(HTMLTrackElement element)
         {
             TextTrack track = element.Track;
-            if (_host.Loop is not { } loop || track.Mode == TextTrackMode.Disabled || track.LoadState != HTMLTrackElement.None
+            if (_host.Loop is not { } loop || !_host.Loads(element.MNode) || track.Mode == TextTrackMode.Disabled || track.LoadState != HTMLTrackElement.None
                 || element.ParentNode is not HTMLMediaElement media)
             {
                 return;

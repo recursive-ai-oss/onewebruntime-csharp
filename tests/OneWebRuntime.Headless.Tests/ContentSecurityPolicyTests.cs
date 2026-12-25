@@ -22,9 +22,20 @@ public sealed class ContentSecurityPolicyTests
 
         public List<string> Requests { get; } = [];
 
+        public List<string> Sent { get; } = [];
+
         public Server On(string url, string body = "", string type = "text/javascript", int status = 200, params (string, string)[] headers)
         {
             _routes[url] = (body, type, status, headers);
+            return this;
+        }
+
+        private readonly Dictionary<string, string> _redirects = [];
+
+        // Keyed by method and URL: the preflight is answered by the route, the request after it redirected.
+        public Server Redirect(string request, string location)
+        {
+            _redirects[request] = location;
             return this;
         }
 
@@ -33,10 +44,16 @@ public sealed class ContentSecurityPolicyTests
             lock (Requests)
             {
                 Requests.Add(request.Url.AbsoluteUri);
+                Sent.Add(request.Method + " " + request.Url.AbsoluteUri);
             }
 
             var reply = _routes.GetValueOrDefault(request.Url.AbsoluteUri, ("", "text/javascript", 200, []));
             List<KeyValuePair<string, string>> headers = [new("Content-Type", reply.Type), new("Access-Control-Allow-Origin", "*"), .. reply.Headers.Select(h => new KeyValuePair<string, string>(h.Item1, h.Item2))];
+            if (_redirects.TryGetValue(request.Method + " " + request.Url.AbsoluteUri, out string? location))
+            {
+                return new(new ResourceResponse(307, new MemoryStream()) { Headers = [.. headers, new("Location", location)] });
+            }
+
             return new(new ResourceResponse(reply.Status, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(reply.Body))) { Headers = headers });
         }
 
@@ -167,6 +184,71 @@ public sealed class ContentSecurityPolicyTests
     }
 
     [Fact]
+    public void A_refused_request_is_not_preflighted()
+    {
+        const string html = "<script nonce=n>const u = 'https://evil.test/?secret', h = { headers: { 'x-a': '1' } };" +
+            "const no = name => () => console.log(name);" +
+            "fetch(u, { method: 'PUT' }).catch(no('method'));" +
+            "fetch(u, h).catch(no('header'));" +
+            "fetch(u, { method: 'OPTIONS', redirect: 'manual' }).catch(no('options'));" +
+            "for (const [name, async, upload] of [['xhr', true, false], ['upload', true, true], ['sync', false, false]]) {" +
+            "const x = new XMLHttpRequest(); if (upload) x.upload.onprogress = () => {}; if (async) x.onerror = no(name); x.open(upload ? 'POST' : 'PUT', u, async);" +
+            "try { x.send('b'); } catch { console.log(name); } }" +
+            "navigator.sendBeacon(u, new Blob(['{}'], { type: 'application/json' }))</script>";
+        var server = new Server();
+        using HeadlessPage page = Load(server, html, "script-src 'nonce-n'; connect-src 'self'");
+        Assert.Equal(["GET " + App], server.Sent);
+        Assert.Equal(["header", "method", "options", "sync", "upload", "xhr"], Log(page).Split('|').Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_preflighted_request_is_checked_again_at_each_redirect()
+    {
+        (string, string)[] allow = [("Access-Control-Allow-Methods", "PUT")];
+        var server = new Server()
+            .On("https://api.test/v1/out", status: 204, headers: allow)
+            .On("https://api.test/v1/in", status: 204, headers: allow)
+            .On("https://api.test/v2", status: 204, headers: allow);
+        server.Redirect("PUT https://api.test/v1/out", "https://evil.test/?secret").Redirect("PUT https://api.test/v1/in", "https://api.test/v2");
+        using HeadlessPage page = Load(server,
+            "<script nonce=n>for (const name of ['out', 'in']) fetch('https://api.test/v1/' + name, { method: 'PUT' })" +
+            ".then(() => console.log(name + ' sent'), () => console.log(name + ' refused'))</script>",
+            "script-src 'nonce-n'; connect-src https://api.test/v1/");
+        Assert.DoesNotContain(server.Sent, r => r.Contains("evil.test", StringComparison.Ordinal));
+        // The path of a source does not count after a redirect, for the preflight as for the request.
+        Assert.Contains("OPTIONS https://api.test/v2", server.Sent);
+        Assert.Contains("PUT https://api.test/v2", server.Sent);
+        Assert.Equal(["in sent", "out refused"], Log(page).Split('|').Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_worker_does_not_preflight_what_its_policy_refuses()
+    {
+        var server = new Server()
+            .On("https://app.test/w.js", "fetch('https://api.test/x', { method: 'PUT' }).then(() => postMessage('sent'), () => postMessage('refused'))",
+                headers: [("Content-Security-Policy", "connect-src 'none'")]);
+        using HeadlessPage page = Load(server, "<script>new Worker('/w.js').onmessage = e => console.log(e.data)</script>");
+        page.RunUntil(() => Log(page).Length > 0);
+        Assert.Equal("refused", Log(page));
+        Assert.DoesNotContain(server.Sent, r => r.Contains("api.test", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("PUT")]
+    [InlineData("GET")]
+    public void A_report_only_violation_is_reported_once_per_request_and_the_request_sent(string method)
+    {
+        var server = new Server().On("https://api.test/x", status: 204, headers: [("Access-Control-Allow-Methods", "PUT")]);
+        using HeadlessPage page = Load(server,
+            "<script>let n = 0; document.addEventListener('securitypolicyviolation', () => n++);" +
+            "fetch('https://api.test/x', { method: '" + method + "' }).then(() => setTimeout(() => console.log('sent ' + n)))</script>",
+            "connect-src 'none'", "Content-Security-Policy-Report-Only");
+        page.RunUntil(() => Log(page).Length > 0);
+        Assert.Equal("sent 1", Log(page));
+        Assert.Equal(method == "PUT" ? 2 : 1, server.Sent.Count(r => r.Contains("api.test", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void Workers_are_held_to_worker_src_and_to_their_own_policy()
     {
         var server = new Server()
@@ -208,5 +290,76 @@ public sealed class ContentSecurityPolicyTests
             + "s.onerror = () => console.log(name + ' error'); document.head.append(s); }</script>",
             "script-src 'self' 'nonce-n' http://app.test");
         Assert.Equal("a runs|a load|b error|m error|c runs|c load", Log(page));
+    }
+
+    [Theory]
+    [InlineData("<style>#a { width: 50px }</style><div id=a></div>")]
+    [InlineData("<div id=a></div><script>const s = document.createElement('style'); s.textContent = '#a { width: 50px }'; document.body.appendChild(s);</script>")]
+    [InlineData("<div id=a></div><style></style><script>document.querySelector('style').textContent = '#a { width: 50px }';</script>")]
+    [InlineData("<div id=a></div><svg><style>#a { width: 50px }</style></svg>")]
+    [InlineData("<div id=a></div><svg id=g></svg><script>const s = document.createElementNS('http://www.w3.org/2000/svg', 'style'); s.textContent = '#a { width: 50px }'; g.appendChild(s);</script>")]
+    public void A_refused_style_element_has_no_effect_on_computed_style_or_layout(string markup)
+    {
+        Assert.Equal("false false", WidthsHold(markup, "style-src 'self'"));
+        Assert.Equal("true true", WidthsHold(markup, null));
+    }
+
+    [Theory]
+    [InlineData("<svg><style nonce=n>")]
+    [InlineData("<svg><style>")]
+    public void An_svg_style_element_is_allowed_by_nonce_or_hash(string start)
+    {
+        string policy = start.Contains("nonce", StringComparison.Ordinal) ? "style-src 'nonce-n'" : "style-src 'sha256-a3Zzf/Qu1UJIErvG0Y/Y11AanFwjaiA4Ybvk6mZiLNc='";
+        Assert.Equal("true true", WidthsHold("<div id=a></div>" + start + "#a { width: 50px }</style></svg>", policy));
+    }
+
+    [Theory]
+    [InlineData("<script type=module src=https://other.test/m.js></script>")]
+    [InlineData("<link rel=modulepreload href=https://other.test/m.js>")]
+    [InlineData("<script nonce=n>const s = document.createElement('script'); s.type = 'module'; s.src = 'https://other.test/m.js'; document.body.appendChild(s);</script>")]
+    public void An_element_without_a_nonce_borrows_none_from_an_inline_script(string markup)
+    {
+        var server = new Server().On("https://other.test/m.js", "console.log('ran')");
+        using HeadlessPage page = Load(server, "<!doctype html><body><script nonce=n>1</script>" + markup, "script-src 'nonce-n'");
+        page.RunUntilIdle();
+        Assert.DoesNotContain("https://other.test/m.js", server.Requests);
+        Assert.DoesNotContain("ran", Log(page));
+    }
+
+    [Theory]
+    [InlineData("<style>body { width: 9px; height: 9px; background-image: url(/r) }</style>", null)]
+    [InlineData("<style>@import '/r';</style><p>x</p>", null)]
+    [InlineData("<style>@font-face { font-family: f; src: url(/r.woff2) } p { font-family: f }</style><p>x</p>", null)]
+    [InlineData("<style>@font-face { font-family: f; src: url(https://other.test/f.woff2) } p { font-family: f }</style><p>x</p>", "https://other.test/f.woff2")]
+    public void What_the_renderer_reads_is_checked_at_every_redirect(string markup, string? allowed)
+    {
+        var server = new Server()
+            .On("https://app.test/r", status: 302, headers: ("Location", "https://other.test/x"))
+            .On("https://app.test/r.woff2", status: 302, headers: ("Location", "https://other.test/x"));
+        using HeadlessPage page = Load(server, "<!doctype html>" + markup, "default-src 'self' " + allowed + "; style-src 'self' 'unsafe-inline'");
+        page.RunUntilIdle();
+        page.Capture();
+        Assert.DoesNotContain("https://other.test/x", server.Requests);
+        if (allowed is not null)
+        {
+            Assert.Contains(allowed, server.Requests);
+        }
+    }
+
+    [Fact]
+    public void A_meta_policy_of_an_xml_document_applies()
+    {
+        var server = new Server().On("https://app.test/x", "<html xmlns='http://www.w3.org/1999/xhtml'><head><meta http-equiv='Content-Security-Policy' content=\"script-src 'none'\"/></head>" +
+            "<body><script>console.log('ran')</script></body></html>", "application/xhtml+xml");
+        using HeadlessPage page = HeadlessPage.Load(new Uri("https://app.test/x"), new HeadlessOptions { Resolver = server });
+        page.RunUntilIdle();
+        Assert.DoesNotContain("ran", Log(page));
+    }
+
+    private static string WidthsHold(string markup, string? policy)
+    {
+        using HeadlessPage page = Load(new Server(), "<!doctype html>" + markup, policy);
+        page.RunUntilIdle();
+        return page.RunOnLoop(() => page.Script.Engine.ToDisplayString(page.Script.Engine.Evaluate("(getComputedStyle(a).width === '50px') + ' ' + (a.offsetWidth === 50)")));
     }
 }

@@ -14,10 +14,11 @@ public sealed class BufferSourceTests
     public void Every_kind_of_buffer_source_is_read_as_the_bytes_it_covers()
     {
         var w = World();
+        w.Realm.Js.DefineData(w.Realm.Js.Global, "shared", JsValue.FromObject(w.Realm.Js.NewSharedArrayBuffer(4)));
         Assert.Equal("bc|bc|bc|bc|4|6", w.Eval("""
             const bytes = new Uint8Array([97, 98, 99, 100]);
             const d = new TextDecoder();
-            const shared = new SharedArrayBuffer(4); new Uint8Array(shared).set([97, 98, 99, 100]);
+            new Uint8Array(shared).set([97, 98, 99, 100]);
             [d.decode(bytes.subarray(1, 3)),
              d.decode(new DataView(bytes.buffer, 1, 2)),
              d.decode(bytes.slice(1, 3).buffer),

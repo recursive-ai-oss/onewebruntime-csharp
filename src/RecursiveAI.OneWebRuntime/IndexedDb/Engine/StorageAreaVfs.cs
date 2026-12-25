@@ -19,6 +19,35 @@ namespace RecursiveAI.OneWebRuntime.IndexedDb.Engine;
 /// </remarks>
 internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
 {
+    private bool _refusing;
+
+    /// <summary>While on, writes to a database file fail as a full store does; its journal and temporary files are not affected.</summary>
+    public void RefuseDatabaseWrites(bool on)
+    {
+        _refusing = on;
+        if (on)
+        {
+            Refused = false;
+        }
+    }
+
+    /// <summary>Whether a write was refused since refusing was last turned on.</summary>
+    public bool Refused { get; private set; }
+
+    /// <summary>Bytes read from and written to the area's files.</summary>
+    public long Traffic { get; set; }
+
+    /// <summary>The length of a file of the area, zero when there is none.</summary>
+    public long Length(string path)
+    {
+        if (!StorageWait.Exists(area, path))
+        {
+            return 0;
+        }
+        using var stream = StorageWait.Run(area.OpenAsync(path, StorageMode.Read, CancellationToken.None));
+        return stream.CanSeek ? stream.Length : 0;
+    }
+
     /// <inheritdoc />
     public override string Name => "owr-storage-area";
 
@@ -34,7 +63,7 @@ internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
         const VfsOpenOptions Temporary = VfsOpenOptions.TempDb | VfsOpenOptions.TempJournal | VfsOpenOptions.SubJournal | VfsOpenOptions.DeleteOnClose;
         if ((flags & Temporary) != 0)
         {
-            return new StreamFile(new MemoryStream());
+            return new StreamFile(new MemoryStream(), null, false);
         }
         bool create = (flags & VfsOpenOptions.Create) != 0;
         bool exists = StorageWait.Exists(area, path);
@@ -48,7 +77,7 @@ internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
         }
         bool write = (flags & VfsOpenOptions.ReadWrite) != 0;
         var stream = StorageWait.Run(area.OpenAsync(path, write ? StorageMode.ReadWrite : StorageMode.Read, CancellationToken.None));
-        return new StreamFile(stream);
+        return new StreamFile(stream, this, (flags & VfsOpenOptions.MainDb) != 0);
     }
 
     /// <inheritdoc />
@@ -63,7 +92,7 @@ internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
         }
     }
 
-    private sealed class StreamFile(Stream stream) : VfsFileBase
+    private sealed class StreamFile(Stream stream, StorageAreaVfs? vfs, bool database) : VfsFileBase
     {
         public override VfsCaps Caps => VfsCaps.Sync;
 
@@ -88,11 +117,29 @@ internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
                 }
                 total += n;
             }
+            if (vfs is not null)
+            {
+                vfs.Traffic += total;
+            }
             return total;
+        }
+
+        private void CheckWritable()
+        {
+            if (database && vfs is { _refusing: true })
+            {
+                vfs.Refused = true;
+                throw new VfsException(VfsCodes.Full, "the transaction does not fit in the page cache");
+            }
         }
 
         public override void Write(long offset, ReadOnlySpan<byte> src)
         {
+            CheckWritable();
+            if (vfs is not null)
+            {
+                vfs.Traffic += src.Length;
+            }
             if (offset > stream.Length)
             {
                 stream.SetLength(offset);
@@ -107,7 +154,11 @@ internal sealed class StorageAreaVfs(IStorageArea area) : VfsBase
         {
         }
 
-        public override void Truncate(long size) => stream.SetLength(size);
+        public override void Truncate(long size)
+        {
+            CheckWritable();
+            stream.SetLength(size);
+        }
 
         public override long FileSize() => stream.Length;
 

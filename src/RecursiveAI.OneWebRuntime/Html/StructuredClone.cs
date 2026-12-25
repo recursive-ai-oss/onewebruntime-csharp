@@ -92,6 +92,9 @@ internal sealed class StructuredSerializer
         }
     }
 
+    // HTML StructuredSerializeForStorage: the record outlives the message, as history.state does.
+    internal bool ForStorage { get; init; }
+
     internal static Exception Error(string message) => WebErrors.Dom(message, "DataCloneError");
 
     /// <summary>The objects in the transfer list (byte arrays by their backing array), for a host that serializes script values and moves their buffers itself.</summary>

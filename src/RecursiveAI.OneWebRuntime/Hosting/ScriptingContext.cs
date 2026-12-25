@@ -161,6 +161,7 @@ public sealed partial class ScriptingContext
         InstallConsoleHooks();
         InstallGlobals(Realm.Js);
         InstallConsole(Realm.Js);
+        HideSharedMemory(Realm.Js);
         InstallWebPlatform();
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
         var proxyHost = _proxyHost = new ScriptProxyHost(this);
@@ -179,6 +180,8 @@ public sealed partial class ScriptingContext
             document.EventHooks = new LoopEventHooks(Loop);
             document.MutationObserverMicrotaskRequested = () => Loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => Loop.ReportException(ErrorReport.FromException(e));
+            // Policies of a document that was parsed before its script environment existed (XML, or one the host owns).
+            ApplyParsedPolicies(document);
             Scripts = new ScriptElements(this, document);
             Refresh = new Html.DeclarativeRefresh(this, document);
             _frameElements = new Html.FrameElements(this, document);
@@ -655,6 +658,19 @@ public sealed partial class ScriptingContext
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))
                 .ConstructForScript(realm, newTarget, iface.Constructor, global::RecursiveAI.OneWebRuntime.Dom.HtmlInterfaceNames.LocalNamesOf(iface.Name));
+    }
+
+    // HTML "cross-origin isolated capability" of this environment. Never granted yet: isolating a page is what would set it.
+    internal bool CrossOriginIsolated { get; }
+
+    // As browsers do, a global that is not cross-origin isolated has no SharedArrayBuffer constructor. A shared buffer can still be made
+    // (a shared WebAssembly memory), so cloning refuses one too (ScriptCloneHost).
+    private void HideSharedMemory(JsRealm js)
+    {
+        if (!CrossOriginIsolated)
+        {
+            js.Delete(js.Global, "SharedArrayBuffer");
+        }
     }
 
     private void InstallGlobals(JsRealm js)

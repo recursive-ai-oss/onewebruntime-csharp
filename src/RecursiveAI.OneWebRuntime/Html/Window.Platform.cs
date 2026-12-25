@@ -36,8 +36,8 @@ public partial class Window
     /// <summary><c>window.isSecureContext</c>: always true; a document the host loads is trusted (HTML §2.1.1 treats the host's own pages as secure).</summary>
     public virtual partial bool IsSecureContext => true;
 
-    /// <summary><c>window.crossOriginIsolated</c>: always false; cross-origin isolation belongs to the website tier.</summary>
-    public virtual partial bool CrossOriginIsolated => false;
+    /// <summary><c>window.crossOriginIsolated</c>: false for now; cross-origin isolation belongs to the website tier.</summary>
+    public virtual partial bool CrossOriginIsolated => Scripting.CrossOriginIsolated;
 
     /// <summary>
     /// <c>window.postMessage(message, targetOrigin, transfer)</c> (HTML §9.3.3): clones <paramref name="message"/> and queues a

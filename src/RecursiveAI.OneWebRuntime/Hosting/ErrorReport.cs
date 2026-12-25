@@ -61,24 +61,31 @@ public sealed class ErrorReport
     public static ErrorReport FromException(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
+        return Create(exception, null);
+    }
+
+    // A module that threw reaches us as a rejected promise; the promise knows where.
+    internal static ErrorReport FromRejection(JsValue reason, JsPromise promise) => Create(new JsException(reason), promise.ThrowSite);
+
+    // Where the console puts a rejection nothing handles. Browsers put an error object where it was made, whichever script rejected with it,
+    // and any other value where it was rejected.
+    internal static StackFrameInfo? PositionOfRejection(JsValue reason, StackFrameInfo? rejected) =>
+        JsRealm.TryGetErrorPosition(reason, out StackFrameInfo made) ? made : rejected;
+
+    private static ErrorReport Create(Exception exception, StackFrameInfo? site)
+    {
         if (exception is JsException js)
         {
-            string source = "";
-            int line = 0;
-            int column = 0;
-            IReadOnlyList<StackFrameInfo> frames = js.Frames;
-            // A built-in's frame has no source text: the error is at the script that called it.
-            int top = 0;
-            while (top < frames.Count - 1 && frames[top].Source.Text.Length == 0)
+            // As browsers do for an uncaught error object: where it was made when the same script threw it, and otherwise (it was made in
+            // another script, or in eval code) where it was thrown.
+            site ??= js.ThrowSite;
+            if (JsRealm.TryGetErrorPosition(js.Value, out StackFrameInfo made) && (site is null || ReferenceEquals(made.Source, site.Source)))
             {
-                top++;
+                site = made;
             }
-            if (frames.Count > 0)
-            {
-                StackFrameInfo f = frames[top];
-                source = f.Source.Name;
-                (line, column) = LineColumn(f.Source.Text, f.Span.Start);
-            }
+            string source = site?.Source.Name ?? "";
+            int line = site?.Position.Line ?? 0;
+            int column = site?.Position.Column ?? 0;
             string? stack = js.Report?.Headline;
             // A thrown DOMException reads as its name and message, as when the platform itself throws it.
             string message = js.Value is { } value && WebRealm.TryUnwrap<Dom.DOMException>(value, out Dom.DOMException thrown) ? thrown.Name + ": " + thrown.Message : js.Message;
@@ -94,23 +101,6 @@ public sealed class ErrorReport
             return new ErrorReport(dom.Name + ": " + dom.Message) { Exception = exception };
         }
         return new ErrorReport(exception.GetType().Name + ": " + exception.Message) { Exception = exception };
-    }
-
-    // Bounded by the source text's length: one linear scan of the text before the throw, only on the error path.
-    private static (int Line, int Column) LineColumn(string text, int position)
-    {
-        int line = 1;
-        int lineStart = 0;
-        int end = Math.Min(Math.Max(position, 0), text.Length);
-        for (int i = 0; i < end; i++)
-        {
-            if (text[i] == '\n')
-            {
-                line++;
-                lineStart = i + 1;
-            }
-        }
-        return (line, end - lineStart + 1);
     }
 }
 

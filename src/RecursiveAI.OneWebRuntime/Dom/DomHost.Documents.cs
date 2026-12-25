@@ -55,11 +55,12 @@ internal sealed partial class DomHost
     /// </summary>
     internal DomHost CreateSibling(MutableDocument document, Node? existing = null)
     {
-        var sibling = new DomHost(document, Seams) { DocumentUrl = new Uri("about:blank"), IsUnshown = true };
+        var sibling = new DomHost(document, Seams) { DocumentUrl = new Uri("about:blank") };
         if (existing is not null)
         {
             sibling.Register(existing, document.Root);
         }
+        sibling.MakeWindowless();
         if (_loop is { } loop)
         {
             sibling.AttachLoop(loop, _scriptStackIsEmpty);
@@ -71,6 +72,14 @@ internal sealed partial class DomHost
             _ = sibling.CustomElements;
         }
         return sibling;
+    }
+
+    // This document never had a browsing context: no script runs in it and its markup fetches nothing.
+    internal void MakeWindowless()
+    {
+        IsUnshown = true;
+        _windowless = true;
+        PrepareParsedScripts(Document.Root);
     }
 
     private sealed class CommitParticipant(MutableDocument document) : ICommitParticipant

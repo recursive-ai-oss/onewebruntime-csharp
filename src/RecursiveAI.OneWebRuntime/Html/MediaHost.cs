@@ -163,12 +163,14 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     internal const long MaxDocumentBytes = 384L * 1024 * 1024;
     private const double PollMilliseconds = 16;
     private const double PollWindow = 5000;
+    private const double SlowPollMilliseconds = 250;     // a player still short of data after the window: a slow network or decoder; not work the page waits on
     private const double ProgressMilliseconds = 350;
 
     private readonly DomHost _host;
     private readonly List<MediaState> _players = [];
     private IScheduler? _scheduler;
     private IScheduledCallback? _timer;
+    private bool _timerIsSlow;
     private bool _tickQueued;
     private bool _disposed;
     private long _bytes;
@@ -347,7 +349,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         switch (localName)
         {
-            case "src" when value is not null:
+            // The parser gives an element its attributes before the element is in the tree, so it is not yet known whose it is (template
+            // contents load nothing); its connection starts the load.
+            case "src" when value is not null && (!element.Parent.IsNull || HtmlHooks.ScriptWriteDepth > 0):
                 if (_host.Wrap(element) is HTMLMediaElement media)
                 {
                     Load(media);
@@ -482,7 +486,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     internal void Load(HTMLMediaElement element)
     {
-        if (!FullyActive)
+        if (!FullyActive || !_host.Loads(element.MNode))
         {
             return;
         }
@@ -1186,14 +1190,28 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
 
         double now = Now;
+        bool waiting = false;
         foreach (MediaState state in _players)
         {
-            if (state is { Opened: true, Player: { } p }
-                && (state.Downloading || state.Stream is { Fetching: true } || p.Seeking || (!p.Paused && !p.Ended && p.ErrorCode == 0) || (p.ReadyState < 4 && p.ErrorCode == 0 && now < state.PollUntil)))
+            if (state is not { Opened: true, Player: { } p })
             {
-                Arm();
+                continue;
+            }
+
+            bool unready = p.ReadyState < 4 && p.ErrorCode == 0;
+            if (state.Downloading || state.Stream is { Fetching: true } || p.Seeking || (!p.Paused && !p.Ended && p.ErrorCode == 0) || (unready && now < state.PollUntil))
+            {
+                Arm(slow: false);
                 return;
             }
+
+            // Nothing but Update() raises a player's events, so one that may still become ready is asked for as long as that is so.
+            waiting |= unready;
+        }
+
+        if (waiting)
+        {
+            Arm(slow: true);
         }
     }
 
@@ -1232,22 +1250,33 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         }
     }
 
-    private void Arm()
+    private void Arm(bool slow)
     {
+        if (_timer is not null && _timerIsSlow && !slow)
+        {
+            _timer.Dispose();
+            _timer = null;
+        }
+
         if (_timer is not null || _tickQueued || Loop is not { } loop)
         {
             return;
         }
 
         _scheduler ??= _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
-        _timer = _scheduler.Schedule(TimeSpan.FromMilliseconds(PollMilliseconds), () => loop.QueueTask(TaskSource.DomManipulation, () =>
+        _timerIsSlow = slow;
+        Action tick = () => loop.QueueTask(TaskSource.DomManipulation, () =>
         {
             _timer = null;
             if (!_tickQueued)
             {
                 Tick();
             }
-        }));
+        });
+        // A player that may never become ready must not keep a page that is otherwise done from going idle.
+        _timer = slow && _scheduler is IBackgroundScheduler idle
+            ? idle.ScheduleInBackground(TimeSpan.FromMilliseconds(SlowPollMilliseconds), tick)
+            : _scheduler.Schedule(TimeSpan.FromMilliseconds(slow ? SlowPollMilliseconds : PollMilliseconds), tick);
     }
 
     // The document is going away: every player, and with it its decoders and audio device, goes now.

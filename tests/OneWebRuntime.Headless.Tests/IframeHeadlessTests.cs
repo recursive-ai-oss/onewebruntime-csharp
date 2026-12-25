@@ -81,6 +81,30 @@ public sealed class IframeHeadlessTests
         Assert.Equal("blank element,parsed,a script,inner,inner element,a load,a element,load", Log(page));
     }
 
+    [Theory]
+    [InlineData("const e = document.createElement('i'); e.x = 1; const a = d.adoptNode(e); return [a === e, a.x]")]
+    [InlineData("const e = document.createElement('i'); e.x = 1; d.body.appendChild(e); return [d.body.lastChild === e, d.body.lastChild.x]")]
+    [InlineData("const c = new AbortController(); return [Object.getOwnPropertyDescriptor(w.AbortController.prototype, 'signal').get.call(c) === c.signal, 1]")]
+    [InlineData("const s = new URL('https://a.test/?q=1'); const p = s.searchParams; return [Object.getOwnPropertyDescriptor(w.URL.prototype, 'searchParams').get.call(s) === p, 1]")]
+    [InlineData("const b = d.body; b.x = 1; f.remove(); return [d.body === b, d.body.x]")]
+    [InlineData("let seen; const t = new EventTarget(), ev = new Event('x'); w.EventTarget.prototype.addEventListener.call(t, 'x', new w.Function('e', 'this.seen = e')); t.dispatchEvent(ev); return [t.seen === ev, 1]")]
+    [InlineData("let first, second; w.EventTarget.prototype.addEventListener.call(document, 'click', new w.Function('e', 'parent.first = e')); document.addEventListener('click', e => second = e); document.body.click(); return [window.first === second && second instanceof Event, 1]")]
+    public void An_object_has_one_script_object_whichever_frame_asks(string script)
+    {
+        using HeadlessPage page = Open(new MapResolver(), "<iframe id=f></iframe>");
+        Assert.Equal("true,1", Eval(page, "(() => { const f = document.getElementById('f'), w = f.contentWindow, d = f.contentDocument; " + script + " })().join()"));
+    }
+
+    [Fact]
+    public void An_element_of_a_removed_frame_read_again_settles_its_promises()
+    {
+        using HeadlessPage page = Open(new MapResolver(), "<iframe id=f></iframe>");
+        Eval(page, "(() => { const f = document.getElementById('f'), i = f.contentDocument.createElement('img'); i.id = 'i'; document.body.appendChild(i); f.remove(); })()");
+        Eval(page, "document.getElementById('i').decode().then(() => console.log('decoded'), () => console.log('rejected'))");
+        page.RunUntilIdle();
+        Assert.Equal("rejected", Log(page));
+    }
+
     [Fact]
     public void Same_origin_documents_share_objects_and_know_each_other()
     {

@@ -765,8 +765,89 @@ internal static class SvgGeometry
     // A use element draws another element, which may itself be a use element: a chain that is longer than any real drawing is a cycle.
     private const int MaxUseDepth = 8;
 
+    // A box that is the union of others: of the children of a container, or of what a use element draws.
+    private sealed class Group(int uses)
+    {
+        public int Uses { get; } = uses;
+
+        // The member being looked at, and the one after it.
+        public Element? Member { get; private set; }
+
+        public Element? Next { get; set; }
+
+        // A use element that draws one graphics element has that one member; a container has the children that contribute.
+        public Element? Only { get; init; }
+
+        // The use element and the symbol or svg it draws, whose viewport the union is then placed in.
+        public (Element Use, Element Target)? Viewport { get; init; }
+
+        public SvgBox Union { get; set; } = SvgBox.None;
+
+        public bool MoveNext()
+        {
+            if (Only is not null)
+            {
+                Member = Member is null ? Only : null;
+                return Member is not null;
+            }
+
+            while (Next is { } next && !Contributes(next))
+            {
+                Next = next.NextElementSibling;
+            }
+
+            Member = Next;
+            Next = Member?.NextElementSibling;
+            return Member is not null;
+        }
+    }
+
+    // A page chooses how deeply it nests, so groups are walked with a stack of our own.
     private static SvgBox ObjectBox(Element e, int uses)
     {
+        SvgBox box = LeafBox(e, uses, out Group? group);
+        if (group is null)
+        {
+            return box;
+        }
+
+        var open = new Stack<Group>();
+        open.Push(group);
+        while (true)
+        {
+            Group top = open.Peek();
+            if (top.MoveNext())
+            {
+                box = LeafBox(top.Member!, top.Uses, out group);
+                if (group is not null)
+                {
+                    open.Push(group);
+                    continue;
+                }
+            }
+            else
+            {
+                box = Placed(top);
+                open.Pop();
+                if (open.Count == 0)
+                {
+                    return box;
+                }
+
+                top = open.Peek();
+            }
+
+            if (box.Valid)
+            {
+                top.Union = top.Union.Union(box.Transform(Local(top.Member!)));
+            }
+        }
+    }
+
+    // The box of an element that has its own, or else the group whose union it is.
+    private static SvgBox LeafBox(Element e, int uses, out Group? group)
+    {
+        group = null;
         if (IsNotRendered(e))
         {
             return SvgBox.None;
@@ -782,7 +863,8 @@ internal static class SvgGeometry
             case SVGTextContentElement:
                 return TextBox(e);
             case SVGUseElement:
-                return uses < MaxUseDepth ? UsedBox(e, uses + 1) : SvgBox.None;
+                group = uses < MaxUseDepth ? UsedGroup(e, uses + 1) : null;
+                return SvgBox.None;
             case SVGImageElement or SVGForeignObjectElement:
             {
                 double w = Len(e, "width", 'x'), h = Len(e, "height", 'y');
@@ -790,54 +872,32 @@ internal static class SvgGeometry
             }
         }
 
-        if (!IsContainer(e))
+        if (IsContainer(e))
         {
-            return SvgBox.None;
+            group = new Group(uses) { Next = e.FirstElementChild };
         }
 
-        SvgBox union = SvgBox.None;
-        for (Element? c = e.FirstElementChild; c is not null; c = c.NextElementSibling)
-        {
-            if (!Contributes(c))
-            {
-                continue;
-            }
-
-            SvgBox child = ObjectBox(c, uses);
-            if (child.Valid)
-            {
-                union = union.Union(child.Transform(Local(c)));
-            }
-        }
-
-        return union;
+        return SvgBox.None;
     }
 
-    // The box of what a use element draws, in the user space after its x and y (SVG 2 section 5.6): a referenced symbol or svg is a viewport of the
+    // What a use element draws, in the user space after its x and y (SVG 2 section 5.6): a referenced symbol or svg is a viewport of the
     // use element's width and height, a referenced graphics element keeps its own transform.
-    private static SvgBox UsedBox(Element use, int uses)
+    private static Group? UsedGroup(Element use, int uses)
     {
         if (UseTarget(use) is not { } target)
         {
-            return SvgBox.None;
+            return null;
         }
 
-        if (target is not (SVGSymbolElement or SVGSVGElement))
-        {
-            SvgBox box = ObjectBox(target, uses);
-            return box.Valid ? box.Transform(Local(target)) : box;
-        }
+        return target is SVGSymbolElement or SVGSVGElement
+            ? new Group(uses) { Next = target.FirstElementChild, Viewport = (use, target) }
+            : new Group(uses) { Only = target };
+    }
 
-        SvgBox union = SvgBox.None;
-        for (Element? c = target.FirstElementChild; c is not null; c = c.NextElementSibling)
-        {
-            if (Contributes(c) && ObjectBox(c, uses) is { Valid: true } child)
-            {
-                union = union.Union(child.Transform(Local(c)));
-            }
-        }
-
-        if (!union.Valid)
+    private static SvgBox Placed(Group group)
+    {
+        SvgBox union = group.Union;
+        if (!union.Valid || group.Viewport is not var (use, target))
         {
             return union;
         }

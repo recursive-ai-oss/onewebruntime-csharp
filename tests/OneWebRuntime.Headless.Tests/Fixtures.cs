@@ -35,6 +35,9 @@ internal sealed class MapResolver : IResourceResolver
         return this;
     }
 
+    // Every path asked for, in order.
+    public System.Collections.Concurrent.ConcurrentQueue<string> Requests { get; } = new();
+
     public TaskCompletionSource Hold(string path)
     {
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -45,6 +48,7 @@ internal sealed class MapResolver : IResourceResolver
     public async ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
     {
         string path = request.Url.PathAndQuery;
+        Requests.Enqueue(path);
         if (_gates.TryGetValue(path, out TaskCompletionSource? gate))
         {
             await gate.Task.ConfigureAwait(false);

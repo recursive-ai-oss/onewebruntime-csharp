@@ -18,6 +18,16 @@ How the storage APIs are built, what they depend on in the host, and where they 
 - An opaque origin, or a host without storage for the key, has a `caches` object whose operations all reject with `SecurityError`.
 - Response bodies are read whole when stored. `estimate()` counts their bytes.
 
+## IndexedDB on disk
+
+The databases of one storage key are one OneLite file, `indexeddb.sqlite`, with a rollback journal, in the area for `StorageKind.IndexedDb`. A committed transaction is one SQL transaction.
+
+- One transaction may write 128 MiB of record values, keys and index entries (with 64 bytes counted for each). A larger one aborts with `QuotaExceededError` and leaves what was saved. Deleting records, stores and databases does not count.
+- No page reaches the database file before the commit. OneLite 1.0.1 can damage data saved earlier when a transaction of more than about 2 MB does not complete (rolled back, or the process killed) after its page cache has overflowed into the file, so the cache is sized to hold a whole transaction and the file refuses writes until the commit (`QuotaExceededError`).
+- A file that cannot be read fails `open`, `databases()` and `deleteDatabase` with `UnknownError`; a write that finds damage aborts its transaction with `UnknownError`. `deleteDatabase` of a damaged file deletes the file. Other databases of the same key that are in memory are written to a new one; if the file could not be read at all, they are lost with it. Other storage keys have their own files.
+- The file has no checksums: damage that leaves its structure intact is not noticed.
+- A process that is killed keeps what was committed if the host's streams hand flushed bytes to the operating system. Surviving a loss of power is up to the host's `Flush`.
+
 ## Events and errors
 
 - Events go through the real DOM dispatcher. A request, a transaction and a database are event targets whose "get the parent" is request → transaction → database (IndexedDB §4), so capture and bubble listeners on the transaction and the database see their requests' events.

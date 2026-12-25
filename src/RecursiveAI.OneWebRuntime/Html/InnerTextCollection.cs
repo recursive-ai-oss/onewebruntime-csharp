@@ -81,7 +81,7 @@ internal static class InnerTextCollection
         }
 
         var raw = new List<Item>();
-        CollectChildren(element, raw);
+        CollectRendered(element, raw);
 
         // CSS Text white-space collapsing across the text boxes: a collapsible space at the start of a line, or after another one, goes,
         // and so does one at the end of a line. Atomic inlines and inline-level block containers separate the two sides.
@@ -277,25 +277,68 @@ internal static class InnerTextCollection
         el is HTMLTextAreaElement or HTMLIFrameElement or HTMLVideoElement or HTMLAudioElement or HTMLCanvasElement or HTMLObjectElement or HTMLImageElement or HTMLInputElement
         || el.LocalName is "embed" or "svg" or "select";
 
-    // Step 1: the rendered text of each child, in tree order; the children of elements whose content is not text are skipped.
-    private static void CollectChildren(Element el, List<Item> into)
+    // An element whose steps wait for those of its children.
+    private sealed class Open(Element element, ComputedStyle? style, string display, List<Item> items)
     {
-        if (ContentsIgnored(el))
-        {
-            return;
-        }
+        public Element Element { get; } = element;
 
-        bool unopenedDetails = el is HTMLDetailsElement && !el.HasAttribute("open");
-        bool firstSummary = true;
-        bool isSelect = el is HTMLSelectElement;
-        for (Node? c = el.FirstChild; c is not null; c = c.NextSibling)
+        public ComputedStyle? Style { get; } = style;
+
+        public string Display { get; } = display;
+
+        // Where the element's own strings go once its children have given theirs.
+        public List<Item> Into { get; } = items;
+
+        public List<Item> Items { get; } = [];
+
+        // The next child to look at; null when there is none left, or the element's content is not text.
+        public Node? Next { get; set; } = ContentsIgnored(element) ? null : element.FirstChild;
+
+        public bool SummarySeen { get; set; }
+    }
+
+    // Step 1: the rendered text of each child, in tree order. A page chooses how deeply it nests, so the tree is walked with a stack
+    // of our own.
+    private static void CollectRendered(Element root, List<Item> into)
+    {
+        var open = new Stack<Open>();
+        open.Push(new Open(root, null, string.Empty, into));
+        while (open.TryPeek(out Open? top))
         {
-            if (unopenedDetails)
+            if (NextChild(top) is { } child)
+            {
+                if (Rendered(child, top.Items) is { } element)
+                {
+                    open.Push(element);
+                }
+            }
+            else
+            {
+                open.Pop();
+                if (open.Count == 0)
+                {
+                    top.Into.AddRange(top.Items);
+                }
+                else
+                {
+                    Close(top);
+                }
+            }
+        }
+    }
+
+    // The children of elements whose content is not text are skipped.
+    private static Node? NextChild(Open parent)
+    {
+        while (parent.Next is { } c)
+        {
+            parent.Next = c.NextSibling;
+            if (parent.Element is HTMLDetailsElement && !parent.Element.HasAttribute("open"))
             {
                 // The content of a closed details is not rendered; only its first summary is.
-                if (c is Element ce && ce.LocalName == "summary" && firstSummary)
+                if (c is Element ce && ce.LocalName == "summary" && !parent.SummarySeen)
                 {
-                    firstSummary = false;
+                    parent.SummarySeen = true;
                 }
                 else
                 {
@@ -303,17 +346,20 @@ internal static class InnerTextCollection
                 }
             }
 
-            if (isSelect && c is not (HTMLOptionElement or HTMLOptGroupElement))
+            if (parent.Element is HTMLSelectElement && c is not (HTMLOptionElement or HTMLOptGroupElement))
             {
                 continue;
             }
 
-            Rendered(c, into);
+            return c;
         }
+
+        return null;
     }
 
-    // HTML §3.2.7 rendered text collection steps.
-    private static void Rendered(Node node, List<Item> items)
+    // HTML §3.2.7 rendered text collection steps. A text node is done at once; an element is handed back for its children to be
+    // collected first.
+    private static Open? Rendered(Node node, List<Item> items)
     {
         // Step 4: a text node contributes the text of its boxes, processed by the CSS rules.
         if (node is Text text)
@@ -321,61 +367,66 @@ internal static class InnerTextCollection
             var parent = text.ParentElement;
             if (parent is null || !ChainRendered(parent))
             {
-                return;
+                return null;
             }
 
             var ps = StyleOf(parent);
             if (ps is null || Prop(ps, "visibility") != "visible")
             {
-                return;
+                return null;
             }
 
             string pd = Prop(ps, "display");
             if ((IsTablePart(pd) || IsFlexOrGrid(pd)) && IsWhiteSpaceOnly(text.Data))
             {
                 // White space between table parts or between flex and grid items has no box.
-                return;
+                return null;
             }
 
             ProcessText(text.Data, ps, items);
-            return;
+            return null;
         }
 
         if (node is not Element el)
         {
-            return;
+            return null;
         }
 
         var style = StyleOf(el);
         if (style is null)
         {
-            return;
+            return null;
         }
 
         string display = Prop(style, "display");
         if (display == "none")
         {
-            return;
+            return null;
         }
 
         if (el.NamespaceURI == "http://www.w3.org/2000/svg" && el.LocalName is "defs" or "stop" or "style" or "title" or "desc" or "metadata" or "clipPath" or "mask" or "symbol" or "pattern" or "marker" or "linearGradient" or "radialGradient" or "filter" or "script")
         {
-            return;
+            return null;
         }
 
-        // Step 1: the children first.
-        var mine = new List<Item>();
-        CollectChildren(el, mine);
+        return new Open(el, style, display, items);
+    }
+
+    // Steps 2-9 for an element, after its children's.
+    private static void Close(Open closed)
+    {
+        Element el = closed.Element;
+        ComputedStyle style = closed.Style!;
+        string display = closed.Display;
+        List<Item> items = closed.Into;
+        List<Item> result = closed.Items;
 
         // Steps 2-3: not visible, or without a box of its own: only what the children gave.
         if (Prop(style, "visibility") != "visible" || display == "contents")
         {
-            items.AddRange(mine);
+            items.AddRange(result);
             return;
         }
-
-        var result = new List<Item>();
-        result.AddRange(mine);
 
         // Step 5: br.
         if (el is HTMLBRElement)

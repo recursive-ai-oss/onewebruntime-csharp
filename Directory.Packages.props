@@ -4,9 +4,9 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- Set the environment variable OneRenderVersion, OneHtmlVersion or OneEcmaVersion to build against another version, such as a local package. -->
-    <OneRenderVersion Condition="'$(OneRenderVersion)' == ''">1.12.0</OneRenderVersion>
-    <OneHtmlVersion Condition="'$(OneHtmlVersion)' == ''">1.13.0</OneHtmlVersion>
-    <OneEcmaVersion Condition="'$(OneEcmaVersion)' == ''">1.4.0</OneEcmaVersion>
+    <OneRenderVersion Condition="'$(OneRenderVersion)' == ''">1.13.0</OneRenderVersion>
+    <OneHtmlVersion Condition="'$(OneHtmlVersion)' == ''">1.14.1</OneHtmlVersion>
+    <OneEcmaVersion Condition="'$(OneEcmaVersion)' == ''">1.6.0</OneEcmaVersion>
   </PropertyGroup>
   <ItemGroup Label="Family libraries (nuget.org)">
     <PackageVersion Include="RecursiveAI.OneHtml" Version="$(OneHtmlVersion)" />

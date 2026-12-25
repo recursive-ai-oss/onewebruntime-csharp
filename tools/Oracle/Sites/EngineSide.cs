@@ -110,8 +110,8 @@ internal static class EngineSide
             result.Console.AddRange(page.Console.Where(m => m.Level == ConsoleLevel.Error).Select(m => m.Text));
             // A rejection nothing handles reaches the console only; Chrome reports it beside its exceptions.
             const string Rejected = "Uncaught (in promise) ";
-            result.Errors.AddRange(result.Console.Where(m => m.StartsWith(Rejected, StringComparison.Ordinal))
-                .Select(m => (JsonNode)SiteResult.Error(m.Split('\n')[0], "", 0, 0)));
+            result.Errors.AddRange(page.Console.Where(m => m.Level == ConsoleLevel.Error && m.Text.StartsWith(Rejected, StringComparison.Ordinal))
+                .Select(m => (JsonNode)SiteResult.Error(m.Text.Split('\n')[0], m.Source ?? "", m.Line, m.Column)));
         }
         result.Served = recording.Served;
         result.Missing.AddRange(recording.Missing.Order(StringComparer.Ordinal));

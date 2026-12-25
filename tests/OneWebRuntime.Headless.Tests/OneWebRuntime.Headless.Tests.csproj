@@ -15,4 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/RecursiveAI.OneWebRuntime.Headless/RecursiveAI.OneWebRuntime.Headless.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="MovedMarkup/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

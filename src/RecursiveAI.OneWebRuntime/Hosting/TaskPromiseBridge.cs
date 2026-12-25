@@ -123,6 +123,13 @@ public sealed class TaskPromiseBridge : IPromiseBridge
 
     private JsValue Start(WebRealm realm, Task task, Func<Task, JsValue> result, TaskSource source, IAbortSignalSource? signal)
     {
+        // A member of a removed frame, kept or on an element that left it, called by a live document: the frame runs no more of what a
+        // promise of its own would need, so the caller gets one of its own realm.
+        if (_loop.IsDiscarded && WebContext.Entered?.Loop is HtmlEventLoop { IsDiscarded: false, Owner: ScriptingContext { Realm: { Promises: TaskPromiseBridge live } callers } })
+        {
+            return live.Start(callers, task, result, source, signal);
+        }
+
         bool immediate = task.AsyncState is ImmediatePromiseState;
         if (immediate && realm.SharedPromises.TryGetValue(task, out JsPromise? existing))
         {

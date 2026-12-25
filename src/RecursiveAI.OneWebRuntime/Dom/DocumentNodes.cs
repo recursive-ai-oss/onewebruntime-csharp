@@ -219,7 +219,7 @@ public partial class Document
                 return (Node)attr;
             });
         }
-        return Run(() => Ctx.Wrap(Doc.AdoptNode(node.MNode))!);
+        return Run(() => Ctx.Wrap(Ctx.AdoptNode(node.MNode))!);
     }
 }
 

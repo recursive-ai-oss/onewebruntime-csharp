@@ -903,7 +903,11 @@ public sealed class HtmlEventLoop : IEventLoop
                 if (notHandled)
                 {
                     string text = "Uncaught (in promise) " + r.Describe();
-                    loop.Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [text]));
+                    // The console's location.
+                    StackFrameInfo? site = ErrorReport.PositionOfRejection(r.Reason, (loop.Owner as ScriptingContext)?.Realm.Js.AsPromise(JsValue.FromObject(r.Promise))?.ThrowSite);
+                    var at = new ErrorReport(text) { Source = site?.Source.Name ?? "", Line = site?.Position.Line ?? 0, Column = site?.Position.Column ?? 0 };
+                    at = loop.Locate?.Invoke(at) ?? at;
+                    loop.Console.Write(new ConsoleMessage(ConsoleLevel.Error, text, [text], at.Source, at.Line, at.Column));
                 }
             }
         });

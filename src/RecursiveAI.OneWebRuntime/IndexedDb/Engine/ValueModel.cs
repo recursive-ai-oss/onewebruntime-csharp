@@ -94,7 +94,14 @@ internal sealed class PlainValueModel : IIdbValueModel
     {
         using var ms = new System.IO.MemoryStream(data);
         using var r = new System.IO.BinaryReader(ms, System.Text.Encoding.UTF8);
-        return Read(r);
+        try
+        {
+            return Read(r, 0);
+        }
+        catch (Exception e) when (e is not DomError)
+        {
+            throw new DomError("UnknownError", "The stored value is damaged.");
+        }
     }
 
     private static void Write(System.IO.BinaryWriter w, object? v, int depth)
@@ -161,8 +168,12 @@ internal sealed class PlainValueModel : IIdbValueModel
         }
     }
 
-    private static object? Read(System.IO.BinaryReader r)
+    private static object? Read(System.IO.BinaryReader r, int depth)
     {
+        if (depth > MaxDepth + 1)
+        {
+            throw new System.IO.InvalidDataException("value too deep");
+        }
         switch (r.ReadByte())
         {
             case 0: return null;
@@ -185,7 +196,7 @@ internal sealed class PlainValueModel : IIdbValueModel
                     var list = new List<object?>(n);
                     for (int i = 0; i < n; i++)
                     {
-                        list.Add(Read(r));
+                        list.Add(Read(r, depth + 1));
                     }
                     return list;
                 }
@@ -195,8 +206,8 @@ internal sealed class PlainValueModel : IIdbValueModel
                     var dict = new Dictionary<string, object?>(n, StringComparer.Ordinal);
                     for (int i = 0; i < n; i++)
                     {
-                        var k = (string)Read(r)!;
-                        dict[k] = Read(r);
+                        var k = (string)Read(r, depth + 1)!;
+                        dict[k] = Read(r, depth + 1);
                     }
                     return dict;
                 }

@@ -493,6 +493,14 @@ public interface IInputLayout
     /// <param name="selected">Its selectedness.</param>
     void SetOptionSelected(MutableNode option, bool selected) { }
 
+    /// <summary>
+    /// Whether an <c>option</c> is selected as the provider draws it, which after the user chose in a <c>select</c> is newer than what the
+    /// element holds. Default: null, the element's own state stands.
+    /// </summary>
+    /// <param name="option">The <c>option</c> element.</param>
+    /// <returns>Its selectedness, or null when the provider keeps none.</returns>
+    bool? IsOptionSelected(MutableNode option) => null;
+
     /// <summary>Asks for a pointer to be captured by an element (Pointer Events §10.1). Capture takes effect before the pointer's next event. A provider with no pointer model reports no effect.</summary>
     /// <param name="pointerId">The pointer's id; 1 is the mouse.</param>
     /// <param name="element">The element that will capture.</param>

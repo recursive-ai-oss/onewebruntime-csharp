@@ -176,4 +176,55 @@ public sealed class TypedOmTests
         Assert.Equal(7, unit.Value);
         Assert.Equal("px", unit.Unit);
     }
+
+    [Fact]
+    public void Var_references_are_read_out_of_blocks_and_fallbacks_at_any_depth()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("3|--a|x var(--b, [y]) f(z)|100|20000", w.Eval("""
+            const u = CSSStyleValue.parse('--x', 'p (var(--a, x var(--b,[y]) f(z))) q');
+            const deep = CSSStyleValue.parse('--x', '('.repeat(100) + 'var(--a)' + ')'.repeat(100));
+            let f = CSSStyleValue.parse('--x', 'var(--a,'.repeat(20000) + ')'.repeat(20000)), levels = 0;
+            while (f.length) { levels++; f = f[0].fallback; }
+            [u.length, u[1].variable, String(u[1].fallback).trim(), deep[0].length, levels].join('|')
+            """));
+    }
+
+    // Chrome writes nothing for a value that contains itself, and writes a shared one each time it is met.
+    [Fact]
+    public void A_value_that_contains_itself_serializes_as_nothing()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("||var(--a, x)var(--b, x)|RangeError", w.Eval("""
+            const self = new CSSUnparsedValue(['a', 'b']);
+            self[1] = new CSSVariableReferenceValue('--a', self);
+            const inner = new CSSUnparsedValue(['x']);
+            const outer = new CSSUnparsedValue(['p ', new CSSVariableReferenceValue('--a', inner)]);
+            inner[0] = new CSSVariableReferenceValue('--b', outer);
+            const x = new CSSUnparsedValue(['x']);
+            const shared = new CSSUnparsedValue([new CSSVariableReferenceValue('--a', x), new CSSVariableReferenceValue('--b', x)]);
+            let many = x;
+            for (let i = 0; i < 40; i++) many = new CSSUnparsedValue([new CSSVariableReferenceValue('--a', many), new CSSVariableReferenceValue('--b', many)]);
+            let name = 'none';
+            try { String(many); } catch (e) { name = e.name; }
+            [String(self), String(outer), String(shared), name].join('|')
+            """));
+    }
+
+    [Fact]
+    public void Math_values_nested_by_script_thousands_deep_are_serialized_compared_and_converted()
+    {
+        var w = new ScriptWorld("<div></div>");
+        Assert.Equal("true|20001|20001|calc(20001px)|number|RangeError", w.Eval("""
+            function sum(n) { let v = CSS.px(1); for (let i = 0; i < n; i++) v = new CSSMathSum(v, CSS.px(1)); return v; }
+            let negated = CSS.px(20001);
+            for (let i = 0; i < 20000; i++) negated = new CSSMathNegate(negated);
+            let shared = CSS.px(1);
+            for (let i = 0; i < 40; i++) shared = new CSSMathSum(shared, shared);
+            let name = 'none';
+            try { String(shared); } catch (e) { name = e.name; }
+            [sum(20000).equals(sum(20000)), sum(20000).to('px').value, negated.to('px').value, String(sum(20000).toSum()),
+             typeof negated.type().length === 'number' ? 'number' : 'other', name].join('|')
+            """));
+    }
 }

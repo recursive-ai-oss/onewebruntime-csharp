@@ -1,0 +1,188 @@
+<!doctype html>
+<body>
+<!-- Templates of the page's own markup: what they hold runs and loads once it is in the page. -->
+<template id="t0"><script>ran.push('t0:inline')</script><script src="/r/t0/src"></script><script type="module">ran.push('t0:module')</script><img src="/r/t0/img"><img src="/r/t0/bad" onerror="ran.push('t0:onerror')"><x-own data-id="t0"></x-own></template>
+<template id="t1"><script>ran.push('t1:inline')</script><script src="/r/t1/src"></script><script type="module">ran.push('t1:module')</script><img src="/r/t1/img"><img src="/r/t1/bad" onerror="ran.push('t1:onerror')"><x-own data-id="t1"></x-own></template>
+<template id="t2"><script>ran.push('t2:inline')</script><script src="/r/t2/src"></script><script type="module">ran.push('t2:module')</script><img src="/r/t2/img"><img src="/r/t2/bad" onerror="ran.push('t2:onerror')"><x-own data-id="t2"></x-own></template>
+<template id="t3"><script>ran.push('t3:inline')</script><script src="/r/t3/src"></script><script type="module">ran.push('t3:module')</script><img src="/r/t3/img"><img src="/r/t3/bad" onerror="ran.push('t3:onerror')"><x-own data-id="t3"></x-own></template>
+<template id="t4"><script>ran.push('t4:inline')</script><script src="/r/t4/src"></script><script type="module">ran.push('t4:module')</script><img src="/r/t4/img"><img src="/r/t4/bad" onerror="ran.push('t4:onerror')"><x-own data-id="t4"></x-own></template>
+<template id="t5"><script>ran.push('t5:inline')</script><script src="/r/t5/src"></script><script type="module">ran.push('t5:module')</script><img src="/r/t5/img"><img src="/r/t5/bad" onerror="ran.push('t5:onerror')"><x-own data-id="t5"></x-own></template>
+<template id="t6"><script>ran.push('t6:inline')</script><script src="/r/t6/src"></script><script type="module">ran.push('t6:module')</script><img src="/r/t6/img"><img src="/r/t6/bad" onerror="ran.push('t6:onerror')"><x-own data-id="t6"></x-own></template>
+<template id="t7"><script>ran.push('t7:inline')</script><script src="/r/t7/src"></script><script type="module">ran.push('t7:module')</script><img src="/r/t7/img"><img src="/r/t7/bad" onerror="ran.push('t7:onerror')"><x-own data-id="t7"></x-own></template>
+<script>
+// Which scripts run, and what is fetched, when nodes made outside the page are moved into it.
+// Every case has its own ids; scripts push "<case>:<tag>" and every address is /r/<case>/<kind>.
+var ran = [], notes = {}, phase = 'make';
+const HTMLNS = 'http://www.w3.org/1999/xhtml', SVGNS = 'http://www.w3.org/2000/svg';
+const MOVES = ['append', 'adopt', 'import', 'clone'];
+
+const S = (id, tag) => `<script>ran.push('${id}:${tag || 'inline'}')<\/script>`;
+// HTML syntax and XML syntax of the same content.
+const M = id => S(id)
+  + `<script src="/r/${id}/src"><\/script>`
+  + `<script type="module">ran.push('${id}:module')<\/script>`
+  + `<svg><script>ran.push('${id}:svg')<\/script></svg>`
+  + `<img src="/r/${id}/img">`
+  + `<img src="/r/${id}/bad" onerror="ran.push('${id}:onerror')">`
+  + `<link rel="stylesheet" href="/r/${id}/css">`
+  + `<style>@import url(/r/${id}/import);</style>`
+  + `<link rel="preload" as="image" href="/r/${id}/preload">`
+  + `<link rel="modulepreload" href="/r/${id}/modpre">`
+  + `<video poster="/r/${id}/poster" src="/r/${id}/video"></video>`
+  + `<iframe src="/r/${id}/iframe"></iframe>`;
+const X = id => `<script>ran.push('${id}:inline')<\/script>`
+  + `<script src="/r/${id}/src"><\/script>`
+  + `<script type="module">ran.push('${id}:module')<\/script>`
+  + `<svg xmlns="${SVGNS}"><script>ran.push('${id}:svg')<\/script></svg>`
+  + `<img src="/r/${id}/img"/>`
+  + `<img src="/r/${id}/bad" onerror="ran.push('${id}:onerror')"/>`
+  + `<link rel="stylesheet" href="/r/${id}/css"/>`
+  + `<style>@import url(/r/${id}/import);</style>`
+  + `<link rel="preload" as="image" href="/r/${id}/preload"/>`
+  + `<link rel="modulepreload" href="/r/${id}/modpre"/>`
+  + `<video poster="/r/${id}/poster" src="/r/${id}/video"></video>`
+  + `<iframe src="/r/${id}/iframe"></iframe>`;
+const XHTML = id => `<html xmlns="${HTMLNS}"><head></head><body>${X(id)}</body></html>`;
+const SVG = id => `<svg xmlns="${SVGNS}"><script>ran.push('${id}:svg')<\/script><script href="/r/${id}/src"><\/script>`
+  + `<image href="/r/${id}/img"/><style>@import url(/r/${id}/import);</style></svg>`;
+
+const dp = (m, t) => new DOMParser().parseFromString(m, t || 'text/html');
+const hd = () => document.implementation.createHTMLDocument('');
+const kids = n => [...n.childNodes];
+const of = d => [...d.head.childNodes, ...d.body.childNodes];
+const xkids = d => kids(d.getElementsByTagName('body')[0] || d.documentElement);
+const div = d => d.body.appendChild(d.createElement('div'));
+const tpl = html => { const t = document.createElement('template'); t.innerHTML = html; return t; };
+// Scripts made with the DOM of another document: these were never prepared, so they may run.
+const made = (d, id) => {
+  const a = d.createElementNS(HTMLNS, 'script'); a.textContent = `ran.push('${id}:inline')`;
+  const b = d.createElementNS(HTMLNS, 'script'); b.setAttribute('src', `/r/${id}/src`);
+  const c = d.createElementNS(SVGNS, 'script'); c.textContent = `ran.push('${id}:svg')`;
+  const i = d.createElementNS(HTMLNS, 'img'); i.setAttribute('src', `/r/${id}/img`);
+  const l = d.createElementNS(HTMLNS, 'link'); l.setAttribute('rel', 'stylesheet'); l.setAttribute('href', `/r/${id}/css`);
+  return [a, b, c, i, l];
+};
+
+// Loaded before anything is made: XHR documents and frames.
+const prepared = {};
+const xhr = (body, type, rt) => new Promise((ok, no) => {
+  const r = new XMLHttpRequest();
+  if (rt !== undefined) r.responseType = rt;
+  r.onload = () => ok(rt === 'document' ? r.response : r.responseXML); r.onerror = no;
+  r.open('GET', '/echo?type=' + encodeURIComponent(type) + '&body=' + encodeURIComponent(body)); r.send();
+});
+const frame = (src, sandbox) => new Promise(ok => {
+  const f = document.createElement('iframe');
+  if (sandbox !== null) f.setAttribute('sandbox', sandbox);
+  f.onload = () => ok(f); f.src = src; document.body.appendChild(f);
+});
+const echo = (body, type) => '/echo?type=' + encodeURIComponent(type || 'text/html') + '&body=' + encodeURIComponent(body);
+
+// name, make(id) -> nodes, prepare(id) -> promise
+const SOURCES = [
+  ['DOMParser html', id => of(dp(M(id)))],
+  ['DOMParser xhtml', id => xkids(dp(XHTML(id), 'application/xhtml+xml'))],
+  ['DOMParser text/xml', id => xkids(dp(XHTML(id), 'text/xml'))],
+  ['DOMParser svg', id => [dp(SVG(id), 'image/svg+xml').documentElement]],
+  ['createHTMLDocument + body.innerHTML', id => { const d = hd(); d.body.innerHTML = M(id); return kids(d.body); }],
+  ['createHTMLDocument + innerHTML of detached div', id => { const v = hd().createElement('div'); v.innerHTML = M(id); return kids(v); }],
+  ['createHTMLDocument + outerHTML', id => { const d = hd(); div(d).outerHTML = M(id); return kids(d.body); }],
+  ['createHTMLDocument + insertAdjacentHTML', id => { const d = hd(), v = div(d); v.insertAdjacentHTML('beforeend', M(id)); return kids(v); }],
+  ['createHTMLDocument + setHTMLUnsafe', id => { const d = hd(), v = div(d); v.setHTMLUnsafe(M(id)); return kids(v); }],
+  ['createHTMLDocument + createContextualFragment', id => { const d = hd(), r = d.createRange(); r.selectNodeContents(d.body); return kids(r.createContextualFragment(M(id))); }],
+  ['createHTMLDocument + createElement', id => made(hd(), id)],
+  ['createHTMLDocument + document.write', id => { const d = hd(); d.open(); d.write(M(id)); d.close(); return of(d); }],
+  ['createDocument xhtml + innerHTML', id => { const d = document.implementation.createDocument(HTMLNS, 'html'), v = d.documentElement.appendChild(d.createElementNS(HTMLNS, 'body')); v.innerHTML = X(id); return kids(v); }],
+  ['createDocument null + createElementNS', id => { const d = document.implementation.createDocument(null, 'root'), v = d.documentElement; v.append(...made(d, id)); return kids(v); }],
+  ['page: detached div innerHTML', id => { const v = document.createElement('div'); v.innerHTML = M(id); return kids(v); }],
+  ['page: detached div insertAdjacentHTML', id => { const v = document.createElement('div'); v.insertAdjacentHTML('beforeend', M(id)); return kids(v); }],
+  ['page: detached div setHTMLUnsafe', id => { const v = document.createElement('div'); v.setHTMLUnsafe(M(id)); return kids(v); }],
+  ['page: detached div outerHTML', id => { const p = document.createElement('div'), v = p.appendChild(document.createElement('p')); v.outerHTML = M(id); return kids(p); }],
+  ['page: createContextualFragment', id => { const r = document.createRange(); r.selectNodeContents(document.body); return kids(r.createContextualFragment(M(id))); }],
+  ['page: createElement', id => made(document, id)],
+  ['template.innerHTML content', id => kids(tpl(M(id)).content)],
+  ['template.innerHTML content, template imported', id => kids(document.importNode(tpl(M(id)), true).content)],
+  ['template.innerHTML, content cloned', id => kids(tpl(M(id)).content.cloneNode(true))],
+  ['nested template content', id => kids(tpl('<template>' + M(id) + '</template>').content.firstChild.content)],
+  ['template in inert document', id => { const d = hd(); d.body.innerHTML = '<template>' + M(id) + '</template>'; return kids(d.body.firstChild.content); }],
+  ['template in cloned inert document', id => { const d = hd(); d.body.innerHTML = '<template></template>'; d.body.firstChild.innerHTML = M(id); return kids(d.cloneNode(true).body.firstChild.content); }],
+  ['inert document cloned whole', id => kids(dp(M(id)).cloneNode(true).body).length ? of(dp(M(id)).cloneNode(true)) : []],
+  ['inert document importNode into inert', id => of(dp(M(id))).map(n => hd().importNode(n, true))],
+  ['inert document adoptNode into inert', id => { const e = hd(); return of(dp(M(id))).map(n => e.adoptNode(n)); }],
+  ['node cloneNode in inert document', id => of(dp(M(id))).map(n => n.cloneNode(true))],
+  ['Range.extractContents from inert', id => { const d = dp('<body>' + M(id)), r = d.createRange(); r.selectNodeContents(d.body); return kids(r.extractContents()); }],
+  ['Range.cloneContents from inert', id => { const d = dp('<body>' + M(id)), r = d.createRange(); r.selectNodeContents(d.body); return kids(r.cloneContents()); }],
+  ['parseHTMLUnsafe', id => of(Document.parseHTMLUnsafe(M(id)))],
+  ['parseHTMLUnsafe declarative shadow root', id => [Document.parseHTMLUnsafe('<div><template shadowrootmode="open" shadowrootclonable>' + M(id) + '</template></div>').body.firstChild]],
+  ['inert setHTMLUnsafe declarative shadow root', id => { const d = hd(), v = div(d); v.setHTMLUnsafe('<section><template shadowrootmode="open" shadowrootclonable>' + M(id) + '</template></section>'); return [v.firstChild]; }],
+  ['inert attachShadow + innerHTML', id => { const d = hd(), v = div(d); v.attachShadow({ mode: 'open', clonable: true }).innerHTML = M(id); return [v]; }],
+  ['XHR document html', id => of(prepared[id]), id => xhr(M(id), 'text/html', 'document')],
+  ['XHR document xhtml', id => xkids(prepared[id]), id => xhr(XHTML(id), 'application/xhtml+xml', 'document')],
+  ['XHR responseXML text/xml', id => xkids(prepared[id]), id => xhr(XHTML(id), 'text/xml')],
+  ['XHR document text/xml', id => xkids(prepared[id]), id => xhr(XHTML(id), 'text/xml', 'document')],
+  ['XHR document + innerHTML', id => { const d = prepared[id]; d.body.innerHTML = M(id); return kids(d.body); }, id => xhr('<p></p>', 'text/html', 'document')],
+  ['XSLTProcessor output', id => {
+    const x = new XSLTProcessor();
+    x.importStylesheet(dp(`<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><div xmlns="${HTMLNS}"><script>ran.push('${id}:inline')<\/script><img src="/r/${id}/img"/></div></xsl:template></xsl:stylesheet>`, 'text/xml'));
+    return [...x.transformToFragment(dp('<a/>', 'text/xml'), document).childNodes];
+  }],
+  ['sandboxed frame parsed (no allow-scripts)', id => of(prepared[id]), async id => (await frame(echo(M(id)), 'allow-same-origin')).contentDocument],
+  ['sandboxed frame innerHTML', id => { const d = prepared[id]; d.body.innerHTML = M(id); return kids(d.body); }, async id => (await frame(echo('<body>'), 'allow-same-origin')).contentDocument],
+  ['removed frame document + innerHTML', id => { const d = prepared[id]; d.body.innerHTML = M(id); return kids(d.body); }, async id => { const f = await frame(echo('<body>'), null); const d = f.contentDocument; f.remove(); return d; }],
+  ['removed frame document + write', id => { const d = prepared[id]; d.open(); d.write(M(id)); d.close(); return of(d); }, async id => { const f = await frame(echo('<body>'), null); const d = f.contentDocument; f.remove(); return d; }],
+  ['navigated-away frame document + innerHTML', id => { const d = prepared[id]; d.body.innerHTML = M(id); return kids(d.body); }, async id => {
+    const f = await frame(echo('<body>'), null); const d = f.contentDocument;
+    await new Promise(ok => { f.onload = ok; f.src = echo('<body>2'); }); return d; }],
+  ['innerHTML template on detached div, content imported', id => { const v = document.createElement('div'); v.innerHTML = '<template>' + M(id) + '</template>'; return kids(document.importNode(v.firstChild.content, true)); }],
+  ['innerHTML template on page body, content imported', id => { const v = document.body.appendChild(document.createElement('div')); v.innerHTML = '<template>' + M(id) + '</template>'; return kids(document.importNode(v.firstChild.content, true)); }],
+  ['insertAdjacentHTML nested template, inner content', id => { const v = document.createElement('div'); v.insertAdjacentHTML('beforeend', '<template><template>' + M(id) + '</template></template>'); return kids(v.firstChild.content.firstChild.content); }],
+  ['template.innerHTML, template cloned', id => kids(tpl(M(id)).cloneNode(true).content)],
+  ['nested template, outer content cloned', id => kids(tpl('<template>' + M(id) + '</template>').content.cloneNode(true).firstChild.content)],
+  ['createContextualFragment with template', id => kids(document.createRange().createContextualFragment('<template>' + M(id) + '</template>').firstChild.content)],
+  ['page: setHTMLUnsafe declarative shadow root', id => { const v = document.createElement('div'); v.setHTMLUnsafe('<section><template shadowrootmode="open" shadowrootclonable>' + M(id) + '</template></section>'); return [v.firstChild]; }],
+  ['DOMParser template content', id => kids(dp('<template>' + M(id) + '</template>').head.firstChild.content)],
+  ['DOMParser template content cloned', id => kids(dp('<template>' + M(id) + '</template>').head.firstChild.content.cloneNode(true))],
+  ['frame parser template content', id => kids(prepared[id].querySelector('template').content), async id => (await frame(echo('<template>' + M(id) + '</template>'), null)).contentDocument],
+  ['frame parser template content cloned', id => kids(prepared[id].querySelector('template').content.cloneNode(true)), async id => (await frame(echo('<template>' + M(id) + '</template>'), null)).contentDocument],
+  ['template content, deep clone of each node', id => kids(tpl(M(id)).content).map(n => n.cloneNode(true))],
+];
+
+// The page's own templates, one for each move.
+class Own extends HTMLElement { constructor() { super(); ran.push(this.dataset.id + ':upgraded'); } }
+customElements.define('x-own', Own);
+const OWN = [
+  ['own template, content cloned', (t) => t.content.cloneNode(true)],
+  ['own template, content imported', (t) => document.importNode(t.content, true)],
+];
+
+const cases = [];
+SOURCES.forEach(([name, make, prepare], s) => MOVES.forEach(move => cases.push({ id: 's' + s + '-' + move, name, move, make, prepare })));
+
+OWN.forEach(([name, copy], s) => MOVES.forEach((move, m) => cases.push({ id: 't' + (s * 4 + m), name, move, make: id => [...copy(document.getElementById(id)).childNodes] })));
+
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+const mark = name => new Promise(ok => { const r = new XMLHttpRequest(); r.onload = ok; r.open('GET', '/mark/' + name); r.send(); });
+const note = (c, e) => (notes[c.id] = notes[c.id] || []).push(phase + ': ' + (e && e.name || e) + ' ' + String(e && e.message || '').slice(0, 80));
+
+(async () => {
+  for (const c of cases) if (c.prepare) { try { prepared[c.id] = await c.prepare(c.id); } catch (e) { note(c, e); } }
+  for (const c of cases) { try { c.nodes = c.make(c.id).filter(n => n.nodeType === 1); } catch (e) { note(c, e); c.nodes = []; } }
+  await wait(1500);
+  await mark('move');
+  const before = ran.slice();
+  phase = 'move';
+  for (const c of cases) {
+    const host = document.body.appendChild(document.createElement('div'));
+    for (const n of c.nodes) {
+      try {
+        const m = c.move === 'append' ? n : c.move === 'adopt' ? document.adoptNode(n) : c.move === 'import' ? document.importNode(n, true) : n.cloneNode(true);
+        host.appendChild(m);
+      } catch (e) { note(c, e); }
+    }
+  }
+  await wait(3000);
+  const result = JSON.stringify({ cases: cases.map(c => [c.id, c.name, c.move, c.nodes.length]), ranBefore: before, ran, notes });
+  window.RESULT = result;
+  const r = new XMLHttpRequest(); r.open('POST', '/done'); r.send(result);
+})();
+</script>

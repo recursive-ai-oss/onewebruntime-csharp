@@ -119,6 +119,54 @@ public sealed class ParserScriptTests
         Assert.Equal("InvalidStateError", e.Name);
     }
 
+    // HTML §4.12.1 "already started": a script a parser made in markup nobody runs stays inert when the page takes it over, and so do its
+    // copies. One the parser never prepared (template contents, no text, a data block) or a script merely created still runs.
+    [Theory]
+    [InlineData("put(q(dp(S)))", false)]
+    [InlineData("put(document.importNode(q(dp(S)), true))", false)]
+    [InlineData("put(dp('<div>' + S + '</div>').querySelector('div'))", false)]
+    [InlineData("put(q(dp(S)).cloneNode(true))", false)]
+    [InlineData("put(q(Document.parseHTMLUnsafe(S)))", false)]
+    [InlineData("const d = hd(); d.body.innerHTML = S; put(q(d))", false)]
+    [InlineData("const t = document.createElement('template'); t.innerHTML = S; put(document.importNode(t.content, true))", false)]
+    [InlineData("put(hd().body.appendChild(mk(document)))", false)]
+    [InlineData("const s = put(mk(document)); ran = 0; put(s.cloneNode(true))", false)]
+    [InlineData("const s = put(mk(document)); ran = 0; hd().body.appendChild(s); put(s)", false)]
+    [InlineData("const d = hd(); d.body.innerHTML = '<template></template>'; d.querySelector('template').innerHTML = S; put(document.importNode(d.cloneNode(true).querySelector('template').content, true))", false)]
+    [InlineData("const d = hd(); d.body.appendChild(mk(d)).textContent = ''; const s = d.cloneNode(true).querySelector('script'); s.textContent = 'ran++'; put(s)", false)]
+    [InlineData("const d = Document.parseHTMLUnsafe('<div><template shadowrootmode=open>' + S + '</template></div>'); put(document.adoptNode(d.querySelector('div')))", false)]
+    [InlineData("const d = dp('<div><template shadowrootmode=open shadowrootclonable>x</template></div>'), h = d.querySelector('div'), r = h.attachShadow({ mode: 'open' }); r.innerHTML = S; put(document.importNode(h, true))", false)]
+    [InlineData("const d = dp(S), r = d.createRange(); r.selectNodeContents(d.head); put(r.cloneContents())", false)]
+    [InlineData("const d = dp(S), r = d.createRange(); r.selectNodeContents(d.head); put(r.extractContents())", false)]
+    [InlineData("put(document.importNode(dp('<template>' + S + '</template>').querySelector('template').content, true))", true)]
+    [InlineData("const s = put(q(dp('<script><\\/script>'))); s.textContent = 'ran++'", true)]
+    [InlineData("const s = q(dp('<script type=text/plain>ran++<\\/script>')); s.removeAttribute('type'); put(s)", true)]
+    [InlineData("put(mk(hd()))", true)]
+    [InlineData("put(mk(document).cloneNode(true))", true)]
+    [InlineData("put(document.createRange().createContextualFragment(S))", true)]
+    public void A_script_from_markup_outside_the_page_runs_only_where_browsers_run_it(string steps, bool runs)
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><script>var ran = 0; const S = '<script>ran++<\\/script>';" +
+            "const dp = m => new DOMParser().parseFromString(m, 'text/html'), hd = () => document.implementation.createHTMLDocument('');" +
+            "const q = d => d.querySelector('script'), put = n => document.body.appendChild(n);" +
+            "const mk = d => { const s = d.createElement('script'); s.textContent = 'ran++'; return s; };" +
+            "</script><script>" + steps + "; console.log(ran);</script>");
+        page.RunUntilIdle();
+        Assert.Equal(runs ? "1" : "0", Log(page));
+    }
+
+    [Fact]
+    public void A_script_of_an_XMLHttpRequest_response_document_does_not_run()
+    {
+        var files = new MapResolver().Add("/s.html", "<script>ran++</script><script>ran++</script><script>ran++</script>");
+        files.Add("/index.html", "<body><script>var ran = 0; const x = new XMLHttpRequest(); x.responseType = 'document'; x.onload = () => {"
+            + "const d = x.response, [a, b, c] = d.querySelectorAll('script'); document.body.append(document.importNode(a, true), document.adoptNode(b), c);"
+            + "console.log(ran, d.URL.endsWith('/s.html')) }; x.open('GET', 's.html'); x.send()</script>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        Assert.Equal("0 true", Log(page));
+    }
+
     [Fact]
     public void A_fetched_async_script_runs_after_the_work_already_waiting_and_still_before_load()
     {
@@ -199,5 +247,27 @@ public sealed class ParserScriptTests
         using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
         page.RunUntilIdle();
         Assert.Equal("true true", Log(page));
+    }
+
+    [Fact]
+    public void A_script_of_a_template_parsed_with_the_page_runs_in_every_clone()
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><template id=t><script>ran++</script></template><script>var ran = 0;"
+            + "const put = n => document.body.appendChild(n); put(t.content.cloneNode(true)); put(t.content.cloneNode(true));"
+            + "put(document.importNode(t.content, true)); console.log(ran)</script>");
+        page.RunUntilIdle();
+        Assert.Equal("3", Log(page));
+    }
+
+    [Theory]
+    [InlineData("importNode")]
+    [InlineData("adoptNode")]
+    public void A_script_of_a_frame_sandboxed_without_scripts_does_not_run_in_the_parent(string take)
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><iframe sandbox=allow-same-origin srcdoc='<script>parent.ran++</script>'></iframe><script>var ran = 0;"
+            + "onload = () => { const s = document.querySelector('iframe').contentDocument.querySelector('script');"
+            + "document.body.append(document." + take + "(s, true)); console.log(!!s, ran) }</script>");
+        page.RunUntilIdle();
+        Assert.Equal("true 0", Log(page));
     }
 }

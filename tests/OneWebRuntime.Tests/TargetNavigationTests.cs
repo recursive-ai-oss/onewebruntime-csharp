@@ -29,12 +29,12 @@ public sealed class TargetNavigationTests
 
         public Navigable Main { get; }
 
-        public Rig(IFormSubmissionHandler? forms = null)
+        public Rig(IFormSubmissionHandler? forms = null, RecursiveAI.OneWebRuntime.Cookies.CookieJar? cookies = null)
         {
             var clock = new ManualClock(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
             Host = forms is null
-                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this }
-                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this, FormSubmission = forms };
+                ? new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this, Cookies = cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar() }
+                : new WebHost { Clock = clock, Scheduler = clock, SynchronizationContext = _sync, Resolver = Resolver, Windows = this, Dialogs = this, Cookies = cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar(), FormSubmission = forms };
             Main = Navigable.Create(Host);
         }
 

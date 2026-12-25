@@ -21,13 +21,7 @@ public sealed partial class MediaElementTests
             .Add("/bad.vtt", "not a subtitle file", "text/vtt")
             .Add("/a.webm", "media");
         var page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = playback });
-        page.RunUntilIdle();
-        // On a busy machine the page can count as idle while a track is still on its way.
-        for (int i = 0; i < 200 && Eval(page, "[...document.querySelectorAll('track')].some(t => t.readyState === 1)") == "true"; i++)
-        {
-            System.Threading.Thread.Sleep(50);
-            page.RunUntilIdle();
-        }
+        FinishLoads(page);
         return page;
     }
 

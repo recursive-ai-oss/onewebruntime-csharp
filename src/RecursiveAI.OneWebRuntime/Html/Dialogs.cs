@@ -66,6 +66,17 @@ public partial class HTMLDialogElement
 
     private bool _closingViaAlgorithm;
 
+    // HTML §4.11.4, the dialog removing steps: it leaves the top layer at once and is no longer modal. It stays open.
+    internal void LeaveTopLayerOnRemoval()
+    {
+        if (_isModal)
+        {
+            NodeDocument.TopLayer.Remove(this);
+            _isModal = false;
+            Doc.SetFormState(MNode, FormStateKind.Modal, null);
+        }
+    }
+
     /// <summary>Whether the dialog answers close requests and light dismiss clicks, by its effective <c>closedBy</c>.</summary>
     internal bool ClosesBy(bool lightDismiss) => ClosedBy switch
     {
@@ -306,6 +317,14 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
     // Nodes of a parsed fragment and clones arrive with their attributes in place, without attribute changes (DOM "insert", "clone").
     public override void CloningSteps(MutableNode copy, MutableNode source, bool subtree) => owner.ActivateHandlerAttributes(copy);
 
+    public override void NodeAdopted(MutableNode oldNode, MutableNode newNode)
+    {
+        if (newNode.Kind == NodeKind.Element && oldNode.Document is { } old && DomHost.For(old) is { } from && !ReferenceEquals(from, owner))
+        {
+            owner.CarryDormantHandlers(from, oldNode, newNode);
+        }
+    }
+
     public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
     {
         if (ns == AttributeNamespace.None && localName.Length > 2 && localName[0] == 'o' && localName[1] == 'n'
@@ -313,7 +332,7 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
             && EventHandlerNames.IsContentAttribute(localName, element.LocalName))
         {
             // HTML §8.1.8.1: an event handler content attribute is an event handler of its element (or, on body, of the Window).
-            if (owner.DefaultView is not null && owner.Scripting is not { ScriptingDisabled: true } && owner.Wrap(element) is Element target)
+            if (owner.MakesHandlers && owner.Wrap(element) is Element target)
             {
                 EventHandlerAdapter.ContentAttributeChanged(target, localName[2..], value);
             }
@@ -423,6 +442,10 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
                 if (e is HTMLElement { IsPopoverShowing: true } p && IsShadowIncludingInclusiveDescendant(p.MNode, removed))
                 {
                     p.HidePopoverCore(focusPrevious: false, fireEvents: false);
+                }
+                if (e is HTMLDialogElement d && IsShadowIncludingInclusiveDescendant(d.MNode, removed))
+                {
+                    d.LeaveTopLayerOnRemoval();
                 }
             }
         }

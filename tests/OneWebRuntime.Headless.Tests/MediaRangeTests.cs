@@ -94,7 +94,7 @@ public sealed partial class MediaElementTests
     private static HeadlessPage OpenLarge(Ranges server, Playback playback, string attributes = "preload=metadata")
     {
         var page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = server, Playback = playback });
-        page.RunUntilIdle();
+        FinishLoads(page);
         Run(page, $"document.body.innerHTML = '<video muted {attributes} src=big.webm></video>'; window.v = document.querySelector('video'); window.log = [];"
             + "for (const t of ['loadedmetadata','progress','suspend','error']) v.addEventListener(t, () => log.push(t));");
         return page;
@@ -193,7 +193,7 @@ public sealed partial class MediaElementTests
         server.Data[0] = 0;
         var playback = new Playback { Streams = true };
         using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = server, Playback = playback });
-        page.RunUntilIdle();
+        FinishLoads(page);
         Run(page, "window.v = document.createElement('video'); window.log = []; v.onerror = () => log.push('element');"
             + "for (const src of ['big.webm', 'other.webm']) { const s = document.createElement('source'); s.src = src; s.onerror = () => log.push(src); v.append(s); }");
         Until(page, () => Eval(page, "log.length + ' ' + v.networkState") == "2 3");

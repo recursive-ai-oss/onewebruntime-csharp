@@ -55,7 +55,9 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
             }
         }
 
-        var options = new StructuredCloneOptions { Host = this, Transfer = transfer };
+        // HTML StructuredSerializeInternal: shared memory is a DataCloneError unless the environment is cross-origin isolated, and always
+        // when the value is for storage.
+        var options = new StructuredCloneOptions { Host = this, Transfer = transfer, AllowSharedMemory = context.CrossOriginIsolated && !serializer.ForStorage };
         try
         {
             return new SerializedForeign(new ScriptPayload(context.Engine.Serialize(script, options)));

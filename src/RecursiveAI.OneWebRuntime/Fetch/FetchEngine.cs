@@ -66,6 +66,7 @@ internal static class FetchEngine
         {
             controller.Token.ThrowIfCancellationRequested();
             UrlRecord current = request.Url;
+            request.PolicyReported = false;
 
             // Fetch §4.1 "main fetch", step 12: the request's response tainting and the mode checks.
             bool sameOrigin = request.Origin != "null" && current.SerializeOrigin() == request.Origin;
@@ -397,8 +398,11 @@ internal static class FetchEngine
             Credentials = "omit",
             Redirect = "manual",
             Referrer = ComputeReferrer(context, request),
+            // The policies judge a preflight as they judge the request it asks about (CSP: a path is not matched after a redirect).
+            Redirected = request.RedirectCount > 0,
         };
         using ResourceResponse response = await context.Resolver.FetchAsync(preflight, controller.Token).ConfigureAwait(false);
+        request.PolicyReported = true;
         if (Cors.Check(response.Headers, origin, include) is { } refused)
         {
             return refused;
@@ -503,6 +507,7 @@ internal static class FetchEngine
             Referrer = ComputeReferrer(context, request),
             Integrity = "",
             Redirected = request.RedirectCount > 0,
+            PolicyReported = request.PolicyReported,
         };
 
         ResourceResponse resolved;

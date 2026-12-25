@@ -464,12 +464,13 @@ public partial class Range
 
     /// <summary><c>cloneContents()</c>.</summary>
     /// <exception cref="DomException"><c>HierarchyRequestError</c> when a document type is contained.</exception>
-    protected virtual partial DocumentFragment CloneContentsCore()
+    protected virtual partial DocumentFragment CloneContentsCore() => Contents(extract: false);
+
+    private IEnumerable<(Range Part, DocumentFragment Into)> CloneSteps(DocumentFragment fragment)
     {
-        var fragment = NewFragment();
         if (Collapsed)
         {
-            return fragment;
+            yield break;
         }
         var sn = _startNode;
         var en = _endNode;
@@ -479,7 +480,7 @@ public partial class Range
             var clone = sn.CloneNode();
             clone.DataImpl = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
-            return fragment;
+            yield break;
         }
         var (firstPartial, lastPartial, contained, _, _) = Analyze(sn.MNode, en.MNode);
         if (!firstPartial.IsNull)
@@ -495,7 +496,9 @@ public partial class Range
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
                 var sub = new Range(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
-                clone.AppendChild(sub.CloneContents());
+                var part = NewFragment();
+                yield return (sub, part);
+                clone.AppendChild(part);
             }
         }
         foreach (var child in contained)
@@ -515,9 +518,48 @@ public partial class Range
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
                 var sub = new Range(Wrap(lastPartial), 0, en, eo);
-                clone.AppendChild(sub.CloneContents());
+                var part = NewFragment();
+                yield return (sub, part);
+                clone.AppendChild(part);
             }
         }
+    }
+
+    // The partially contained ends of a range are cloned or extracted by the same steps on a smaller range (DOM §5.5). A page chooses
+    // how deeply that goes, so the steps wait on a stack of our own, and run in the same order as if they called each other.
+    private DocumentFragment Contents(bool extract)
+    {
+        var fragment = NewFragment();
+        _startNode.Ctx.StayWith(_startNode.MNode, fragment.MNode);
+        // Each smaller range also has the custom element reactions bracket its own call would have had, left before its result is used.
+        var open = new Stack<(IEnumerator<(Range Part, DocumentFragment Into)> Steps, IDisposable? Reactions)>();
+        open.Push(((extract ? ExtractSteps(fragment) : CloneSteps(fragment)).GetEnumerator(), null));
+        try
+        {
+            while (open.TryPeek(out var top))
+            {
+                if (!top.Steps.MoveNext())
+                {
+                    open.Pop();
+                    top.Steps.Dispose();
+                    top.Reactions?.Dispose();
+                }
+                else
+                {
+                    var (part, into) = top.Steps.Current;
+                    var reactions = part.ReactionHost?.EnterReactions();
+                    open.Push(((extract ? part.ExtractSteps(into) : part.CloneSteps(into)).GetEnumerator(), reactions));
+                }
+            }
+        }
+        finally
+        {
+            while (open.TryPop(out var left))
+            {
+                left.Reactions?.Dispose();
+            }
+        }
+
         return fragment;
     }
 
@@ -586,12 +628,13 @@ public partial class Range
     }
 
     /// <summary><c>extractContents()</c>.</summary>
-    protected virtual partial DocumentFragment ExtractContentsCore()
+    protected virtual partial DocumentFragment ExtractContentsCore() => Contents(extract: true);
+
+    private IEnumerable<(Range Part, DocumentFragment Into)> ExtractSteps(DocumentFragment fragment)
     {
-        var fragment = NewFragment();
         if (Collapsed)
         {
-            return fragment;
+            yield break;
         }
         var sn = _startNode;
         var en = _endNode;
@@ -602,7 +645,7 @@ public partial class Range
             clone.DataImpl = sn.SubstringDataCore(so, eo - so);
             fragment.AppendChild(clone);
             sn.ReplaceDataCore(so, eo - so, string.Empty);
-            return fragment;
+            yield break;
         }
         var (firstPartial, lastPartial, contained, newNode, newOffset) = Analyze(sn.MNode, en.MNode);
         if (!firstPartial.IsNull)
@@ -620,7 +663,9 @@ public partial class Range
                 var clone = Wrap(firstPartial).CloneNode();
                 fragment.AppendChild(clone);
                 var sub = new Range(sn, so, Wrap(firstPartial), DomAlgorithms.Length(firstPartial));
-                clone.AppendChild(sub.ExtractContents());
+                var part = NewFragment();
+                yield return (sub, part);
+                clone.AppendChild(part);
             }
         }
         foreach (var child in contained)
@@ -641,12 +686,13 @@ public partial class Range
                 var clone = Wrap(lastPartial).CloneNode();
                 fragment.AppendChild(clone);
                 var sub = new Range(Wrap(lastPartial), 0, en, eo);
-                clone.AppendChild(sub.ExtractContents());
+                var part = NewFragment();
+                yield return (sub, part);
+                clone.AppendChild(part);
             }
         }
         var nn = Wrap(newNode);
         Store(nn, newOffset, nn, newOffset);
-        return fragment;
     }
 
     /// <summary><c>deleteContents()</c>.</summary>
@@ -844,7 +890,12 @@ public partial class Range
         ArgumentNullException.ThrowIfNull(@string);
         // HTML §13.4 createContextualFragment: the context is the start node's element (a new body when there is none or it is an HTML
         // document's html element); an XML document parses with the XML fragment algorithm.
-        return Node.Run(() => (DocumentFragment)Wrap(Ctx.Document.CreateContextualFragment(_startNode.MNode, @string)));
+        return Node.Run(() =>
+        {
+            MutableNode fragment = Ctx.Document.CreateContextualFragment(_startNode.MNode, @string);
+            _startNode.Ctx.StayWith(_startNode.MNode, fragment);
+            return (DocumentFragment)Wrap(fragment);
+        });
     }
 }
 

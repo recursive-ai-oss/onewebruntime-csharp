@@ -53,6 +53,7 @@ internal sealed class ImageHost : MutationHooks
         public bool Started { get; set; }
         public Request? LazyRequest { get; set; }
         public bool LazyRestart { get; set; }
+        public bool Inert { get; set; }
     }
 
     private sealed class LazyStep(ImageHost owner) : IRenderingStep
@@ -205,8 +206,22 @@ internal sealed class ImageHost : MutationHooks
         }
     }
 
+    // HTML §4.8.4.3: adoption is a relevant mutation, so an image a script adopts into the page loads although it is not inserted.
+    public override void AdoptingSteps(MutableNode node, MutableDocument oldDocument)
+    {
+        if (IsImg(node) && (node.HasAttribute("src") || node.HasAttribute("srcset")))
+        {
+            Schedule(node, restart: true);
+        }
+    }
+
     public override void InsertionSteps(MutableNode inserted)
     {
+        if (IsImg(inserted) && _entries.TryGetValue(inserted.Key, out Entry? held) && held.Inert && _host.Loads(inserted))
+        {
+            Schedule(inserted, restart: true);
+        }
+
         // A source inserted into a picture, or an img inserted into one, selects again for the images of that picture.
         if (inserted.LocalName == "source" && inserted.Namespace == ElementNamespace.Html && inserted.Parent is { IsNull: false } parent && IsPicture(parent))
         {
@@ -361,6 +376,13 @@ internal sealed class ImageHost : MutationHooks
     {
         MutableNode img = e.Node;
         if (!FullyActive)
+        {
+            return;
+        }
+
+        // In template contents: the insertion that takes it out starts the load.
+        e.Inert = !_host.Loads(img);
+        if (e.Inert)
         {
             return;
         }

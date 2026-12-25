@@ -158,6 +158,12 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
             return null;
         }
 
+        // Where there is a script environment there are policies, and they hold the renderer's reads too.
+        if (OneAppFeatures.Script && _web is { } web)
+        {
+            return (Hosting.ScriptingContext.Current ?? web.Script).ReadForRenderer(uri, kind, Resolver);
+        }
+
         if (uri.Scheme == "data")
         {
             return Fetch.DataUrl.Read(uri);
@@ -165,11 +171,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
 
         try
         {
-            // By the script environment's policy where there is one, else by the default.
-            var request = new ResourceRequest(uri, kind)
-            {
-                Referrer = OneAppFeatures.Script && _web is { } web ? web.Script.RendererReferrer(uri) : Fetch.Referrers.Determine(_options.Url, uri, null),
-            };
+            var request = new ResourceRequest(uri, kind) { Referrer = Fetch.Referrers.Determine(_options.Url, uri, null) };
             using ResourceResponse response = Resolver.FetchAsync(request, System.Threading.CancellationToken.None).AsTask().GetAwaiter().GetResult();
             if (response.Status >= 400)
             {

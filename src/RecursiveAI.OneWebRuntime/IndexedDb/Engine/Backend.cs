@@ -78,6 +78,52 @@ internal sealed class IdbBackend : IDisposable
 
     internal long NextTransactionSequence() => ++_sequence;
 
+    // The way out for a damaged file: delete it and write back the other databases held in memory. Not while a transaction is live,
+    // whose uncommitted changes memory also holds. When the file could not be read at all, memory has nothing to write back.
+    private bool ReplaceDamaged(string deleting)
+    {
+        if (_persistence is not { Damaged: true } persistence)
+        {
+            return false;
+        }
+        var ops = new List<PersistOp>();
+        foreach (var d in _databases.Values)
+        {
+            if (d.Name == deleting || d.Version == 0)
+            {
+                continue;
+            }
+            if (d.LiveTransactions.Count > 0)
+            {
+                return false;
+            }
+            Snapshot(d, ops);
+        }
+        persistence.Replace(ops);
+        return true;
+    }
+
+    private static void Snapshot(DatabaseState d, List<PersistOp> ops)
+    {
+        ops.Add(new PersistOp(OpKind.CreateDatabase, d.Name) { Number = d.Version });
+        foreach (var s in d.Stores)
+        {
+            ops.Add(new PersistOp(OpKind.CreateStore, d.Name) { Store = s.Name, KeyPath = s.KeyPath?.Encode(), FlagA = s.AutoIncrement, Number = s.CurrentNumber });
+            for (int i = 0; i < s.Records.Count; i++)
+            {
+                ops.Add(new PersistOp(OpKind.PutRecord, d.Name) { Store = s.Name, KeyBytes = s.Records[i].K.Encode(), ValueBytes = s.Records[i].Value });
+            }
+            foreach (var ix in s.Indexes)
+            {
+                ops.Add(new PersistOp(OpKind.CreateIndex, d.Name) { Store = s.Name, Index = ix.Name, KeyPath = ix.KeyPath.Encode(), FlagA = ix.Unique, FlagB = ix.MultiEntry });
+                for (int i = 0; i < ix.Records.Count; i++)
+                {
+                    ops.Add(new PersistOp(OpKind.PutIndexRecord, d.Name) { Store = s.Name, Index = ix.Name, KeyBytes = ix.Records[i].K.Encode(), ValueBytes = ix.Records[i].P.Encode() });
+                }
+            }
+        }
+    }
+
     private void EnsureLoaded()
     {
         if (_loaded)
@@ -462,8 +508,21 @@ internal sealed class IdbBackend : IDisposable
         }
         catch (DomError e)
         {
-            FailOpen(request, e, done);
-            return;
+            try
+            {
+                if (!ReplaceDamaged(name))
+                {
+                    FailOpen(request, e, done);
+                    return;
+                }
+                EnsureLoaded();
+            }
+            catch (DomError again)
+            {
+                FailOpen(request, again, done);
+                return;
+            }
+            db = null;
         }
         if (db is null || db.Version == 0)
         {
@@ -489,8 +548,19 @@ internal sealed class IdbBackend : IDisposable
                 }
                 catch (DomError e)
                 {
-                    FailOpen(request, e, done);
-                    return;
+                    try
+                    {
+                        if (!ReplaceDamaged(name))
+                        {
+                            FailOpen(request, e, done);
+                            return;
+                        }
+                    }
+                    catch (DomError again)
+                    {
+                        FailOpen(request, again, done);
+                        return;
+                    }
                 }
                 _databases.Remove(name);
                 Succeeded(request, version, done);

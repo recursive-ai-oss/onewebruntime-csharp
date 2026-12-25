@@ -64,6 +64,10 @@ internal sealed class ScriptIdbValueModel(ScriptingContext context) : IIdbValueM
         {
             throw new DomError("DataCloneError", MessageOf(e));
         }
+        catch (Exception e) when (e is not DomError)
+        {
+            throw new DomError("UnknownError", "The stored value is damaged.");
+        }
     }
 
     // A script value as C# sees it: primitives as themselves, a platform object as itself, anything else stays a script value.

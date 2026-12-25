@@ -114,17 +114,6 @@ public partial class CSSVariableReferenceValue
 
     /// <summary>Implements <c>fallback</c>: the values after the comma of <c>var()</c>, or null.</summary>
     public virtual partial CSSUnparsedValue? Fallback => _fallback;
-
-    internal string Serialize()
-    {
-        string s = "var(" + _variable;
-        if (_fallback is not null)
-        {
-            s += ", " + _fallback.Serialize();
-        }
-
-        return s + ")";
-    }
 }
 
 /// <summary>CSS Typed OM §4.2 <c>CSSUnparsedValue</c>: tokens kept as text with <c>var()</c> references pulled out.</summary>
@@ -170,13 +159,65 @@ public partial class CSSUnparsedValue
     /// <summary>Implements the iterator: the fragments in order.</summary>
     public virtual partial IEnumerator<Union<string, CSSVariableReferenceValue>> GetEnumerator() => _members.GetEnumerator();
 
+    // Script can put a value inside itself, and share one value many times over, so both are bounded.
+    private const int MaxSerializedParts = 1 << 22;
+    private const int MaxSerializedLength = 1 << 26;
+
     /// <summary>§6.1: the fragments concatenated, a reference serialized as <c>var()</c>.</summary>
+    /// <returns>The empty string for a value that contains itself (observed in Chrome).</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A <c>RangeError</c> when the text would be too long.</exception>
     internal override string Serialize()
     {
         var sb = new StringBuilder();
-        foreach (Union<string, CSSVariableReferenceValue> m in _members)
+        var open = new HashSet<CSSUnparsedValue>(ReferenceEqualityComparer.Instance);
+        // Fallbacks nest as deeply as script likes, so the walk keeps its own stack: text to write, a value to enter, or one to leave.
+        var work = new Stack<(string? Text, CSSUnparsedValue? Value, bool Leaving)>();
+        work.Push((null, this, false));
+        int parts = 0;
+        while (work.TryPop(out (string? Text, CSSUnparsedValue? Value, bool Leaving) next))
         {
-            sb.Append(m.Is1 ? m.As1() : m.As2().Serialize());
+            if (++parts > MaxSerializedParts || sb.Length > MaxSerializedLength)
+            {
+                throw WebErrors.RangeError("The value is too large to serialize.");
+            }
+
+            if (next.Value is not { } value)
+            {
+                sb.Append(next.Text);
+                continue;
+            }
+
+            if (next.Leaving)
+            {
+                open.Remove(value);
+                continue;
+            }
+
+            if (!open.Add(value))
+            {
+                return string.Empty;
+            }
+
+            work.Push((null, value, true));
+            for (int i = value._members.Count - 1; i >= 0; i--)
+            {
+                Union<string, CSSVariableReferenceValue> member = value._members[i];
+                if (member.Is1)
+                {
+                    work.Push((member.As1(), null, false));
+                    continue;
+                }
+
+                CSSVariableReferenceValue reference = member.As2();
+                work.Push((")", null, false));
+                if (reference.Fallback is { } fallback)
+                {
+                    work.Push((null, fallback, false));
+                    work.Push((", ", null, false));
+                }
+
+                work.Push(("var(" + reference.Variable, null, false));
+            }
         }
 
         return sb.ToString();

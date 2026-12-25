@@ -579,6 +579,9 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
 
+    /// <inheritdoc/>
+    public bool? IsOptionSelected(MutableNode option) => _page.IsOptionSelected(_page.NodeOf(option));
+
     // Selectedness that script set is part of how a select is drawn; the page is told it at each update. Checkedness and the rest of
     // the form state and top layer the page takes from the document itself.
     private void ApplySelectedIndexes()

@@ -433,8 +433,8 @@ public sealed class CookieJar
 
         (bool sameSiteRequest, bool thirdParty, string partitionSite) = Classify(url, context);
 
-        // §5.7 step 16: a SameSite cookie (Lax when unspecified) from a cross-site request is only taken from a top-level navigation.
-        if (context.IsHttpApi && !sameSiteRequest && p.SameSite != CookieSameSite.None && !context.IsTopLevelNavigation)
+        // §5.7 step 16: a SameSite cookie (Lax when unspecified) from a cross-site request or document is only taken from a top-level navigation.
+        if (!sameSiteRequest && p.SameSite != CookieSameSite.None && !context.IsTopLevelNavigation)
         {
             return false;
         }
@@ -929,9 +929,10 @@ public sealed class CookieJar
                             continue;
                         }
 
-                        if (context.IsHttpApi && !sameSiteRequest)
+                        if (!sameSiteRequest)
                         {
-                            // SameSite (Lax when unspecified): cross-site requests carry None cookies, and Lax ones on a safe top-level navigation.
+                            // §5.8.3, SameSite (Lax when unspecified): cross-site requests and documents get None cookies, and a safe top-level
+                            // navigation the Lax ones too.
                             bool allowed = c.SameSite == CookieSameSite.None || (c.SameSite != CookieSameSite.Strict && lax);
                             if (!allowed)
                             {

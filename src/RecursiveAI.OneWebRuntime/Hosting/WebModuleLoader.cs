@@ -196,7 +196,8 @@ public sealed class WebModuleLoader : IModuleLoader
     /// <param name="type">The module type.</param>
     /// <param name="referrer">The referrer of the request.</param>
     /// <param name="started">True when this call began the fetch, false when the module map already had it.</param>
-    internal Task<ModuleScript> StartFetch(Uri url, ModuleType type, Uri referrer, out bool started)
+    /// <param name="nonce">The nonce of the element that asks; empty for none.</param>
+    internal Task<ModuleScript> StartFetch(Uri url, ModuleType type, Uri referrer, out bool started, string nonce)
     {
         Uri bare = WithoutFragment(url);
         var key = (bare.AbsoluteUri, type);
@@ -209,7 +210,7 @@ public sealed class WebModuleLoader : IModuleLoader
             {
                 attributes.Add(new KeyValuePair<string, string>("type", "css"));
             }
-            task = FetchCoreAsync(new ModuleRequest(bare, type, attributes), referrer, new ModuleFetchOptions());
+            task = FetchCoreAsync(new ModuleRequest(bare, type, attributes), referrer, new ModuleFetchOptions { Nonce = nonce });
             _map[key] = task;
         }
         return task;

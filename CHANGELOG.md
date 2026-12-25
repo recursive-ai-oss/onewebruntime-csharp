@@ -4,14 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-### Fixed
-
-- `document.write` from an async or deferred script file, or a module, that runs when the parser has no insertion point is ignored. It used to open the document again, which erased the page.
-- A fetched `async` script on a page whose tasks take long waits about a quarter of a second at most for them, not 64 tasks each, so it no longer holds the load event back for minutes.
-
-### Performance
-
-- A page with animation frame callbacks and something else that asks for frames, such as a running CSS animation, ran the rendering update and its callbacks more often at every frame, hundreds of times per frame after ten seconds. They run once per frame.
+## [1.1.0] - 2026-12-25
 
 ### Added
 
@@ -33,6 +26,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A frame sent to another address by its `src` adds a history entry once its document has completely loaded, and `Navigable.HistoryUrls` gives the top-level window's address for every entry, a frame's too.
 - `document.open` in a window with a navigation under way, one that ended in 204 included, stops the document loading its images; a document reopened before it completed fires one `load`.
 - With OneRender layout, `getComputedStyle` reads the page's own styles, so a document is styled once, and most reads after an edit no longer lay the page out. Computed styles now include hover, active and focus, and `content` strings are written with double quotes.
+- `getComputedStyle` gives the used margins and paddings of an element with a box, also where the computed value is already a length in pixels. Sizes, margins and paddings of an element without a box are right where they are written as math functions in `rem` or `em`. So are minimum sizes, `width` and `height` attributes of such elements, and the `display` of an `audio` without controls. Form fields report `box-sizing: border-box` in quirks mode, and a button input a normal `line-height`.
 - `OneRenderLayoutProvider.FlushStyles` gives a host the current styles of a document.
 - The `Origin` interface; `window.locationbar` and the other bars report a popup; `HTMLInputElement.CancelFileSelection()` for a host that closes its file picker; `IWindowHost.MaxOpenWindows`.
 - Named access on the window finds `embed`, `form`, `img` and `object` elements by name, with a collection for several.
@@ -48,9 +42,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `PageInput.PressKey`, `KeyDown` and `KeyUp` take a physical key's `code`, and `IFrameLayoutFactory` is public.
 - The content of an `iframe` is painted and takes pointer, wheel and keyboard input, frames in frames and other origins included, and a frame with focus is the embedding document's `activeElement`.
 - Media is read by byte ranges for a player that can stream: `IMediaPlayer.CanStream` and `PrepareAsync`, a bounded cache, seeking without downloading what lies between, and `buffered`, `progress` and `suspend` following the requests.
-- Moves to OneRender 1.12.0, OneHtml 1.13.0 and OneEcma 1.4.0.
 - `Notification`, as in a browser whose user blocks notifications: `permission` is `denied` and a constructed notification gets `error`.
-- `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations. There is no `caches`.
+- `navigator.serviceWorker`. No service worker runs: `register()` and `ready` stay pending, `controller` is null and there are no registrations.
 - Credential Management and Web Authentication as a browser with no authenticator: `navigator.credentials` and `PublicKeyCredential` exist, and a request for a public key credential is refused with `NotAllowedError`.
 - `Element.scrollIntoViewIfNeeded(centerIfNeeded)`, which browsers have and pages use to keep the current item of a sidebar in view without moving what is already in sight.
 - `HeadlessOptions.Media`: the media features (pointer, hover, preferences) a headless page matches.
@@ -73,7 +66,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `<video>` and `<audio>` elements answer, without a host player, as a browser that can play no format does: paused, `canPlayType` empty, `play()` rejected with `NotSupportedError`.
 - Headless: the first document is fetched through the cookie store, and after a redirect the page has the final URL.
 - `<meta http-equiv=refresh>` and the `Refresh` header.
-- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox`, `X-Frame-Options` and joint session history. Not yet painted.
+- [Frames](docs/frames.md): `iframe` documents in child navigables, with `contentWindow`, `contentDocument`, `parent`, `top`, `frames`, `postMessage`, cross-origin isolation, `sandbox`, `X-Frame-Options` and joint session history.
 - `CompressionStream`, `DecompressionStream`, `TransitionEvent` and the `ontransition*` handlers.
 - Cookies (RFC 6265bis): `CookieJar`, `WebHost.Cookies` and `document.cookie`, partitioned cookies, the public suffix list and `CookiePersistence`. See [docs/cookies.md](docs/cookies.md).
 - The jar works without a document: `AttachCookies`, `StoreCookies`, `IncludesCredentials`, `CookieContext.ForRequest`, `RemoveWhere`, `Cookie.AppliesTo`.
@@ -88,6 +81,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A platform object holds its script object itself. An object other than a node that a host keeps, such as an event or a `DOMRect`, therefore keeps its closed page in memory until the host lets go of it, as nodes always did. Creating an `Event` from script takes about 6% longer; elements and other objects show no measurable difference.
 - User activation is notified and consumed as HTML has it: acting on a document also activates the documents around it and its same-origin frames, and opening a window spends it in all of them.
 - The rule objects of a `style` or `link` sheet are built when script first asks for them, and a block of thousands of declarations is built in linear time: large theme sheets no longer hold up page load.
 - The OneApp packages require OneApp 1.9.0. With OneApp 1.8.2, a Windows program could load `vulkan-1.dll` from its own folder.
@@ -95,27 +89,51 @@ All notable changes to this project are documented here. The format follows [Kee
 - An image starts to load without a layout being made for it, so the parser no longer waits there for style sheets; lazy images are placed at the first rendering update after those have loaded. A host's `ILayoutProviderFactory` can answer the new `TrySyncMedia` to choose among `srcset` sources without a layout (`OneRenderLayoutFactory` does).
 - A linked or imported style sheet that arrives restyles what it changes instead of building every style again, and the headless renderer no longer fetches such a sheet a second time.
 - Referrer Policy: the header, `meta name=referrer`, `referrerpolicy` attributes, `rel=noreferrer`, `RequestInit.referrerPolicy` and redirects decide what each request says about where it comes from, and whether a non-CORS `POST` names its origin. `ScriptingContext.ApplyResponseHeaders` is for hosts that fetch a document themselves.
-- Content Security Policy, fetch directives: header and `meta` policies (enforced and report-only) govern scripts, styles, images, fonts, media, connections and workers, with nonces, hashes, `strict-dynamic`, `unsafe-inline`, `unsafe-hashes` and `unsafe-eval`. Documents from `about:`, `data:` and `blob:` URLs keep their maker's policy. Code a host evaluates in a `ScriptWorld` still runs.
-- Content Security Policy, navigation and document directives: `frame-src` and `child-src` (every redirect hop), `frame-ancestors` (which replaces `X-Frame-Options` when enforced), `form-action` (redirects included), `base-uri`, `sandbox` (top-level documents too) and `upgrade-insecure-requests`. `object-src` has nothing to govern: `object` and `embed` load nothing.
+- Content Security Policy, fetch directives: header and `meta` policies (enforced and report-only) govern scripts, styles, images, fonts, media, connections and workers, with nonces, hashes, `strict-dynamic`, `unsafe-inline`, `unsafe-hashes` and `unsafe-eval`. Nothing is sent for a refused request, not even a CORS preflight. Known limit: in a frame of the same origin as the page around it, requests that script makes after an `await` or in a promise callback are held to the policy of the first document of that origin, not the frame's; frames of other origins and sandboxed frames without `allow-same-origin` are not affected. `style` attributes are not governed yet: they apply whatever the policy says. Documents from `about:`, `data:` and `blob:` URLs keep their maker's policy. Code a host evaluates in a `ScriptWorld` still runs.
+- Content Security Policy, navigation and document directives: `frame-src` and `child-src` (every redirect hop), `frame-ancestors` (which replaces `X-Frame-Options` when enforced), `form-action` (redirects included), `base-uri`, `sandbox` (top-level documents too) and `upgrade-insecure-requests`. `object-src` is not enforced: `object` and `embed` load only pictures, which are held to `img-src`. [What else is not covered yet](docs/networking.md#app-tier-policy).
 - Content Security Policy, reporting and nonces: violations raise `securitypolicyviolation` (`SecurityPolicyViolationEvent`) on the element or the document, are written to the console and are sent to `report-uri`, or to the `report-to` endpoint a `Reporting-Endpoints` header names; `report-sample` is honoured. Under a policy from a header, `nonce` attributes are hidden from markup and selectors. Workers inherit `upgrade-insecure-requests`. `strict-dynamic` lets scripts and workers that a script makes run, inline ones included.
 - A frame refused by `frame-src`, `child-src`, `frame-ancestors`, `X-Frame-Options` or mixed content shows an empty document of an opaque origin and fires `load`, instead of keeping the previous document.
 - Mixed content is enforced: on a secure page, and in frames inside one, insecure images, audio and video are fetched over `https` and other insecure requests, WebSockets and frames are blocked. Loopback addresses count as secure.
-- CORS is enforced (Fetch Standard): `fetch()`, `XMLHttpRequest` and `EventSource` responses of another origin are checked against `Access-Control-Allow-Origin` and `-Credentials`, requests a form could not make are preflighted (with a cache), and `crossorigin` scripts, modules, style sheets, fonts and images are checked at every redirect. Cross-origin images taint canvases, cross-origin `no-cors` style sheets hide their rules and such scripts report "Script error.". A resolver is asked for these loads with `Redirect = "manual"`, one hop at a time.
+- CORS is enforced (Fetch Standard): `fetch()`, `XMLHttpRequest` and `EventSource` responses of another origin are checked against `Access-Control-Allow-Origin` and `-Credentials`, requests a form could not make are preflighted (with a cache), and `crossorigin` scripts, modules, style sheets, fonts and images are checked at every redirect (a font of another origin needs the permission with or without the attribute). Cross-origin images taint canvases, cross-origin `no-cors` style sheets hide their rules and such scripts report "Script error.". A resolver is asked for these loads with `Redirect = "manual"`, one hop at a time.
 - A page can no longer navigate a window to a `data:` URL; the host can.
 - A request with an opaque initiator (`Origin: null`) is cross-site to the cookie jar.
-- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, `iframe.contentWindow`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
+- Script no longer sees members and interfaces that have no behaviour (`window.navigation`, `element.setHTML`, ...), so feature tests take their fallback path. They existed and threw. The C# members still throw `PlatformMemberNotImplementedException`.
 - Headless pages navigate between documents by default. `location.origin` of an `about:blank` document is its creator's origin. Headless `InitScripts` run in every document the page shows, and `RunOnLoop` runs its steps in the next document when a navigation replaces the current one first.
-- Moves to OneHtml 1.10.0, OneRender 1.8.1, OneApp and OneApp.Browser 1.8.2, OneUI 1.6.1 and OneLite 1.0.1.
+- Moves to OneRender 1.13.0, OneHtml 1.14.1, OneEcma 1.6.0, OneApp and OneApp.Browser 1.9.0, OneUI 1.6.2 and OneLite 1.0.1.
+- With OneEcma 1.6.0, script that recurses deeply through built-ins or DOM calls gets its `RangeError` sooner on a thread with a small stack, and so does script a host runs when little of the thread's stack is left.
 - Requests of a page now carry cookies and `document.cookie` works. Set `CookieJar.Enabled = false` to turn cookies off.
 - The engine follows the redirects of scripts, style sheets, images and fonts itself (the resolver is asked with `Redirect = "manual"`), so each hop has its own cookies.
 - [Isolated worlds](docs/isolated-worlds.md): `ScriptingContext.GetOrCreateIsolatedWorld(name)` gives a host a second script world over a document, with the same DOM and event loop and its own globals, built-ins, expandos and event handler attributes. `ScriptWorld` evaluates and calls in a world, awaits its promises, moves nodes between worlds and adds host functions to it.
 
+### Performance
+
+- A page with animation frame callbacks and something else that asks for frames, such as a running CSS animation, ran the rendering update and its callbacks more often at every frame, hundreds of times per frame after ten seconds. They run once per frame.
+
 ### Fixed
 
+- Security, also in 1.0.x: scripts in markup parsed apart from the page (`DOMParser`, `parseHTMLUnsafe`, `createHTMLDocument`, `innerHTML` of a template or of another document, `XMLHttpRequest` responses, frames sandboxed without scripts) and copies of them ran once moved into the page, and such markup fetched style sheets, imports and preloads. Neither happens now, as in browsers; what is moved into the page is fetched then. A response document of `XMLHttpRequest` has the response's URL.
+- Security, also in 1.0.x: a script in a `template` that markup parsed apart from the page made inside other markup (nested templates, `innerHTML` of another document, `importNode` or `cloneNode` of the template) no longer runs once moved into the page.
+- Security, also in 1.0.x: a copy of `template` contents (`content.cloneNode`, a single node cloned) is outside the page until it is inserted or adopted: its images and videos are no longer fetched and its `onerror` handlers no longer run there, and the images load when it arrives.
+- Security, also in 1.0.x: event handler attributes of elements moved out of a sandboxed, removed or navigated-away frame no longer run in the page.
+- Security, also in 1.0.x: a video in template contents that the page's own markup holds is no longer fetched.
+- A platform object has one script object in all same-origin frames, also after `adoptNode` or an insertion into another document and after its frame is removed. Before, a page could get a second one, which lost identity and added properties and could be used to stall the process in garbage collection.
+- Script that links objects through ones they refer to (`a.classList.next = b`, and the like through `style`, `childNodes`, `searchParams` or a sheet's rules) no longer stalls the process in garbage collection, quadratically in the number of links. Objects of a host's own `[JsExport]` classes can still be linked that way.
+- A promise from a member of an element of a removed frame, such as `decode()` or `play()`, settles when a page that still holds the element asks for it.
+- IndexedDB data is no longer at risk when the process is killed, or the host refuses a write, while a transaction of more than about 2 MB is being saved: no page of the database file is written before the commit. One transaction may write 128 MiB; a larger one aborts with `QuotaExceededError`. A database file that cannot be read fails requests with `UnknownError` in place of an exception in the host, and `deleteDatabase` removes it; damage that leaves the file readable is not noticed.
+- Pages, frames, workers and isolated worlds cannot share memory, as they are not cross-origin isolated: they have no `SharedArrayBuffer` constructor, and cloning or sending a shared buffer throws `DataCloneError`. 1.0 let `postMessage` to a worker share one.
+- A cross-site frame's `document.cookie` reads and stores `SameSite=None` cookies only, as in browsers; it took `Strict`, `Lax` and unmarked ones too where the jar allows third-party cookies, or they were partitioned.
+- `innerText`, `getComputedStyle`, the boxes of SVG elements and `Range.cloneContents` and `extractContents` no longer run a thread out of stack on deeply nested content, which ended the process.
+  With OneEcma 1.6.0, a script recursing around a DOM call no longer does so either, on a thread with 2 MB of stack or more: see [the page's thread and its stack](docs/embedding.md#the-pages-thread-and-its-stack).
+- CSS Typed OM no longer runs a thread out of stack on deeply nested `var()`, blocks and functions, or on math values and `CSSUnparsedValue`s that script nests: `CSSStyleValue.parse` and `parseAll`, the style maps, serialization, `equals`, `to` and `toSum` walk them without recursion. Parsing nested `var()` takes memory in step with the text, not its square, and `var()` is read out at any depth. A `CSSUnparsedValue` that contains itself serializes as the empty string, and a math value or unparsed value too large to work through throws `RangeError`.
+- With OneRender layout, `offsetWidth` and `offsetHeight` of an inline box over several lines cover all its lines, `scrollWidth` and `scrollHeight` of an inline box are 0, and those of a box leave out the absolutely positioned descendants that are placed against something further out, as in browsers.
+- After `document.open()`, trusted input events no longer all read as the first one (a second click was taken for the first), and Escape closes dialogs and popovers again.
+- `document.write` from an async or deferred script file, or a module, that runs when the parser has no insertion point is ignored. It used to open the document again, which erased the page.
+- A fetched `async` script on a page whose tasks take long waits about a quarter of a second at most for them, not 64 tasks each, so it no longer holds the load event back for minutes.
 - `DOMContentLoaded` and `load` are tasks of their own in a headless page too, and a top-level `await` in a module no longer delays them; the answer to `fetch()` made while a document loads comes after the tasks already waiting, as with a network that takes time.
 - With OneRender layout on a real clock, input and frames count from the same origin, so a playing video's controls no longer hide under the pointer and `document.timeline.currentTime` agrees with `performance.now()`.
 - Closing a window or removing an `<iframe>` no longer throws `NullReferenceException` when a frame nested in it never got its first document (the engine was stopped, or the host closed the window as it heard of the frame).
 - In a OneApp window that shows components, canvases drawn by script are visible again; they were blank with OneApp 1.8.
+- Removing a modal `dialog`, by itself or with an ancestor, no longer leaves the page inert: it leaves the top layer and is no longer modal.
 - With OneRender layout, `-apple-system` and `BlinkMacSystemFont` no longer stand for a system font, as in browsers on systems other than Apple's.
 - A URL with a long opaque path or fragment (a `data:` URL of several megabytes) or with many `@` in its authority is parsed in linear time.
 - A `link` to a style sheet that another link has already loaded fires `load`.
@@ -142,6 +160,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `TestHarnessRun.Load` keeps every `HeadlessOptions` setting.
 - An `img` with `srcset` or inside `picture` no longer turns into its broken form (alt text in place of the picture) when another image arrives after page edits that cancel each other out.
 - An unhandled rejection of a frame's promise is told to the frame, not to the page around it, and one of a removed frame to nobody, as in browsers.
+- Uncaught errors and unhandled rejections are reported at the position browsers give: an error object where it was made, or at the throw when another script threw it, and any other value where it was thrown. Rejections reach the console with their position.
 - `document.open` gives a document opened by another one's script that document's URL, so its history can then be changed as in browsers.
 - An inline script with a `//# sourceURL=` comment is named by it in stacks and error reports.
 - A fetched `async` script runs after the tasks already waiting, as it does in browsers, which ask for it with a low priority. A page whose own database reads or timers lose that race in no browser no longer throws here.
@@ -192,7 +211,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `<img sizes>` accepts `min()`, `max()` and `clamp()`; such an image used to fall back to its `src`.
 - A plain object or a document as a request body, and script chunks of a `ReadableStream` body, are read as Web IDL says. Setting an enumeration attribute to an unknown value is ignored. `WebSocket.send(null)` sends `null`. An empty `IntersectionObserver` margin means `0px`.
 - `unhandledrejection` and `rejectionhandled` events are `PromiseRejectionEvent` objects with `promise` and `reason`, where listeners saw neither.
-- `document.all` is no longer visible to script, where reading it threw.
 - Style sheets, classic and module scripts and fonts are requested with `InitiatorOrigin`. A `link` style sheet or `@import` without `crossorigin` is a `no-cors` request with credentials, and a module script is always a `cors` request.
 - `link` style sheets, `@import` in a document's own sheets and script `src` resolve against the document base URL (`<base href>`).
 - A request from an opaque origin that is `cors` or not `GET`/`HEAD` carries `Origin: null`.
@@ -204,10 +222,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Setting the selection of a text control from script (`setSelectionRange`, `selectionStart`, `selectionEnd`, `selectionDirection`, `setRangeText`) queues one `select` event when the selection changed, as HTML "set the selection range" says; `setRangeText` on a `textarea` now also moves the visible selection.
 - A OneApp window made from HTML runs the document's `script` elements, in the order HTML gives parser-inserted scripts, and its `web.Web` works as soon as `CreateHost` returns.
 - `select` and `selectionchange` come once for one change, and a `popovertarget` or `commandfor` button runs once per click.
-- `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened.
 - `blur()` on a shadow host that delegates focus now takes focus from the field inside it in the renderer too, so a later `focus()` focuses it again.
 - A focused text field sends one `selectionchange`, at the field.
+- With OneRender layout, what a person chooses in a `select` with the pointer or the keys reaches its options, so `value`, `selectedIndex` and form submission give that choice. They kept the earlier one.
 - `noscript` content is no longer drawn in a document OneWebRuntime lays out itself, an empty modal dialog no longer leaves focus on the inert page behind it, and popovers and modal dialogs stack in the order they were opened, and closing a modal dialog is applied before focus moves on.
+- A media player that is still short of data 5 seconds after its last event is asked again, four times a second, so that a late `error` or `loadedmetadata` is no longer lost; a headless page does not wait for it.
 
 ## [1.0.1] - 2026-12-08
 - A promise of a removed frame's document, such as a refused `requestFullscreen()`, reaches the reactions a live document registers through the frame's `then`.

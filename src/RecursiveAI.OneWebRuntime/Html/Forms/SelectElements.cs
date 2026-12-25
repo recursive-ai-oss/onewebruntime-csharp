@@ -101,6 +101,24 @@ public partial class HTMLSelectElement
     /// <summary>Called when options came or went or an attribute that decides the selectedness setting algorithm changed: it runs again at the next read.</summary>
     internal void SelectednessChanged() => _needsNormalize = true;
 
+    // Takes the options the user chose in the renderer into the element, before the page's listeners see `input` and `change`.
+    internal void PullSelectedness()
+    {
+        if (Ctx.CreatedInputLayout is not { } layout)
+        {
+            return;
+        }
+        foreach (HTMLOptionElement o in OptionList())
+        {
+            if (layout.IsOptionSelected(o.MNode) is bool selected && selected != o.RawSelected)
+            {
+                o.SelectednessOverride = selected;
+                o.DirtySelectedness = true;
+            }
+        }
+        MirrorSelectedness();
+    }
+
     // What script set is part of how the control is drawn: tell the renderer's page (HTML §4.10.7), if one draws this document yet. A multiple
     // select has no single index to give, so each option's selectedness goes by itself.
     internal void PushSelectedIndex()

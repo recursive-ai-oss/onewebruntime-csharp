@@ -16,6 +16,10 @@ internal static class TypedValues
 {
     private const int MaxMathDepth = 64;
 
+    // The walks over unparsed values keep their own stacks, so they take the whole tree: the parser otherwise stops matching brackets
+    // at a depth that browsers go well past. Its limits on input length and token count still apply.
+    private static readonly CssParseOptions s_anyDepth = new() { MaxNestingDepth = int.MaxValue };
+
     // ---------------------------------------------------------------- property names
 
     /// <summary>The name a map looks a property up under: lower case unless it is a custom property name (§3).</summary>
@@ -384,66 +388,113 @@ internal static class TypedValues
     /// <summary>§5.3 "reify a list of component values": the text with each <c>var()</c> pulled out as a <see cref="CSSVariableReferenceValue"/>.</summary>
     public static CSSUnparsedValue Unparsed(string text)
     {
-        var result = new CSSUnparsedValue(new List<Union<string, CSSVariableReferenceValue>>());
-        CssTree tree = CssTree.ParseComponentValueList(text);
-        var sb = new StringBuilder();
-        WalkUnparsed(tree.Values, text, sb, result, 0);
-        if (sb.Length > 0)
+        // Blocks and fallbacks nest as deeply as the text says, so the walk keeps its own stack. A fallback is read from the tree already
+        // parsed, not parsed again, which keeps memory in step with the input.
+        var result = new Fragments();
+        var all = new List<Fragments> { result };
+        var work = new Stack<UnparsedStep>();
+        var scratch = new List<ComponentValue>();
+        foreach (ComponentValue cv in CssTree.ParseComponentValueList(text, s_anyDepth).Values)
         {
-            result.AddInternal(sb.ToString());
+            scratch.Add(cv);
         }
 
-        return result;
+        PushReversed(work, scratch, result);
+        while (work.TryPop(out UnparsedStep step))
+        {
+            Fragments to = step.To;
+            if (step.Closer != '\0')
+            {
+                to.Text.Append(step.Closer);
+                continue;
+            }
+
+            ComponentValue cv = step.Value;
+            if (cv.Kind is not (ComponentValueKind.Function or ComponentValueKind.SimpleBlock))
+            {
+                to.Text.Append(cv.Raw);
+                continue;
+            }
+
+            scratch.Clear();
+            if (cv.Kind == ComponentValueKind.Function && cv.Token.ValueEqualsIgnoreCase("var"))
+            {
+                to.Flush();
+                (string name, Fragments? fallback) = VariableReference(cv, scratch);
+                to.Value.AddInternal(new CSSVariableReferenceValue(name, fallback?.Value));
+                if (fallback is not null)
+                {
+                    all.Add(fallback);
+                    PushReversed(work, scratch, fallback);
+                }
+
+                continue;
+            }
+
+            to.Text.Append(cv.Token.Raw);
+            if (cv.IsClosed)
+            {
+                char closer = cv.Kind == ComponentValueKind.Function ? ')' : cv.Token.Kind switch { CssTokenKind.LeftBracket => ']', CssTokenKind.LeftBrace => '}', _ => ')' };
+                work.Push(new UnparsedStep(to, default!, closer));
+            }
+
+            foreach (ComponentValue child in cv.Children)
+            {
+                scratch.Add(child);
+            }
+
+            PushReversed(work, scratch, to);
+        }
+
+        foreach (Fragments fragments in all)
+        {
+            fragments.Flush();
+        }
+
+        return result.Value;
     }
 
-    private static void WalkUnparsed(ComponentValueList list, string text, StringBuilder sb, CSSUnparsedValue target, int depth)
+    private static void PushReversed(Stack<UnparsedStep> work, List<ComponentValue> values, Fragments to)
     {
-        foreach (ComponentValue cv in list)
+        for (int i = values.Count - 1; i >= 0; i--)
         {
-            switch (cv.Kind)
+            work.Push(new UnparsedStep(to, values[i], '\0'));
+        }
+    }
+
+    /// <summary>An unparsed value being built, with the text not yet added to it.</summary>
+    private sealed class Fragments
+    {
+        public CSSUnparsedValue Value { get; } = new(new List<Union<string, CSSVariableReferenceValue>>());
+
+        public StringBuilder Text { get; } = new();
+
+        public void Flush()
+        {
+            if (Text.Length > 0)
             {
-                case ComponentValueKind.Function when cv.Token.ValueEqualsIgnoreCase("var") && depth < MaxMathDepth:
-                    if (sb.Length > 0)
-                    {
-                        target.AddInternal(sb.ToString());
-                        sb.Clear();
-                    }
-
-                    target.AddInternal(VariableReference(cv, text, depth));
-                    break;
-                case ComponentValueKind.Function:
-                    sb.Append(cv.Token.Raw);
-                    WalkUnparsed(cv.Children, text, sb, target, depth + 1);
-                    if (cv.IsClosed)
-                    {
-                        sb.Append(')');
-                    }
-
-                    break;
-                case ComponentValueKind.SimpleBlock:
-                    sb.Append(cv.Token.Raw);
-                    WalkUnparsed(cv.Children, text, sb, target, depth + 1);
-                    if (cv.IsClosed)
-                    {
-                        sb.Append(cv.Token.Kind switch { CssTokenKind.LeftBracket => ']', CssTokenKind.LeftBrace => '}', _ => ')' });
-                    }
-
-                    break;
-                default:
-                    sb.Append(cv.Raw);
-                    break;
+                Value.AddInternal(Text.ToString());
+                Text.Clear();
             }
         }
     }
 
-    // §5.4 "reify a var() reference": the name, then the fallback as everything after the first comma.
-    private static CSSVariableReferenceValue VariableReference(ComponentValue fn, string text, int depth)
+    /// <summary>One thing left to write: a component value, or the closing bracket of a block already opened.</summary>
+    private readonly record struct UnparsedStep(Fragments To, ComponentValue Value, char Closer);
+
+    // §5.4 "reify a var() reference": the name, then the fallback as everything after the first comma, collected into fallbackValues.
+    private static (string Name, Fragments? Fallback) VariableReference(ComponentValue fn, List<ComponentValue> fallbackValues)
     {
         string name = string.Empty;
-        string? fallback = null;
-        int fallbackStart = -1;
+        Fragments? fallback = null;
         foreach (ComponentValue cv in fn.Children)
         {
+            if (fallback is not null)
+            {
+                fallbackValues.Add(cv);
+                continue;
+            }
+
             if (cv.IsWhitespace)
             {
                 continue;
@@ -457,15 +508,8 @@ internal static class TypedValues
 
             if (cv.Kind == ComponentValueKind.Token && cv.Token.Kind == CssTokenKind.Comma)
             {
-                fallbackStart = cv.Range.End;
-                break;
+                fallback = new Fragments();
             }
-        }
-
-        if (fallbackStart >= 0)
-        {
-            int end = fn.Children.Range.End;
-            fallback = fallbackStart <= end ? text.Substring(fallbackStart, end - fallbackStart) : string.Empty;
         }
 
         if (!name.StartsWith("--", StringComparison.Ordinal))
@@ -473,13 +517,7 @@ internal static class TypedValues
             name = "--" + name.TrimStart('-');
         }
 
-        CSSUnparsedValue? fb = null;
-        if (fallback is not null)
-        {
-            fb = Unparsed(fallback);
-        }
-
-        return new CSSVariableReferenceValue(name, fb);
+        return (name, fallback);
     }
 
     /// <summary>True when the text has a <c>var()</c> call anywhere outside strings.</summary>
@@ -490,21 +528,26 @@ internal static class TypedValues
             return false;
         }
 
-        return HasVar(CssTree.ParseComponentValueList(text).Values);
+        return HasVar(CssTree.ParseComponentValueList(text, s_anyDepth).Values);
     }
 
     private static bool HasVar(ComponentValueList list)
     {
-        foreach (ComponentValue cv in list)
+        var work = new Stack<ComponentValueList>();
+        work.Push(list);
+        while (work.TryPop(out ComponentValueList next))
         {
-            if (cv.Kind == ComponentValueKind.Function && cv.Token.ValueEqualsIgnoreCase("var"))
+            foreach (ComponentValue cv in next)
             {
-                return true;
-            }
+                if (cv.Kind == ComponentValueKind.Function && cv.Token.ValueEqualsIgnoreCase("var"))
+                {
+                    return true;
+                }
 
-            if (cv.Kind != ComponentValueKind.Token && HasVar(cv.Children))
-            {
-                return true;
+                if (cv.Kind != ComponentValueKind.Token)
+                {
+                    work.Push(cv.Children);
+                }
             }
         }
 

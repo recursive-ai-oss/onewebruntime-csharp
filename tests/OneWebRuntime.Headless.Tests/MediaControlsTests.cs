@@ -45,7 +45,7 @@ public sealed partial class MediaElementTests
             .Add("/index.html", "<body><script>window.log = []; function watch(v) { return v; }" + Controlled + "</script>")
             .Add("/a.webm", "media");
         using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = new Playback(), Clock = clock });
-        page.RunUntilIdle();
+        FinishLoads(page);
         Assert.Equal("true", Eval(page, "String(Math.abs(document.timeline.currentTime - performance.now()) < 100)"));
         Click(page, 200, 100);
         page.RunUntilIdle(5000);

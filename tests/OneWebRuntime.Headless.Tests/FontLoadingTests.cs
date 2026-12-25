@@ -31,6 +31,49 @@ public sealed class FontLoadingTests
         p.Fonts.Loadingerror += _ => log.Add("error");
     };
 
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData("*", false, true)]
+    [InlineData("https://app.test", false, true)]
+    [InlineData("https://app.test", true, false)]
+    public void A_font_of_another_origin_is_painted_only_when_it_says_so(string? allow, bool redirected, bool used)
+    {
+        // Behind a redirect from one other origin to a second, the asking origin is "null", which the answer above does not name.
+        using HeadlessPage page = HeadlessPage.Load(new Uri("https://app.test/"), new HeadlessOptions { Resolver = new CrossOriginFont(allow, redirected) });
+        page.RunUntilIdle();
+        page.Capture();
+        Assert.Equal(used, page.RunOnLoop(() => page.Script.Engine.Evaluate("a.offsetWidth !== b.offsetWidth").AsBoolean));
+    }
+
+    private sealed class CrossOriginFont(string? allow, bool redirected) : Host.IResourceResolver
+    {
+        public ValueTask<Host.ResourceResponse> FetchAsync(Host.ResourceRequest request, System.Threading.CancellationToken cancellationToken)
+        {
+            List<KeyValuePair<string, string>> headers = [new("Content-Type", request.Url.Host == "app.test" ? "text/html" : "font/ttf")];
+            if (allow is not null)
+            {
+                headers.Add(new("Access-Control-Allow-Origin", allow));
+            }
+
+            byte[] body = System.Text.Encoding.UTF8.GetBytes("<!doctype html><style>@font-face{font-family:Web;src:url(https://other.test/f.ttf)}span{font:20px monospace}#a{font-family:Web,monospace}</style><span id=a>Will it wrap</span><br><span id=b>Will it wrap</span>");
+            int status = 200;
+            if (redirected && request.Url.Host == "other.test")
+            {
+                status = 302;
+                headers.Add(new("Location", "https://third.test/f.ttf"));
+            }
+            else if (request.Url.Host != "app.test")
+            {
+                body = s_font;
+            }
+
+            return new(new Host.ResourceResponse(status, new System.IO.MemoryStream(body)) { Headers = headers });
+        }
+
+        public ValueTask<Host.IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, System.Threading.CancellationToken cancellationToken) =>
+            throw new Host.ResourceResolverException("no sockets");
+    }
+
     [Fact]
     public async Task Ready_completes_after_the_first_rendering_update_and_status_is_loaded()
     {

@@ -167,11 +167,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         }
 
         Uri url = Secured(request.Url, request);
-        // A preflight goes where the request it asks about was already allowed to go.
-        if (request.Method != "OPTIONS" || request.Redirect != "manual")
-        {
-            CheckPolicy(url, request, request.Redirected);
-        }
+        CheckPolicy(url, request, request.Redirected);
 
         return secure() || url != request.Url ? CheckedAsync(url == request.Url ? request : request.Copy(url: url), url != request.Url, cancellationToken) : inner.FetchAsync(request, cancellationToken);
     }
@@ -209,14 +205,14 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
 
     private void CheckPolicy(Uri url, ResourceRequest request, bool redirected, Uri? requested = null)
     {
-        if (!Permits(csp(), url, request, redirected, requested))
+        if (!Permits(csp(), url, request, redirected, requested, report: !request.PolicyReported))
         {
             throw new ResourceResolverException("Content Security Policy does not allow " + url.GetLeftPart(UriPartial.Path) + ".");
         }
     }
 
     /// <summary>Whether the policies allow a request, by the directives its destination falls under.</summary>
-    internal static bool Permits(CspList policies, Uri url, ResourceRequest request, bool redirected = false, Uri? requested = null)
+    internal static bool Permits(CspList policies, Uri url, ResourceRequest request, bool redirected = false, Uri? requested = null, bool report = true)
     {
         if (policies.IsEmpty)
         {
@@ -224,7 +220,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         }
 
         string[]? directives = request.Directives ?? Directives(request.Kind);
-        return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected, requested);
+        return directives is null || policies.AllowsUrl(directives, url, request.Nonce, request.ParserInserted, request.Integrity, redirected, requested, report);
     }
 
     /// <summary>The directives a load of this kind falls under; null where none governs it.</summary>

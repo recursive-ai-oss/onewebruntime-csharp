@@ -159,6 +159,17 @@ public sealed class InputEventTests
         """;
 
     [Fact]
+    public void Trusted_events_are_still_their_own_after_document_open()
+    {
+        var env = new InputEnv(Page);
+        env.Id("a");
+        env.Env.Page.RunClassicScript("document.open(); document.write('<p>x</p>'); document.close(); globalThis.seen = []; addEventListener('mousemove', e => { seen.push(e.clientX); document.title = seen.join() })", "open.js");
+        env.Do(input => input.MoveTo(20, 20));
+        env.Do(input => input.MoveTo(200, 30));
+        Assert.Equal("20,200", env.Document.Title);
+    }
+
+    [Fact]
     public void Input_event_timeStamps_are_relative_to_the_time_origin_like_performance_now()
     {
         // The host clock is far from zero when the document is created, so a raw clock reading would be thousands of milliseconds off.
