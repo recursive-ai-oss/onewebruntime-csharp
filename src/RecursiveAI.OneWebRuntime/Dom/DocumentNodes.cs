@@ -70,7 +70,7 @@ public partial class Document
         }
     }
 
-    private Html.DocumentParser Parser => Ctx.ParserSource?.Invoke() ?? throw new DomException("The document has no parser.", "InvalidStateError");
+    private IDocumentInput Parser => Ctx.ParserSource?.Invoke() ?? throw new DomException("The document has no parser.", "InvalidStateError");
 
     /// <summary>Implements <c>open()</c> (HTML §8.4.2): discards the document's content and starts a new input stream for <c>write</c>.</summary>
     protected virtual partial Document OpenCore(string? unused1, string? unused2)
@@ -97,20 +97,26 @@ public partial class Document
         var registry = options is { } r && r.Is2 ? r.As2().CustomElementRegistry : null;
         if (registry is not null && !Doc.IsXmlDocument)
         {
-            // DOM createElement step 3-4: an HTML document lower-cases the name; the element then takes the given registry.
-            // Workaround: OneHtml has no CreateElementDom overload with a registry; ask: CreateElementDom(localName, isValue, registry).
-            string lower = string.Create(localName.Length, localName, static (span, src) =>
-            {
-                for (int i = 0; i < src.Length; i++)
-                {
-                    char c = src[i];
-                    span[i] = c is >= (char)65 and <= (char)90 ? (char)(c + 32) : c; // ASCII case folding only
-                }
-            });
-            return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(lower, ElementNamespace.Html, isValue, registry.Core))!);
+            return CreateInRegistry(localName, isValue, registry);
         }
 
         return Run((self: this, localName, isValue), static s => (Element)s.self.Ctx.Wrap(s.self.Doc.CreateElementDom(s.localName, s.isValue))!);
+    }
+
+    // Apart from CreateElementCore: a lambda that captures a parameter is allocated as its method is entered, so here only this case pays for it.
+    private Element CreateInRegistry(string localName, string? isValue, Html.CustomElementRegistry registry)
+    {
+        // DOM createElement step 3-4: an HTML document lower-cases the name; the element then takes the given registry.
+        // Workaround: OneHtml has no CreateElementDom overload with a registry; ask: CreateElementDom(localName, isValue, registry).
+        string lower = string.Create(localName.Length, localName, static (span, src) =>
+        {
+            for (int i = 0; i < src.Length; i++)
+            {
+                char c = src[i];
+                span[i] = c is >= (char)65 and <= (char)90 ? (char)(c + 32) : c; // ASCII case folding only
+            }
+        });
+        return Run(() => (Element)Ctx.Wrap(Doc.CreateElement(lower, ElementNamespace.Html, isValue, registry.Core))!);
     }
 
     /// <summary>Implements <c>createElementNS(namespace, qualifiedName, options)</c> (DOM §4.5: validate and extract, then create).</summary>

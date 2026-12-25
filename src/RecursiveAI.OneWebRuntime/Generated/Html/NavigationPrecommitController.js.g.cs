@@ -23,6 +23,53 @@ internal static class NavigationPrecommitControllerJs
             Parent = parent,
         });
         created = iface;
+        Binder.Operation(realm, iface, "redirect", 1, (self, args) => Op_redirect(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "addHandler", 1, (self, args) => Op_addHandler(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_redirect(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (NavigationPrecommitController)self!.Target;
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 1) { throw Binder.TooFew("NavigationPrecommitController.Redirect", "Redirect(string url, NavigationNavigateOptions? options)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "NavigationPrecommitController.Redirect", "Redirect(string url, NavigationNavigateOptions? options)", "url");
+            target.Redirect(Conv.UsvString(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            case 2:
+            {
+            var a0 = new Arg(realm, "NavigationPrecommitController.Redirect", "Redirect(string url, NavigationNavigateOptions? options)", "url");
+            var a1 = new Arg(realm, "NavigationPrecommitController.Redirect", "Redirect(string url, NavigationNavigateOptions? options)", "options");
+            target.Redirect(Conv.UsvString(a0, args[0]), (args[1].IsUndefined ? default(NavigationNavigateOptions?) : NavigationNavigateOptionsJs.FromJs(a1, args[1])));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("NavigationPrecommitController.Redirect", "Redirect(string url, NavigationNavigateOptions? options)", 1, n);
+        }
+    }
+
+    private static JsValue Op_addHandler(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (NavigationPrecommitController)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("NavigationPrecommitController.AddHandler", "AddHandler(NavigationInterceptHandler handler)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "NavigationPrecommitController.AddHandler", "AddHandler(NavigationInterceptHandler handler)", "handler");
+            target.AddHandler(NavigationInterceptHandlerJs.FromJs(a0, args[0], false)!);
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("NavigationPrecommitController.AddHandler", "AddHandler(NavigationInterceptHandler handler)", 1, n);
+        }
     }
 }

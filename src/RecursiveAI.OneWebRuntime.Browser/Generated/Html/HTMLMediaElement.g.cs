@@ -60,6 +60,10 @@ public partial class HTMLMediaElement : HTMLElement
     protected virtual partial string SrcCore { get; set; }
     protected virtual partial string SrcCore { get => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "src")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "src", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
 
+    /// <summary>The IDL attribute <c>srcObject</c>.</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Media.MediaSource, global::RecursiveAI.OneWebRuntime.Files.Blob>? SrcObject { get; set; }
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Media.MediaSource, global::RecursiveAI.OneWebRuntime.Files.Blob>? SrcObject { get => global::RecursiveAI.OneWebRuntime.Js.ToUnion<global::RecursiveAI.OneWebRuntime.Media.MediaSource, global::RecursiveAI.OneWebRuntime.Files.Blob>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "srcObject")); set => global::RecursiveAI.OneWebRuntime.Js.Set(this, "srcObject", global::RecursiveAI.OneWebRuntime.Js.Arg(value)); }
+
     /// <summary>The IDL attribute <c>currentSrc</c> (read-only).</summary>
     public virtual partial string CurrentSrc { get; }
     public virtual partial string CurrentSrc => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "currentSrc"));

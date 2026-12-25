@@ -73,10 +73,14 @@ internal static class Naming
         ["storage"] = "Storage", ["webstorage"] = "Storage", ["IndexedDB"] = "IndexedDb", ["service-workers"] = "Workers",
         ["FileAPI"] = "Files", ["webcrypto"] = "Crypto", ["webcrypto-modern-algos"] = "Crypto", ["webcrypto-secure-curves"] = "Crypto", ["svg"] = "Svg", ["SVG"] = "Svg", ["SVG-animation"] = "Svg", ["svg-paths"] = "Svg", ["css-masking"] = "Svg",
         ["CSP"] = "Csp",
+        ["cookiestore"] = "CookieStoreApi",
         ["web-animations"] = "Animations", ["web-animations-2"] = "Animations", ["css-font-loading"] = "Fonts", ["webidl"] = "Dom", ["console"] = "Console", ["hr-time"] = "Timing", ["navigation-timing"] = "Timing", ["resource-timing"] = "Timing", ["beacon"] = "Html", ["webdriver"] = "Html", ["screen-orientation"] = "Html", ["geolocation"] = "Html", ["fullscreen"] = "Html", ["requestidlecallback"] = "Html",
-        ["performance-timeline"] = "Timing", ["user-timing"] = "Timing", ["resize-observer"] = "Observers",
+        ["performance-timeline"] = "Timing", ["paint-timing"] = "Timing", ["largest-contentful-paint"] = "Timing", ["layout-instability"] = "Timing", ["longtasks"] = "Timing", ["user-timing"] = "Timing", ["resize-observer"] = "Observers",
         ["intersection-observer"] = "Observers", ["mutation-observer"] = "Dom", ["clipboard-apis"] = "Clipboard", ["geometry"] = "Geometry",
         ["permissions"] = "Permissions",
+        ["netinfo"] = "Device", ["savedata"] = "Device", ["device-memory"] = "Device", ["battery-status"] = "Device", ["vibration"] = "Device",
+        ["scheduling-apis"] = "Scheduling", ["web-locks"] = "Locks", ["reporting"] = "Reporting", ["urlpattern"] = "Url", ["trusted-types"] = "TrustedTypes", ["trusted-types-stand-in"] = "TrustedTypes", ["speech-api"] = "Speech",
+        ["screen-wake-lock"] = "Device", ["mediasession"] = "Media", ["mediacapture-streams"] = "Media", ["media-devices-stand-in"] = "Media", ["mediastream-recording"] = "Media", ["css-view-transitions"] = "ViewTransitions",
         ["media-source"] = "Media", ["media-capabilities"] = "Media", ["media-playback-quality"] = "Media",
     };
 

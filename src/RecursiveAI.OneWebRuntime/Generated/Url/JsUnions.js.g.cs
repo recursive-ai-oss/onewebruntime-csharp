@@ -27,7 +27,24 @@ internal static class JsUnions
         return JsValue.Undefined;
     }
 
-    internal static RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> U2(in Arg a, JsValue v)
+    internal static RecursiveAI.OneWebRuntime.Union<string, URLPatternInit> U2(in Arg a, JsValue v)
+    {
+        switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.String, null, false), new TypeTest(TypeKind.Dictionary, null, false)))
+        {
+            case 0: return new RecursiveAI.OneWebRuntime.Union<string, URLPatternInit>((string)Conv.UsvString(a, v));
+            case 1: return new RecursiveAI.OneWebRuntime.Union<string, URLPatternInit>((URLPatternInit)URLPatternInitJs.FromJs(a, v));
+            default: throw a.Fail("one of: USVString, URLPatternInit", v);
+        }
+    }
+
+    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<string, URLPatternInit> u)
+    {
+        if (u.Is1) { return Out.Str(u.As1()); }
+        if (u.Is2) { return URLPatternInitJs.ToJs(realm, u.As2()); }
+        return JsValue.Undefined;
+    }
+
+    internal static RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> U3(in Arg a, JsValue v)
     {
         switch (Overload.Pick(a.Realm, v, new TypeTest(TypeKind.Sequence, null, false), new TypeTest(TypeKind.Record, null, false), new TypeTest(TypeKind.String, null, false)))
         {
@@ -38,7 +55,7 @@ internal static class JsUnions
         }
     }
 
-    internal static JsValue O2(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> u)
+    internal static JsValue O3(WebRealm realm, RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> u)
     {
         if (u.Is1) { return Out.Array(realm, u.As1(), static (WebRealm r, System.Collections.Generic.IReadOnlyList<string> x) => Out.Array(r, x, static (WebRealm r, string x) => Out.Str(x))); }
         if (u.Is2) { return Out.Record(realm, u.As2(), static (WebRealm r, string x) => Out.Str(x)); }

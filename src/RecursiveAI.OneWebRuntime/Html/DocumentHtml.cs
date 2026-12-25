@@ -104,6 +104,12 @@ public partial class Document
         {
             DomCompleteTime = Ctx.HighResNow;
         }
+        // Paint Timing: a loaded document is painted, whether or not its script asked for a frame.
+        if (state == DocumentReadyState.Complete && Body is { MNode.FirstChild.IsNull: false } && Ctx.Services.HasLayout)
+        {
+            Ctx.Services.RequestFrame();
+        }
+
         Fire.Simple(this, "readystatechange");
     }
 
@@ -141,6 +147,13 @@ public partial class Document
         {
             Fire.Simple(this, "visibilitychange", bubbles: true);
         }
+    }
+
+    // A document that was left and is shown again (HTML "reactivate a document").
+    internal void Unhide()
+    {
+        _unloaded = false;
+        NotifyVisibilityChanged();
     }
 
     /// <summary>Implements <c>hidden</c>.</summary>
@@ -260,7 +273,7 @@ public partial class Document
     public virtual partial HTMLCollection Plugins => Embeds;
 
     /// <summary>Implements <c>links</c>: <c>a</c> and <c>area</c> elements with an <c>href</c>.</summary>
-    public virtual partial HTMLCollection Links => _links ??= LiveHtmlCollection.ForFilter(this, static n => (IsHtml(n, "a") || IsHtml(n, "area")) && n.HasAttribute("href"));
+    public virtual partial HTMLCollection Links => _links ??= LiveHtmlCollection.ForFilter(this, static n => (IsHtml(n, "a") || IsHtml(n, "area")) && n.HasAttribute("href"), "href");
 
     /// <summary>Implements <c>forms</c>.</summary>
     public virtual partial HTMLCollection Forms => _forms ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "form"));
@@ -269,7 +282,7 @@ public partial class Document
     public virtual partial HTMLCollection Scripts => _scripts ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "script"));
 
     /// <summary>Implements <c>anchors</c>: <c>a</c> elements with a <c>name</c>.</summary>
-    public virtual partial HTMLCollection Anchors => _anchors ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "a") && n.HasAttribute("name"));
+    public virtual partial HTMLCollection Anchors => _anchors ??= LiveHtmlCollection.ForFilter(this, static n => IsHtml(n, "a") && n.HasAttribute("name"), "name");
 
     /// <summary>Implements <c>applets</c>: always empty.</summary>
     public virtual partial HTMLCollection Applets => _applets ??= LiveHtmlCollection.ForFilter(this, static _ => false);
@@ -334,7 +347,7 @@ public partial class Document
     }
 
     // The parent in the flat tree (DOM §4.2.2.1 / HTML §6.6.3): a node assigned to a slot is rendered inside that slot, not under its DOM parent.
-    private static MutableNode FlatParent(MutableNode n)
+    internal static MutableNode FlatParent(MutableNode n)
     {
         if (n.Kind is NodeKind.Element or NodeKind.Text && n.AssignedSlot is { IsNull: false } slot)
         {

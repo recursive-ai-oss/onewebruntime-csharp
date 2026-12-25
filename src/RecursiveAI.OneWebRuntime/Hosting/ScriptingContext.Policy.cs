@@ -208,14 +208,17 @@ public sealed partial class ScriptingContext
     }
 
     // Mixed Content and Upgrade Insecure Requests; null when the address must not be asked for.
-    private Uri? Secured(Uri url, ResourceKind kind, bool fromImageSet)
+    private Uri? Secured(Uri url, ResourceKind kind, bool fromImageSet) =>
+        Secured(url, kind, fromImageSet, UpgradesInsecureRequests, ProhibitsMixedContent);
+
+    internal static Uri? Secured(Uri url, ResourceKind kind, bool fromImageSet, bool upgrades, bool prohibitsMixed)
     {
-        if (UpgradesInsecureRequests)
+        if (upgrades)
         {
             url = PolicyResolver.UpgradeInsecure(url);
         }
 
-        if (kind == ResourceKind.Document || !ProhibitsMixedContent || Referrers.IsTrustworthy(url))
+        if (kind == ResourceKind.Document || !prohibitsMixed || Referrers.IsTrustworthy(url))
         {
             return url;
         }
@@ -231,14 +234,28 @@ public sealed partial class ScriptingContext
             return;
         }
 
+        if (nonce is not null && referrerPolicy is not null)
+        {
+            return;
+        }
+
         var named = document.QuerySelectorAll("img, link[href]");
         for (uint i = 0; i < named.Length; i++)
         {
-            if (named.Item(i) is Dom.Element element && (element.GetAttribute(element.LocalName == "img" ? "src" : "href")) is { } address
+            if (named.Item(i) is not Dom.Element element)
+            {
+                continue;
+            }
+
+            // What the element has to give comes first: most have neither, and need no URL parsed.
+            string? itsNonce = nonce is null ? Html.CspNonce.Of(dom, MutableNodeOf(element)) : null;
+            string? itsPolicy = referrerPolicy is null ? Referrers.Token(element.GetAttribute("referrerpolicy")) : null;
+            if ((itsNonce is not null || itsPolicy is not null)
+                && element.GetAttribute(element.LocalName == "img" ? "src" : "href") is { } address
                 && Html.UrlResolution.TryResolve(baseUrl, address, document.UrlEncoding, out Uri? resolved) && resolved == url)
             {
-                nonce ??= Html.CspNonce.Of(dom, MutableNodeOf(element));
-                referrerPolicy ??= Referrers.Token(element.GetAttribute("referrerpolicy"));
+                nonce ??= itsNonce;
+                referrerPolicy ??= itsPolicy;
             }
         }
     }
@@ -289,9 +306,33 @@ public sealed partial class ScriptingContext
         }
 
         ApplySandbox(_csp?.Sandbox ?? Navigation.SandboxFlags.None);
+        FeaturePolicy = FeaturePolicy.WithHeaders(headers);
         FullscreenHeader = Navigation.FullscreenPolicy.Declared(headers);
         FullscreenAllowed = FullscreenHeader is null || Navigation.FullscreenPolicy.Matches(FullscreenHeader, OriginString, OriginString);
     }
+
+    private Navigation.DocumentFeaturePolicy? _featurePolicy;
+
+    /// <summary>The document's Permissions Policy, for the features that are asked of it.</summary>
+    public Navigation.DocumentFeaturePolicy FeaturePolicy
+    {
+        get => _featurePolicy ??= Navigation.DocumentFeaturePolicy.Empty(OriginString);
+        internal set => _featurePolicy = value;
+    }
+
+    // Secure Contexts §3: the document's address is potentially trustworthy and so is that of every document around it. An address that
+    // does not reach the network is the host's own, data: apart.
+    internal bool IsSecureEnvironment =>
+        IsSecureAddress(_documentUrl) && (Navigable?.Parent is not { } parent || parent.ActiveContext.IsSecureEnvironment);
+
+    private bool IsSecureAddress(Uri url) => url.Scheme switch
+    {
+        "http" or "https" or "ws" or "wss" => Referrers.IsTrustworthy(url),
+        "data" => false,
+        "blob" => !Uri.TryCreate(url.AbsolutePath, UriKind.Absolute, out Uri? inner) || IsSecureAddress(inner),
+        "about" => !Uri.TryCreate(_inheritedOrigin, UriKind.Absolute, out Uri? creator) || IsSecureAddress(creator),
+        _ => true,
+    };
 
     // The policies as the headers that would set them.
     internal IReadOnlyList<KeyValuePair<string, string>> PolicyHeaders()

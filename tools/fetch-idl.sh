@@ -36,7 +36,7 @@ tar -xzf "$work/idl.tgz" -C "$work/x" --no-same-owner
 pkg="$work/x/package"
 
 mkdir -p "$out"
-find "$out" -maxdepth 1 -name '*.idl' ! -name nonstandard.idl -type f -delete
+find "$out" -maxdepth 1 -name '*.idl' ! -name nonstandard.idl ! -name '*-stand-in.idl' -type f -delete
 cp "$pkg"/*.idl "$out/"
 
 python3 - "$out" "$version" "$tarball" "$integrity" "$sha256" <<'PY'

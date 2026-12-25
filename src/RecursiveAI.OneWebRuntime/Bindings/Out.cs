@@ -183,7 +183,7 @@ internal static class Out
         return JsValue.FromObject(realm.Js.NewArray(list));
     }
 
-    private static readonly ConditionalWeakTable<object, Dictionary<(string Name, WebRealm Realm), (List<JsValue> Items, JsValue Array)>> s_frozenAttributes = new();
+    private static readonly ConditionalWeakTable<object, Dictionary<(string Name, WebRealm Realm), (List<object?> Sources, List<JsValue> Items, JsValue Array)>> s_frozenAttributes = new();
 
     /// <summary>
     /// The value of a <c>FrozenArray</c> attribute (Web IDL 3.2.27): a frozen script array, the same one on every read while the
@@ -196,23 +196,27 @@ internal static class Out
             return JsValue.Null;
         }
 
+        var sources = new List<object?>();
         var list = new List<JsValue>();
         foreach (T item in items)
         {
+            sources.Add(item);
             list.Add(convert(realm, item));
         }
 
         var table = s_frozenAttributes.GetOrCreateValue(owner);
         lock (table)
         {
-            if (table.TryGetValue((name, realm), out var hit) && hit.Items.SequenceEqual(list))
+            if (table.TryGetValue((name, realm), out var hit) && (hit.Items.SequenceEqual(list)
+                // A dictionary element converts to a new object each time: the same (immutable) dictionaries are the same elements.
+                || hit.Sources.SequenceEqual(sources, ReferenceEqualityComparer.Instance)))
             {
                 return hit.Array;
             }
 
             var array = JsValue.FromObject(realm.Js.NewArray(list));
             ScriptValues.Freeze(realm, array);
-            table[(name, realm)] = (list, array);
+            table[(name, realm)] = (sources, list, array);
             return array;
         }
     }

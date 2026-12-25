@@ -20,11 +20,9 @@ public partial class NavigationCurrentEntryChangeEvent : global::RecursiveAI.One
 
     /// <summary>The IDL attribute <c>navigationType</c> (read-only).</summary>
     public virtual partial NavigationType? NavigationType { get; }
-    public virtual partial NavigationType? NavigationType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationCurrentEntryChangeEvent.NavigationType");
 
     /// <summary>The IDL attribute <c>from</c> (read-only).</summary>
     public virtual partial NavigationHistoryEntry From { get; }
-    public virtual partial NavigationHistoryEntry From => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationCurrentEntryChangeEvent.From");
 
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public NavigationCurrentEntryChangeEvent(string type, NavigationCurrentEntryChangeEventInit eventInitDict) : this()
@@ -33,8 +31,4 @@ public partial class NavigationCurrentEntryChangeEvent : global::RecursiveAI.One
     }
 
     private partial void Construct(string type, NavigationCurrentEntryChangeEventInit eventInitDict);
-    private partial void Construct(string type, NavigationCurrentEntryChangeEventInit eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationCurrentEntryChangeEvent constructor");
-    }
 }

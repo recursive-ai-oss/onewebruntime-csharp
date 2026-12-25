@@ -26,3 +26,6 @@ throws dismisses the dialog and is reported to the console, not to the page.
 
 `ScriptingContext.TerminateScript()` may be called from any thread. It cancels the token of a pending dialog, stops the running script and
 keeps any later script of that document from running.
+
+It also stops the layout of the document and of its frames, under way or not yet begun; queries then answer as for a document without
+layout. A document that is discarded, a removed frame among them, is treated the same way.

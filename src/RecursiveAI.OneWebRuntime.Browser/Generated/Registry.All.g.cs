@@ -5,7 +5,7 @@
 
 namespace RecursiveAI.OneWebRuntime;
 
-/// <summary>The spec groups of the web API; <see cref="BrowserWeb.InitializeAsync(WebGroups)"/> registers the ones a program asks for, so the trimmer can drop the others.</summary>
+/// <summary>The spec groups of the web API; <see cref="BrowserWeb.InitializeAsync(WebGroups)"/> registers the ones a program asks for.</summary>
 [System.Flags]
 public enum WebGroups
 {
@@ -65,6 +65,10 @@ public enum WebGroups
     Webvtt = 33554432,
     /// <summary>The <c>Workers</c> group.</summary>
     Workers = 67108864,
+    /// <summary>The <c>Platform</c> group: the specs too small for a bit each, CookieStoreApi, Device, Locks, Reporting, Scheduling, Speech, TrustedTypes, ViewTransitions.</summary>
+    Platform = 134217728,
+    /// <summary>The <c>UaClientHints</c> group.</summary>
+    UaClientHints = 268435456,
     /// <summary>Every group, those added after 1.0 too: registering it registers all. Its value stays that of 1.0, whose groups' bits it is, so it
     /// has no bit of a later group; to leave a group out, name the groups to register instead of removing bits from this.</summary>
     All = 1048575,
@@ -186,6 +190,14 @@ internal static partial class Registry
         if ((groups & WebGroups.Workers) != 0)
         {
             RegisterWorkers();
+        }
+        if ((groups & WebGroups.Platform) != 0)
+        {
+            RegisterPlatform();
+        }
+        if ((groups & WebGroups.UaClientHints) != 0)
+        {
+            RegisterUaClientHints();
         }
     }
 }

@@ -18,6 +18,12 @@ internal static class TableParts
     public static bool IsAny(MutableNode n, string a, string b) => IsHtml(n, a) || IsHtml(n, b);
 
     /// <summary>The rows of <paramref name="table"/>: <c>tr</c> children of its thead, tbody and tfoot children, and its own, in the order of HTML §4.9.1.</summary>
+    public static bool IsRowOf(MutableNode row, MutableNode table)
+    {
+        var parent = row.Parent;
+        return IsHtml(row, "tr") && (parent == table || (!parent.IsNull && parent.Parent == table && (IsAny(parent, "thead", "tbody") || IsHtml(parent, "tfoot"))));
+    }
+
     public static IEnumerable<MutableNode> RowsOf(MutableNode table)
     {
         // HTML §4.9.1 rows: the tr children of thead children first, then those of the table and its tbody children, then tfoot children.
@@ -190,7 +196,7 @@ public partial class HTMLTableElement
     public virtual partial HTMLCollection TBodies => _tBodies ??= LiveHtmlCollection.ForChildFilter(this, n => TableParts.IsHtml(n, "tbody"));
 
     /// <summary>Implements <c>rows</c>: the live rows, table head first, footer last.</summary>
-    public virtual partial HTMLCollection Rows => _rows ??= LiveHtmlCollection.ForComputed(this, () => TableParts.ToList(TableParts.RowsOf(MNode)));
+    public virtual partial HTMLCollection Rows => _rows ??= LiveHtmlCollection.ForComputed(this, () => TableParts.ToList(TableParts.RowsOf(MNode)), n => TableParts.IsRowOf(n, MNode));
 
     private Node? FirstChildAfterCaptionsAndColGroups()
     {

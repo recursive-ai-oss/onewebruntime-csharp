@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using RecursiveAI.OneWebRuntime.Dom;
@@ -167,6 +168,50 @@ public sealed class InputEventTests
         env.Do(input => input.MoveTo(20, 20));
         env.Do(input => input.MoveTo(200, 30));
         Assert.Equal("20,200", env.Document.Title);
+    }
+
+    [Fact]
+    public void Which_of_key_and_mouse_events_is_as_in_Chrome_for_script_made_and_real_events()
+    {
+        var env = new InputEnv(Page);
+        var seen = new List<string>();
+        Element inp = env.Id("inp");
+        Element btn = env.Id("btn");
+        foreach (string type in new[] { "keydown", "keypress", "keyup" })
+        {
+            inp.On(type, e => seen.Add($"{e.Type} {(e.IsTrusted ? "real" : "made")} {((UIEvent)e).Which}"));
+        }
+        foreach (string type in new[] { "mousedown", "mouseup", "click" })
+        {
+            btn.On(type, e => seen.Add($"{e.Type} {(e.IsTrusted ? "real" : "made")} {((UIEvent)e).Which}"));
+        }
+
+        foreach (string type in new[] { "keydown", "keypress", "keyup" })
+        {
+            inp.DispatchEvent(new KeyboardEvent(type, new KeyboardEventInit { Key = "Enter", KeyCode = 13, Which = 13 }));
+            // Neither <c>which</c> nor <c>charCode</c> of the dictionary changes the answer.
+            inp.DispatchEvent(new KeyboardEvent(type, new KeyboardEventInit { Which = 13 }));
+            inp.DispatchEvent(new KeyboardEvent(type, new KeyboardEventInit { CharCode = 97 }));
+            inp.DispatchEvent(new KeyboardEvent(type, new KeyboardEventInit { KeyCode = 13, CharCode = 97, Which = 5 }));
+        }
+        Assert.Equal(
+            new[] { "keydown", "keypress", "keyup" }.SelectMany(t => new[] { $"{t} made 13", $"{t} made 0", $"{t} made 0", $"{t} made 13" }),
+            seen);
+
+        seen.Clear();
+        btn.DispatchEvent(new MouseEvent("mousedown", new MouseEventInit { Button = 2, Which = 9 }));
+        btn.DispatchEvent(new MouseEvent("mouseup"));
+        btn.DispatchEvent(new MouseEvent("click", new MouseEventInit { Which = 7 }));
+        Assert.Equal(["mousedown made 3", "mouseup made 1", "click made 1"], seen);
+
+        env.Do(i => i.Click(inp));
+        seen.Clear();
+        env.Do(i => i.PressKey("a"));
+        Assert.Equal(["keydown real 65", "keypress real 97", "keyup real 65"], seen);
+
+        seen.Clear();
+        env.Do(i => i.Click(btn));
+        Assert.Equal(["mousedown real 1", "mouseup real 1", "click real 1"], seen);
     }
 
     [Fact]

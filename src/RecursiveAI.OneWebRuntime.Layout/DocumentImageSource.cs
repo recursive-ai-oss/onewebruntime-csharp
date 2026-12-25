@@ -10,7 +10,7 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 // The host's images as one document names them. All documents of a page share the images, so who asks is settled here: a picture the
 // document's policy refuses is not shown to it, and while the host reads one ScriptingContext.Current is the document asking. A frame's
 // relative addresses are resolved against its own base first.
-internal sealed class DocumentImageSource(IImageSource images, IResourceResolver resources, Uri? frameBase, ScriptingContext? owner)
+internal sealed class DocumentImageSource(IImageSource images, IResourceResolver resources, Uri? frameBase, ScriptingContext? owner, AddressPool addresses)
     : IImageSource, IResourceResolver
 {
     private string Resolve(string address)
@@ -22,7 +22,7 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
 
         // A chosen source carries its density after a separator, which is not part of the address.
         int cut = address.IndexOf(ElementImageSource.Separator, StringComparison.Ordinal);
-        string url = cut < 0 ? address : address[..cut];
+        string url = cut < 0 ? address : addresses.Get(address.AsSpan(0, cut));
         return !url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(frameBase, url, out Uri? absolute)
             ? string.Concat(absolute.AbsoluteUri, address.AsSpan(url.Length))
             : address;
@@ -33,7 +33,7 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
     {
         address = Resolve(address);
         int cut = address.IndexOf(ElementImageSource.Separator, StringComparison.Ordinal);
-        return owner is null || cut == 0 || owner.RendererMayShow(cut < 0 ? address : address[..cut]) ? address : null;
+        return owner is null || cut == 0 || owner.RendererMayShow(cut < 0 ? address : addresses.Get(address.AsSpan(0, cut))) ? address : null;
     }
 
     public bool TryGetElementSource(Node element, out string address) => images.TryGetElementSource(element, out address);
@@ -73,7 +73,7 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
         width = height = 0;
-        if (Allowed(source.ToString()) is not { } allowed)
+        if (Allowed(addresses.Get(source)) is not { } allowed)
         {
             return false;
         }
@@ -85,7 +85,7 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
     public bool TryGetNaturalRatio(ReplacedKind kind, ReadOnlySpan<char> source, out double ratio)
     {
         ratio = 0;
-        if (Allowed(source.ToString()) is not { } allowed)
+        if (Allowed(addresses.Get(source)) is not { } allowed)
         {
             return false;
         }
@@ -98,7 +98,7 @@ internal sealed class DocumentImageSource(IImageSource images, IResourceResolver
     {
         width = height = 0;
         alpha = default;
-        if (Allowed(address.ToString()) is not { } allowed)
+        if (Allowed(addresses.Get(address)) is not { } allowed)
         {
             return false;
         }

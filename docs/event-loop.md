@@ -24,6 +24,10 @@ One FIFO for promise jobs, `queueMicrotask` callbacks and the mutation observer 
 
 A checkpoint runs after every task, and when the outermost entry into script returns (`ScriptingContext.Enter`, HTML "clean up after running script": nested entries, such as a script inserted by a script, leave it to the outer one). A promise settled or a microtask queued from C# outside any task schedules a standalone checkpoint on the host context.
 
+The documents of one origin in a page share the queue, so a checkpoint runs jobs of several of them. A promise job runs as its own document (`ScriptingContext.Current` and the settings its requests use), a member called by script uses the settings of the realm it belongs to, and the host's resolver is always called with the asking document current.
+
+No checkpoint runs while the host is told of a frame (`FrameAttached`, `DocumentCreated`, `DocumentActivated`, init scripts, `FrameDetached`): that is inside the insertion or removal of the frame element, which is the parser's or a script's work. What such script queues runs at that work's checkpoint.
+
 ## Commits
 
 `ICommitParticipant`s (the document's `MutableDocument.Commit()` is one) are called:
@@ -36,7 +40,7 @@ Nothing commits inside a task or its checkpoint. `HtmlEventLoop.CommitCount` cou
 
 ## Rendering
 
-`RenderingOpportunity(timestamp)` queues a `Rendering` task that runs `IRenderingStep`s in `RenderingStepKind` order: resize, scroll, media queries, animations, fullscreen, animation frame callbacks (`AnimationFrameService`), style and layout (with resize observers), intersection observers, paint. The rendering unit registers the steps it owns. Animation frame callbacks run in request order, each followed by a checkpoint; one requested while they run waits for the next frame; cancelling a later callback from an earlier one skips it. A frame is requested from the host `IScheduler` when the first callback arrives; the host answers with its timestamp.
+`RenderingOpportunity(timestamp)` queues a `Rendering` task, unless one already waits: at most one update of the rendering is queued for a loop, it runs with the latest time reported while it waited, and no update gets an earlier time than the one before it. An update that takes longer than a frame therefore never builds a backlog in front of timers and other tasks. The task runs `IRenderingStep`s in `RenderingStepKind` order: resize, scroll, media queries, animations, fullscreen, animation frame callbacks (`AnimationFrameService`), style and layout (with resize observers), intersection observers, paint. The rendering unit registers the steps it owns. Animation frame callbacks run in request order, each followed by a checkpoint; one requested while they run waits for the next frame; cancelling a later callback from an earlier one skips it. A frame is requested from the host `IScheduler` when the first callback arrives; the host answers with its timestamp.
 
 ## Timers (§8.6)
 

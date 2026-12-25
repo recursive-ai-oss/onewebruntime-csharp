@@ -147,7 +147,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
             {
                 throw new ArgumentException("The existing page does not follow this document: make it with InteractivePage.Create(MutableDocument, ...) over the document the web page is attached to.", nameof(document));
             }
-            var adopted = new OneRenderLayoutProvider(existing, Media, fonts);
+            var adopted = new OneRenderLayoutProvider(existing, Media, fonts) { Stop = Hosting.ScriptingContext.Current?.LayoutStop ?? default };
             Current = adopted;
             Created?.Invoke(adopted);
             return adopted;
@@ -157,8 +157,9 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
         OneRender.Image.ImageStore? store = Canvases?.Images ?? Images;
         CanvasBitmaps.FrameView? canvasView = FrameSize is not null && FrameCanvases is { } shared ? new CanvasBitmaps.FrameView(shared) : null;
         OneRender.Painting.IImageSource? source = (OneRender.Painting.IImageSource?)canvasView ?? Canvases ?? (OneRender.Painting.IImageSource?)Images;
+        var addresses = new AddressPool();
         ElementImageSource? elementImages = store is not null && ImageDecoder is { } decoder
-            ? new ElementImageSource(source!, store, decoder, document)
+            ? new ElementImageSource(source!, store, decoder, document, addresses)
             : null;
         var images = (OneRender.Painting.IImageSource?)elementImages ?? source;
         var replaced = (OneRender.Tree.IResourceResolver?)elementImages ?? Canvases?.Images ?? Images;
@@ -175,7 +176,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
         Uri? frameBase = FrameSize is not null && documentUrl.IsAbsoluteUri && documentUrl.Scheme != "about" ? documentUrl : null;
         if (images is not null && replaced is not null && (owner is not null || frameBase is not null))
         {
-            var own = new DocumentImageSource(images, replaced, frameBase, owner);
+            var own = new DocumentImageSource(images, replaced, frameBase, owner, addresses);
             (images, replaced) = (own, own);
         }
         Func<string, byte[]?>? sheets = StylesheetBytes;
@@ -190,7 +191,7 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
                 }
             };
         }
-        var frames = new OneRenderLayoutProvider.FrameHost(fonts);
+        var frames = new OneRenderLayoutProvider.FrameHost();
         var options = new HtmlPageOptions(fonts)
         {
             FrameHost = frames,
@@ -208,7 +209,8 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
             // The pointer, hover and preference features of the host's media environment decide the cascade as they decide matchMedia.
             Media = Media?.Features is { } features ? features with { Width = viewportWidth, Height = viewportHeight, DevicePixelRatio = DevicePixelRatio } : null,
         };
-        InteractivePage page = InteractivePage.Create(document, options);
+        CancellationToken stop = owner?.LayoutStop ?? default;
+        InteractivePage page = InteractivePage.Create(document, options, cancellationToken: stop);
         if (elementImages is not null)
         {
             elementImages.PageNodes = node =>
@@ -223,9 +225,9 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
                 }
             };
         }
-        Canvases?.Attach(page);
-        canvasView?.Attach(page);
-        var provider = new OneRenderLayoutProvider(page, Media, fonts) { Printing = options.PrintMedia };
+        Canvases?.Attach(page, stop);
+        canvasView?.Attach(page, stop);
+        var provider = new OneRenderLayoutProvider(page, Media, fonts) { Printing = options.PrintMedia, Stop = stop };
         frames.Provider = provider;
         provider.Bitmaps = Canvases ?? FrameCanvases;
         if (canvasView is not null)
@@ -269,8 +271,18 @@ public sealed class OneRenderLayoutFactory : IFrameLayoutFactory
 /// The layout of one document on OneRender's <see cref="InteractivePage"/>. Every query commits the document's pending edits and
 /// brings the page up to date first (CSSOM View §6 "update style and layout"); the page itself stays available for painting and input.
 /// </summary>
-public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.ITimeOriginSink, Host.IDiscardableLayout, Host.IStyleLayout
+public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLayout, Host.IPrintLayout, Host.IMediaControlsLayout, Host.ITimeOriginSink, Host.IDiscardableLayout, Host.IStyleLayout, Html.ILazyTextValues, Timing.ITextRectLayout
 {
+    // Cancelled when the document ends (ScriptingContext.LayoutStop). Every call into the renderer that can take long gets it. A layout
+    // it stopped is left half-done, so from then on the page is not asked to lay out again and queries answer as without layout.
+    internal CancellationToken Stop { get; init; }
+
+    internal bool Stopped => Stop.IsCancellationRequested;
+
+    // False once the document has ended. Pending edits are laid out here first: the renderer's own queries would lay them out
+    // without the token.
+    internal bool Ready() => !Stopped && (!_page.HasPendingChanges || Sync());
+
     // Set by the factory: undoes what it wired from longer-lived objects to this layout.
     internal Action? Unwire { get; set; }
 
@@ -310,13 +322,24 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         if (_registrations is { } properties)
         {
             _registrations = null;
-            _page.SetRegisteredProperties(properties);
+            _page.SetRegisteredProperties(properties, Stop);
         }
     }
 
     bool Host.IStyleLayout.TryGetStyles(MutableNode element, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OneHtml.Css.DocumentStyles? styles, out OneHtml.Node node)
     {
-        OneHtml.Css.DocumentStyles current = FlushStyles();
+        OneHtml.Css.DocumentStyles current;
+        try
+        {
+            current = FlushStyles();
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            styles = null;
+            node = default;
+            return false;
+        }
+
         MutableDocument document = _page.MutableDocument!;
         // A read from a listener that runs while the page updates gets the page as it was: not the document as it is.
         if (!document.HasPendingChanges && document.Snapshot() is var snapshot && ReferenceEquals(current.Document, snapshot.Document) && snapshot.Contains(element))
@@ -340,8 +363,21 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// they hold until the next change and hold no animated values. Call on the event-loop thread.
     /// </remarks>
     /// <param name="cancellationToken">Cancels the work.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled, or the document has ended.</exception>
     public OneHtml.Css.DocumentStyles FlushStyles(CancellationToken cancellationToken = default)
     {
+        if (cancellationToken.CanBeCanceled && Stop.CanBeCanceled)
+        {
+            using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Stop);
+            return FlushStylesCore(either.Token);
+        }
+
+        return FlushStylesCore(cancellationToken.CanBeCanceled ? cancellationToken : Stop);
+    }
+
+    private OneHtml.Css.DocumentStyles FlushStylesCore(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         ApplyFrameSize();
         ApplyRegistrations();
         ApplySelectedIndexes();
@@ -374,7 +410,8 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     private readonly InteractivePage _page;
     private readonly MediaEnvironment? _media;
-    private readonly List<LayoutRect> _scratch = [];
+    // Where the page writes rectangles: observers ask for every element after every change, so it is kept. It grows to the longest answer.
+    private OrRect[] _rects = new OrRect[16];
     private long _version;
 
     private readonly IFontProvider _fonts;
@@ -407,7 +444,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <param name="height">Height in CSS pixels.</param>
     public void Resize(double width, double height)
     {
-        _page.Resize(width, height);
+        if (!Ready())
+        {
+            return;
+        }
+
+        try
+        {
+            _page.Resize(width, height, Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
+
         Touched();
     }
 
@@ -415,7 +465,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <param name="devicePixelRatio">Device pixels per CSS pixel, above 0.</param>
     public void SetDevicePixelRatio(double devicePixelRatio)
     {
-        _page.SetDevicePixelRatio(devicePixelRatio);
+        if (!Ready())
+        {
+            return;
+        }
+
+        try
+        {
+            _page.SetDevicePixelRatio(devicePixelRatio, Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
+
         Touched();
     }
 
@@ -435,7 +498,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     // The host changed what media queries see; a change of the viewport values alone is one the page made itself.
     internal void MediaChanged()
     {
-        _page.SetMedia(_media!.Features);
+        if (!Ready())
+        {
+            return;
+        }
+
+        try
+        {
+            _page.SetMedia(_media!.Features, cancellationToken: Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
+
         _version++;
         Changed?.Invoke();
         NotifyEmbedder();
@@ -459,11 +535,18 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public double DevicePixelRatio => _page.DevicePixelRatio;
 
     /// <inheritdoc/>
+    public (double X, double Y) ScrollOffsetAsShown => (_page.Scroll.ViewportX, _page.Scroll.ViewportY);
+
+    /// <inheritdoc/>
     public double ViewportScrollX
     {
         get
         {
-            Sync();
+            // Layout can only pull a scroll position back, so a page that has not scrolled needs none to answer.
+            if (_page.Scroll.ViewportX != 0)
+            {
+                Sync();
+            }
             return _page.Scroll.ViewportX;
         }
     }
@@ -473,13 +556,24 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     {
         get
         {
-            Sync();
+            // Layout can only pull a scroll position back, so a page that has not scrolled needs none to answer.
+            if (_page.Scroll.ViewportY != 0)
+            {
+                Sync();
+            }
             return _page.Scroll.ViewportY;
         }
     }
 
     /// <inheritdoc/>
-    public long Version => _version + (_page.HasPendingChanges ? 1 : 0);
+    public long Version => _version + _page.Generation + (_page.HasPendingChanges ? 1 : 0);
+
+    long ILayoutProvider.LayoutOnlyVersion => Version - _compositedFrames;
+
+    private long _compositedFrames;
+    private long _animatedFrames;
+
+    long ILayoutProvider.AnimatedFrames => _animatedFrames;
 
     private bool _imagesChanged;
 
@@ -503,21 +597,40 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
             height = Math.Clamp(height, 1, InteractivePage.MaxViewportSize);
             if (width != _page.ViewportWidth || height != _page.ViewportHeight)
             {
-                _page.Resize(width, height);
+                _page.Resize(width, height, Stop);
                 Touched();
             }
         }
     }
 
-    private void Sync()
+    // Brings the page up to date. False when the document has ended, before or during the work.
+    private bool Sync()
+    {
+        if (Stopped)
+        {
+            return false;
+        }
+
+        try
+        {
+            Update();
+            return true;
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return false;
+        }
+    }
+
+    private void Update()
     {
         ApplyFrameSize();
         ApplyRegistrations();
         if (_imagesChanged)
         {
             _imagesChanged = false;
-            _page.Flush();
-            _page.ImageAvailable();
+            _page.Flush(Stop);
+            _page.ImageAvailable(Stop);
             _version++;
             NotifyEmbedder();
         }
@@ -525,16 +638,34 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         if (_page.HasPendingChanges)
         {
             _version++;
-            _page.Flush();
+            _page.Flush(Stop);
             NotifyEmbedder();
         }
-        else if ((_page.Flush() & InputOutcome.Relaid) != 0)
+        else if ((_page.Flush(Stop) & InputOutcome.Relaid) != 0)
         {
             // Host-fed state (a popover opening, a dialog becoming modal) restyled the page without an edit to the tree.
             _version++;
             NotifyEmbedder();
         }
+        _unshownValues.Clear();
         ApplyRangeValues();
+    }
+
+    // The controls whose value a script set since the page was last brought up to date.
+    private readonly HashSet<MutableNode> _unshownValues = [];
+
+    // The value reaches the page with the document's form state, which the page takes before anything it lays out or any input.
+    void Html.ILazyTextValues.ValueSetByScript(MutableNode control, bool changed)
+    {
+        // A value that changed and is again the text the page shows (value = "", then the old value: the usual way to move the caret to
+        // the end) looks to the page like no change at all, so the caret is moved here.
+        Node n = changed && control.IsConnected ? _page.NodeOfEventNode(control) : default;
+        if (!n.IsNull && _page.GetCommittedValue(n) is var shown && shown == control.Value)
+        {
+            _page.SetSelection(n, shown.Length, shown.Length, fireSelectEvent: false);
+        }
+        _unshownValues.Add(control);
+        Touched();
     }
 
     // A range's value that script set before the renderer had the element (a component sets it while it renders) waits here until it has.
@@ -548,6 +679,12 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         }
         foreach (KeyValuePair<MutableNode, string> pair in _rangeValues.ToArray())
         {
+            // A dropped control's slot may have been given back since.
+            if (pair.Key.IsStale)
+            {
+                _rangeValues.Remove(pair.Key);
+                continue;
+            }
             Node n = _page.NodeOfEventNode(pair.Key);
             if (n.IsNull)
             {
@@ -556,7 +693,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
             _rangeValues.Remove(pair.Key);
             if (double.TryParse(pair.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v))
             {
-                _page.SetRangeValue(n, v);
+                _page.SetRangeValue(n, v, Stop);
             }
         }
     }
@@ -564,9 +701,19 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void UpdateStyleAndLayout()
     {
-        Sync();
-        ApplySelectedIndexes();
-        UpdateFrames();
+        if (!Sync())
+        {
+            return;
+        }
+
+        try
+        {
+            ApplySelectedIndexes();
+            UpdateFrames();
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+        }
     }
 
     private readonly Dictionary<MutableNode, int> _selectedIndexes = [];
@@ -580,7 +727,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void SetOptionSelected(MutableNode option, bool selected) => _optionSelectedness[option] = selected;
 
     /// <inheritdoc/>
-    public bool? IsOptionSelected(MutableNode option) => _page.IsOptionSelected(_page.NodeOf(option));
+    public bool? IsOptionSelected(MutableNode option) => Ready() ? _page.IsOptionSelected(_page.NodeOf(option)) : null;
 
     // Selectedness that script set is part of how a select is drawn; the page is told it at each update. Checkedness and the rest of
     // the form state and top layer the page takes from the document itself.
@@ -590,7 +737,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         {
             foreach (KeyValuePair<MutableNode, bool> pair in _optionSelectedness)
             {
-                _page.SetOptionSelected(_page.NodeOf(pair.Key), pair.Value);
+                if (!pair.Key.IsStale)
+                {
+                    _page.SetOptionSelected(_page.NodeOf(pair.Key), pair.Value, Stop);
+                }
             }
 
             _optionSelectedness.Clear();
@@ -602,19 +752,16 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
         }
         foreach (KeyValuePair<MutableNode, int> pair in _selectedIndexes)
         {
-            _page.SetSelectedIndex(_page.NodeOf(pair.Key), pair.Value);
+            if (!pair.Key.IsStale)
+            {
+                _page.SetSelectedIndex(_page.NodeOf(pair.Key), pair.Value, Stop);
+            }
         }
         _selectedIndexes.Clear();
     }
 
-    private LayoutQueries Q
-    {
-        get
-        {
-            Sync();
-            return _page.Layout;
-        }
-    }
+    // Null once the document has ended.
+    private LayoutQueries? Q => Sync() ? _page.Layout : null;
 
     private static LayoutRect Convert(OrRect r) => new(r.X, r.Y, r.Width, r.Height);
 
@@ -622,15 +769,18 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public void GetClientRects(MutableNode element, List<LayoutRect> into)
     {
         into.Clear();
-        var buffer = new OrRect[16];
-        int n;
-        while ((n = Q.GetClientRects(element, buffer)) == buffer.Length)
+        if (Q is not { } queries)
         {
-            buffer = new OrRect[buffer.Length * 4];
+            return;
+        }
+        int n;
+        while ((n = queries.GetClientRects(element, _rects)) == _rects.Length)
+        {
+            _rects = new OrRect[_rects.Length * 4];
         }
         for (int i = 0; i < n; i++)
         {
-            into.Add(Convert(buffer[i]));
+            into.Add(Convert(_rects[i]));
         }
     }
 
@@ -638,78 +788,107 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public bool TryGetRangeClientRects(MutableNode startNode, int startOffset, MutableNode endNode, int endOffset, List<LayoutRect> into)
     {
         into.Clear();
-        LayoutQueries queries = Q;
-        var buffer = new OrRect[16];
-        int n;
-        while ((n = queries.GetRangeClientRects(startNode, startOffset, endNode, endOffset, buffer)) == buffer.Length)
+        if (Q is not { } queries)
         {
-            buffer = new OrRect[buffer.Length * 4];
+            return false;
+        }
+        int n;
+        while ((n = queries.GetRangeClientRects(startNode, startOffset, endNode, endOffset, _rects)) == _rects.Length)
+        {
+            _rects = new OrRect[_rects.Length * 4];
         }
         for (int i = 0; i < n; i++)
         {
-            into.Add(Convert(buffer[i]));
+            into.Add(Convert(_rects[i]));
         }
         return true;
     }
 
-    /// <inheritdoc/>
-    public LayoutRect GetBoundingClientRect(MutableNode element) => Convert(Q.GetBoundingClientRect(element));
-
-    /// <inheritdoc/>
-    public bool HasBox(MutableNode element)
+    bool Timing.ITextRectLayout.TryGetTextRects(MutableNode text, List<LayoutRect> into)
     {
-        GetClientRects(element, _scratch);
-        return _scratch.Count > 0;
+        into.Clear();
+        if (Q is null)
+        {
+            return false;
+        }
+
+        // The page's own node gives its data as a span.
+        Node node = _page.NodeOf(text);
+        if (node.IsNull || node.Data.IsWhiteSpace())
+        {
+            return false;
+        }
+
+        return TryGetRangeClientRects(text, 0, text, node.Data.Length, into);
     }
 
     /// <inheritdoc/>
-    public MutableNode OffsetParent(MutableNode element) => Q.OffsetParent(element);
+    public LayoutRect GetBoundingClientRect(MutableNode element) => Q is { } q ? Convert(q.GetBoundingClientRect(element)) : default;
 
     /// <inheritdoc/>
-    public int OffsetLeft(MutableNode element) => Q.OffsetLeft(element);
+    public bool HasBox(MutableNode element) => Q is { } q && q.GetClientRects(element, _rects.AsSpan(0, 1)) > 0;
 
     /// <inheritdoc/>
-    public int OffsetTop(MutableNode element) => Q.OffsetTop(element);
+    public MutableNode OffsetParent(MutableNode element) => Q is { } q ? q.OffsetParent(element) : default;
 
     /// <inheritdoc/>
-    public int OffsetWidth(MutableNode element) => Q.OffsetWidth(element);
+    public int OffsetLeft(MutableNode element) => Q?.OffsetLeft(element) ?? 0;
 
     /// <inheritdoc/>
-    public int OffsetHeight(MutableNode element) => Q.OffsetHeight(element);
+    public int OffsetTop(MutableNode element) => Q?.OffsetTop(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ClientLeft(MutableNode element) => Q.ClientLeft(element);
+    public int OffsetWidth(MutableNode element) => Q?.OffsetWidth(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ClientTop(MutableNode element) => Q.ClientTop(element);
+    public int OffsetHeight(MutableNode element) => Q?.OffsetHeight(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ClientWidth(MutableNode element) => Q.ClientWidth(element);
+    public int ClientLeft(MutableNode element) => Q?.ClientLeft(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ClientHeight(MutableNode element) => Q.ClientHeight(element);
+    public int ClientTop(MutableNode element) => Q?.ClientTop(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ScrollWidth(MutableNode element) => Q.ScrollWidth(element);
+    public int ClientWidth(MutableNode element) => Q?.ClientWidth(element) ?? 0;
 
     /// <inheritdoc/>
-    public int ScrollHeight(MutableNode element) => Q.ScrollHeight(element);
+    public int ClientHeight(MutableNode element) => Q?.ClientHeight(element) ?? 0;
+
+    /// <inheritdoc/>
+    public int ScrollWidth(MutableNode element) => Q?.ScrollWidth(element) ?? 0;
+
+    /// <inheritdoc/>
+    public int ScrollHeight(MutableNode element) => Q?.ScrollHeight(element) ?? 0;
 
     private bool IsRoot(MutableNode element) => element == _page.MutableDocument!.DocumentElement;
 
     /// <inheritdoc/>
-    public double ScrollLeft(MutableNode element) => IsRoot(element) ? ViewportScrollX : Q.ScrollLeft(element);
+    public double ScrollLeft(MutableNode element) => IsRoot(element) ? ViewportScrollX : Q?.ScrollLeft(element) ?? 0;
 
     /// <inheritdoc/>
-    public double ScrollTop(MutableNode element) => IsRoot(element) ? ViewportScrollY : Q.ScrollTop(element);
+    public double ScrollTop(MutableNode element) => IsRoot(element) ? ViewportScrollY : Q?.ScrollTop(element) ?? 0;
 
-    private static ScrollToOptions Instant(double left, double top) => new() { Left = left, Top = top, Behavior = ScrollBehavior.Instant };
+    private static ScrollToOptions To(double left, double top, Cssom.ScrollBehavior behavior) => new() { Left = left, Top = top, Behavior = Map(behavior) };
 
-    /// <inheritdoc/>
-    public bool ScrollTo(MutableNode element, double left, double top)
+    private static ScrollBehavior Map(Cssom.ScrollBehavior behavior) => behavior switch
     {
-        Sync();
-        bool moved = IsRoot(element) ? _page.ScrollViewport(Instant(left, top)) : _page.ScrollTo(element, Instant(left, top));
+        Cssom.ScrollBehavior.Instant => ScrollBehavior.Instant,
+        Cssom.ScrollBehavior.Smooth => ScrollBehavior.Smooth,
+        _ => ScrollBehavior.Auto,
+    };
+
+    /// <inheritdoc/>
+    public bool ScrollTo(MutableNode element, double left, double top) => ScrollTo(element, left, top, Cssom.ScrollBehavior.Instant);
+
+    /// <inheritdoc/>
+    public bool ScrollTo(MutableNode element, double left, double top, Cssom.ScrollBehavior behavior)
+    {
+        if (!Sync())
+        {
+            return false;
+        }
+        bool moved = IsRoot(element) ? _page.ScrollViewport(To(left, top, behavior)) : _page.ScrollTo(element, To(left, top, behavior));
         if (moved)
         {
             _version++;
@@ -723,10 +902,16 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
-    public bool ScrollViewportTo(double left, double top)
+    public bool ScrollViewportTo(double left, double top) => ScrollViewportTo(left, top, Cssom.ScrollBehavior.Instant);
+
+    /// <inheritdoc/>
+    public bool ScrollViewportTo(double left, double top, Cssom.ScrollBehavior behavior)
     {
-        Sync();
-        bool moved = _page.ScrollViewport(Instant(left, top));
+        if (!Sync())
+        {
+            return false;
+        }
+        bool moved = _page.ScrollViewport(To(left, top, behavior));
         if (moved)
         {
             _version++;
@@ -749,15 +934,26 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
 
     /// <inheritdoc/>
     public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline) =>
-        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(block), Inline = Map(inline) });
+        ScrollIntoView(element, block, inline, Cssom.ScrollBehavior.Instant);
+
+    /// <inheritdoc/>
+    public bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline, Cssom.ScrollBehavior behavior) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = Map(behavior), Block = Map(block), Inline = Map(inline) });
 
     /// <inheritdoc/>
     public bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment) =>
-        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = ScrollBehavior.Instant, Block = Map(alignment), Inline = Map(alignment), OnlyIfNeeded = true });
+        ScrollIntoViewIfNeeded(element, alignment, Cssom.ScrollBehavior.Instant);
+
+    /// <inheritdoc/>
+    public bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment, Cssom.ScrollBehavior behavior) =>
+        ScrollIntoView(element, new ScrollIntoViewOptions { Behavior = Map(behavior), Block = Map(alignment), Inline = Map(alignment), OnlyIfNeeded = true });
 
     private bool ScrollIntoView(MutableNode element, in ScrollIntoViewOptions options)
     {
-        Sync();
+        if (!Sync())
+        {
+            return false;
+        }
         bool moved = _page.ScrollIntoView(element, in options);
         if (moved)
         {
@@ -772,14 +968,31 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     }
 
     /// <inheritdoc/>
-    public int DispatchPendingScrollEvents() => _page.DispatchPendingScrollEvents();
+    public int DispatchPendingScrollEvents()
+    {
+        if (!Ready())
+        {
+            return 0;
+        }
+
+        // A scroll the page made itself (a smooth step, a scroll into view after layout) moves boxes too.
+        if (_page.PendingScrollEventCount > 0)
+        {
+            _version++;
+        }
+
+        return _page.DispatchPendingScrollEvents();
+    }
 
     /// <inheritdoc/>
-    public int PendingScrollEventCount => _page.PendingScrollEventCount;
+    public int PendingScrollEventCount => Stopped ? 0 : _page.PendingScrollEventCount;
 
     private StyledNode StyledOf(MutableNode element)
     {
-        Sync();
+        if (!Sync())
+        {
+            return default;
+        }
         Node node = _page.NodeOf(element);
         return node.IsNull ? default : _page.Page.Styled.FindBySource(node.Index);
     }
@@ -840,7 +1053,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public bool TryGetResizeObservation(MutableNode element, out LayoutResizeObservation observation)
     {
         observation = default;
-        if (!Q.GetResizeObservation(element, out ResizeObservation r))
+        if (Q is not { } q || !q.GetResizeObservation(element, out ResizeObservation r))
         {
             return false;
         }
@@ -855,7 +1068,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public bool ComputeIntersection(MutableNode target, MutableNode root, in LayoutMargins rootMargin, in LayoutMargins scrollMargin, out LayoutIntersection result)
     {
-        Sync();
+        if (!Sync())
+        {
+            result = default;
+            return false;
+        }
         bool hit = _page.Layout.ComputeIntersection(target, root, Convert(in rootMargin), Convert(in scrollMargin), out IntersectionResult r);
         result = new LayoutIntersection(Convert(r.TargetRect), Convert(r.RootBounds), Convert(r.IntersectionRect), r.IsIntersecting, r.IntersectionRatio, root.IsNull || HasBox(root));
         return hit;
@@ -865,7 +1082,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public bool CheckVisibility(MutableNode element, in LayoutVisibilityOptions options)
     {
         var o = new CheckVisibilityOptions { CheckOpacity = options.CheckOpacity, CheckVisibilityCss = options.CheckVisibilityCss, ContentVisibilityAuto = options.ContentVisibilityAuto };
-        return Q.CheckVisibility(element, in o);
+        return Q is { } q && q.CheckVisibility(element, in o);
     }
 
     /// <inheritdoc/>
@@ -886,7 +1103,7 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
                     return null;
             }
         }
-        return _page.GetResolvedValue(element, property, pseudo);
+        return Ready() ? _page.GetResolvedValue(element, property, pseudo) : null;
     }
 
     // ---- point queries ----
@@ -894,7 +1111,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public MutableNode ElementFromPoint(double x, double y, MutableNode root)
     {
-        Sync();
+        if (!Sync())
+        {
+            return default;
+        }
         // CSSOM View §6.1: the renderer retargets the hit against the root the query is made on.
         return _page.MutableElementFromPoint(x, y, root);
     }
@@ -902,8 +1122,11 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void ElementsFromPoint(double x, double y, List<MutableNode> into)
     {
-        Sync();
         into.Clear();
+        if (!Sync())
+        {
+            return;
+        }
         var buffer = new MutableNode[16];
         int n;
         while ((n = _page.MutableElementsFromPoint(x, y, buffer)) == buffer.Length)
@@ -919,7 +1142,12 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public bool CaretPositionFromPoint(double x, double y, out MutableNode node, out int offset)
     {
-        Sync();
+        if (!Sync())
+        {
+            node = default;
+            offset = 0;
+            return false;
+        }
         return _page.MutableCaretPositionFromPoint(x, y, out node, out offset);
     }
 
@@ -928,14 +1156,15 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public PointerCaptureOutcome SetPointerCapture(int pointerId, MutableNode element)
     {
-        return Map(_page.SetPointerCapture(pointerId, _page.NodeOf(element)));
+        return Ready() ? Map(_page.SetPointerCapture(pointerId, _page.NodeOf(element))) : PointerCaptureOutcome.NotConnected;
     }
 
     /// <inheritdoc/>
-    public PointerCaptureOutcome ReleasePointerCapture(int pointerId, MutableNode element) => Map(_page.ReleasePointerCapture(pointerId, _page.NodeOf(element)));
+    public PointerCaptureOutcome ReleasePointerCapture(int pointerId, MutableNode element) =>
+        Ready() ? Map(_page.ReleasePointerCapture(pointerId, _page.NodeOf(element))) : PointerCaptureOutcome.NoEffect;
 
     /// <inheritdoc/>
-    public bool HasPointerCapture(int pointerId, MutableNode element) => _page.HasPointerCapture(pointerId, _page.NodeOf(element));
+    public bool HasPointerCapture(int pointerId, MutableNode element) => Ready() && _page.HasPointerCapture(pointerId, _page.NodeOf(element));
 
     /// <inheritdoc/>
     public double ScreenOffsetX
@@ -964,14 +1193,20 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void Focus(MutableNode element, bool preventScroll, bool? focusVisible)
     {
-        Sync();
-        if (!MayTakeFocus())
+        if (!Sync() || !MayTakeFocus())
         {
             return;
         }
 
         bool had = !_page.FocusedElement.IsNull;
-        _page.Focus(element, preventScroll, focusVisible);
+        try
+        {
+            _page.Focus(element, preventScroll, focusVisible, Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
         if (!_page.FocusedElement.IsNull)
         {
             TookFocus(had);
@@ -983,8 +1218,18 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void Blur()
     {
-        Sync();
-        _page.Blur();
+        if (!Sync())
+        {
+            return;
+        }
+        try
+        {
+            _page.Blur(Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
         Touched();
     }
 
@@ -994,7 +1239,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public string? GetTextValue(MutableNode control)
     {
-        Sync();
+        if (!Sync())
+        {
+            return null;
+        }
         Node n = _page.NodeOfEventNode(control);
         return n.IsNull || !_page.GetSelection(n, out _, out _) ? null : _page.GetCommittedValue(n);
     }
@@ -1002,6 +1250,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public string? GetValueWithPreedit(MutableNode control)
     {
+        if (!Ready())
+        {
+            return null;
+        }
         Node n = _page.NodeOfEventNode(control);
         return n.IsNull || !_page.TryGetPreeditRange(n, out _, out _) ? null : _page.GetValue(n);
     }
@@ -1009,7 +1261,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public string? GetRangeValue(MutableNode control)
     {
-        Sync();
+        if (!Sync())
+        {
+            return null;
+        }
         Node n = _page.NodeOfEventNode(control);
         return n.IsNull ? null : _page.GetRangeValue(n).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
@@ -1023,19 +1278,39 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetTextValue(MutableNode control, string value)
     {
-        Sync();
+        if (!Sync())
+        {
+            return;
+        }
         Node n = _page.NodeOfEventNode(control);
         if (!n.IsNull)
         {
-            _page.SetValue(n, value);
+            try
+            {
+                _page.SetValue(n, value, Stop);
+            }
+            catch (OperationCanceledException) when (Stopped)
+            {
+            }
         }
     }
 
     /// <inheritdoc/>
     public bool TryGetTextSelection(MutableNode control, out int start, out int end)
     {
-        Sync();
-        Node n = _page.NodeOfEventNode(control);
+        // The selection is state the page holds for a control it already has: pending edits do not move it, so reading it (which every
+        // select and selectionchange event does) leaves them to the next rendering update. A value the page has not taken yet does move it.
+        Node n = !Stopped && control.IsConnected && !_unshownValues.Contains(control) ? _page.NodeOfEventNode(control) : default;
+        if (n.IsNull)
+        {
+            if (!Sync())
+            {
+                start = end = 0;
+                return false;
+            }
+            n = _page.NodeOfEventNode(control);
+        }
+
         start = end = 0;
         return !n.IsNull && _page.GetSelection(n, out start, out end);
     }
@@ -1043,7 +1318,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public bool IsTextSelectionBackward(MutableNode control)
     {
-        Sync();
+        if (!Sync())
+        {
+            return false;
+        }
         Node n = _page.NodeOfEventNode(control);
         // The page's selection is that of the focused control.
         return !n.IsNull && _page.FocusedElement.Equals(n) && _page.DocumentSelection.IsBackward;
@@ -1052,7 +1330,10 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public void SetTextSelection(MutableNode control, int start, int end)
     {
-        Sync();
+        if (!Sync())
+        {
+            return;
+        }
         Node n = _page.NodeOfEventNode(control);
         if (!n.IsNull)
         {
@@ -1063,8 +1344,19 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     /// <inheritdoc/>
     public bool ExecCommand(string commandId, string value)
     {
-        Sync();
-        bool ran = _page.ExecCommand(commandId, value, out _);
+        if (!Sync())
+        {
+            return false;
+        }
+        bool ran;
+        try
+        {
+            ran = _page.ExecCommand(commandId, value, out _, Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return false;
+        }
         Touched();
         return ran;
     }
@@ -1073,13 +1365,21 @@ public sealed partial class OneRenderLayoutProvider : ILayoutProvider, IInputLay
     public bool TryGetDocumentSelection(out MutableNode anchorNode, out int anchorOffset, out MutableNode focusNode, out int focusOffset)
     {
         // No Sync: this is read while the renderer is dispatching the input that moved the selection, and it holds the selection already.
+        if (Stopped)
+        {
+            (anchorNode, anchorOffset, focusNode, focusOffset) = (default, 0, default, 0);
+            return false;
+        }
         return _page.TryGetMutableSelection(out anchorNode, out anchorOffset, out focusNode, out focusOffset);
     }
 
     /// <inheritdoc/>
     public void SetDocumentSelection(MutableNode anchorNode, int anchorOffset, MutableNode focusNode, int focusOffset)
     {
-        Sync();
+        if (!Sync())
+        {
+            return;
+        }
         if (anchorNode.IsNull || focusNode.IsNull)
         {
             _ = _page.RemoveSelection();

@@ -24,6 +24,7 @@ public partial class MessagePort
         : this()
     {
         _hub = hub;
+        hub.Add(this);
         lock (PortState.Gate)
         {
             _state = state;

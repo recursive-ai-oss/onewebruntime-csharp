@@ -33,6 +33,9 @@ internal static class WheelEventJs
         Binder.Attribute(realm, iface, "deltaZ", self => Out.Number(((WheelEvent)self.Target).DeltaZ), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "deltaMode", self => Out.Number(((WheelEvent)self.Target).DeltaMode), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "momentum", self => Out.Bool(((WheelEvent)self.Target).Momentum), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "wheelDelta", self => Out.Number(((WheelEvent)self.Target).WheelDelta), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "wheelDeltaX", self => Out.Number(((WheelEvent)self.Target).WheelDeltaX), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "wheelDeltaY", self => Out.Number(((WheelEvent)self.Target).WheelDeltaY), null, JsExtendedAttributes.None);
         return iface;
     }
 

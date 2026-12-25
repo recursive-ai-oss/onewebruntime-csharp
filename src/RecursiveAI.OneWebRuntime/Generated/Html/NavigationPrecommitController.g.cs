@@ -20,11 +20,9 @@ public partial class NavigationPrecommitController : RecursiveAI.OneWebRuntime.P
 
     /// <summary>The IDL operation <c>redirect</c>.</summary>
     public virtual partial void Redirect(string url, NavigationNavigateOptions? options);
-    public virtual partial void Redirect(string url, NavigationNavigateOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationPrecommitController.Redirect");
 
     /// <summary>The IDL operation <c>addHandler</c>.</summary>
     public virtual partial void AddHandler(NavigationInterceptHandler handler);
-    public virtual partial void AddHandler(NavigationInterceptHandler handler) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationPrecommitController.AddHandler");
 
     /// <summary>Overload of <c>redirect</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Redirect(string url) => Redirect(url, default(NavigationNavigateOptions?));

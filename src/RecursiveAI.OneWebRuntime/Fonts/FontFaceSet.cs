@@ -21,7 +21,7 @@ public partial class FontFaceSet
     internal static FontFaceSet Make(FontHost fonts)
     {
         var set = new FontFaceSet { _fonts = fonts };
-        if (fonts.Layout is null || fonts.Host.FramesRendered > 0)
+        if (fonts.Layout is null || fonts.Host!.FramesRendered > 0)
         {
             // A document nobody lays out has no text waiting for fonts; one that has rendered already has had its text laid out.
             set._ready.SetResult(set);
@@ -48,10 +48,24 @@ public partial class FontFaceSet
         DispatchEvent(new FontFaceSetLoadEvent(type, new FontFaceSetLoadEventInit { Fontfaces = faces }));
 
     /// <summary>Implements <c>ready</c> (§3.6): completes when no face is loading and the first rendering update has laid text out; a new promise follows each later batch of loads.</summary>
-    public virtual partial Task<FontFaceSet> Ready => _ready.Task;
+    public virtual partial Task<FontFaceSet> Ready
+    {
+        get
+        {
+            _fonts?.Sync();
+            return _ready.Task;
+        }
+    }
 
-    /// <summary>Implements <c>status</c>: <c>loading</c> while a script face loads, otherwise <c>loaded</c>.</summary>
-    public virtual partial FontFaceSetLoadStatus Status => _status;
+    /// <summary>Implements <c>status</c>: <c>loading</c> while a face loads, otherwise <c>loaded</c>.</summary>
+    public virtual partial FontFaceSetLoadStatus Status
+    {
+        get
+        {
+            _fonts?.Sync();
+            return _status;
+        }
+    }
 
     /// <summary>Implements <c>add()</c> (§3.2): adds a face made by script. A face that has loaded becomes available to text under its family; one still loading holds the set in <c>loading</c> until it settles.</summary>
     /// <exception cref="DomException"><c>InvalidModificationError</c> for a face that is in the set through a page rule.</exception>
@@ -75,7 +89,7 @@ public partial class FontFaceSet
         return this;
     }
 
-    /// <summary>Implements <c>delete()</c>: removes a face script added; false for any other. The renderer cannot unregister a font yet, so text already using it keeps it.</summary>
+    /// <summary>Implements <c>delete()</c>: removes a face script added; false for any other. In a worker, text drawn afterwards no longer uses it. A document's renderer cannot unregister a font yet, so its text keeps it.</summary>
     public virtual partial bool Delete(FontFace font)
     {
         ArgumentNullException.ThrowIfNull(font);
@@ -88,6 +102,7 @@ public partial class FontFaceSet
         {
             fonts.EndLoad(font);
         }
+        font.Unregister();
         return true;
     }
 
@@ -107,7 +122,7 @@ public partial class FontFaceSet
     public virtual partial bool Has(FontFace value) => _fonts!.All().Contains(value);
 
     /// <summary>The faces: those of the page's <c>@font-face</c> rules in rule order, then the ones script added in the order it added them.</summary>
-    public virtual partial IEnumerable<FontFace> Values() => _fonts!.All().ToList();
+    public virtual partial IEnumerable<FontFace> Values() => _fonts!.All();
 
     /// <summary>
     /// Implements <c>load()</c> (§3.4): loads the faces of the families in <paramref name="font"/> that cover a character of <paramref name="text"/>
@@ -128,6 +143,12 @@ public partial class FontFaceSet
             fonts.Sync();
             foreach (FontFace f in fonts.All().Where(f => string.Equals(f.Family, family, StringComparison.OrdinalIgnoreCase)))
             {
+                // A rule's face the renderer passed over is not one this font and text need, and it would never settle.
+                if (f.CssKey is not null && f.Status == FontFaceLoadStatus.Unloaded)
+                {
+                    continue;
+                }
+
                 matched.Add(f);
                 loads.Add(f.Load());
             }
@@ -156,7 +177,7 @@ public partial class FontFaceSet
                 {
                     throw new DomException("The font face '" + family + "' failed to load.", "NetworkError");
                 }
-                loaded &= f.Status == FontFaceLoadStatus.Loaded || (f.CssKey is not null && (fonts.Layout?.CheckFontFaces(family, text) ?? true));
+                loaded &= f.Status == FontFaceLoadStatus.Loaded || (f.Status != FontFaceLoadStatus.Loading && f.CssKey is not null && (fonts.Layout?.CheckFontFaces(family, text) ?? true));
             }
         }
         return loaded;

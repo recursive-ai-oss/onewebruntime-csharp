@@ -28,6 +28,10 @@ public sealed partial class Navigable
     private List<Navigable> _group = null!;
 
     private Navigable? _opener;
+
+    // On a window: it has opened another window with an opener, from itself or a frame, or was opened that way. A script may still hold the
+    // WindowProxy after the other window has closed or let go of its opener, so this is never cleared.
+    private bool _related;
     private bool _openedByScript;
 
     internal bool IsOpenedByScript => _openedByScript;
@@ -71,8 +75,11 @@ public sealed partial class Navigable
         _destroyed = true;
         _closed = true;
         Stop();
+        DiscardAllKept();
         _loading?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, _active.DocumentUrl, _loading.Status));
         _loading = null;
+        var documents = new List<ScriptingContext>();
+        CollectDocuments(documents);
         using (_active.MakeCurrent())
         {
             _unloading = true;
@@ -86,6 +93,7 @@ public sealed partial class Navigable
             }
         }
 
+        ReleaseWrappers(documents);
         _group.Remove(this);
         foreach (Navigable other in _group)
         {
@@ -108,6 +116,70 @@ public sealed partial class Navigable
     }
 
     private bool _destroyed;
+
+    // The host lets go of the page: the documents of this window, its frames and the windows it opened are discarded. No event is fired and no
+    // script runs, unlike <see cref="Close"/>.
+    internal void Abandon()
+    {
+        foreach (Navigable window in _group.ToArray())
+        {
+            if (window._destroyed)
+            {
+                continue;
+            }
+
+            window._destroyed = true;
+            window._closed = true;
+            window.Stop();
+            window._loading = null;
+            var engines = new List<ScriptingContext>();
+            window.AbandonTree(engines);
+            ReleaseWrappers(engines);
+            window.InitScripts.Clear();
+        }
+    }
+
+    private void AbandonTree(List<ScriptingContext> discarded)
+    {
+        foreach (Navigable child in _children)
+        {
+            child.Stop();
+            child.AbandonTree(discarded);
+        }
+
+        _children.Clear();
+        if (_active is not null)
+        {
+            discarded.Add(_active);
+            _active.Discard();
+        }
+    }
+
+    private void CollectDocuments(List<ScriptingContext> into)
+    {
+        foreach (Navigable child in _children)
+        {
+            child.CollectDocuments(into);
+        }
+
+        if (_active is not null)
+        {
+            into.Add(_active);
+        }
+    }
+
+    // An engine none of whose documents is left is done with. It remembers which script object stands for which host object, and through that a
+    // host object that lives on (a service shared by pages) would keep the whole engine.
+    private static void ReleaseWrappers(List<ScriptingContext> discarded)
+    {
+        foreach (ScriptingContext context in discarded)
+        {
+            if (context.Agent.LiveDocuments == 0)
+            {
+                context.Engine.ReleaseWrappers();
+            }
+        }
+    }
 
     /// <summary>
     /// Closes the window if its page lets it: <c>beforeunload</c> fires first and, when a listener asks to stay, the user is asked
@@ -137,6 +209,9 @@ public sealed partial class Navigable
         return true;
     }
 
+    /// <summary>Whether this host opens tabs with Meta rather than Control.</summary>
+    internal bool MetaKeyOpensTabs => _host.Windows?.MetaKeyOpensTabs ?? false;
+
     // window.close(): HTML §7.3.3. Only a window a page opened, or one with no history, closes, and only where a host can take the tab away.
     internal void CloseFromScript()
     {
@@ -159,7 +234,8 @@ public sealed partial class Navigable
     /// The rules for choosing a navigable (HTML §7.3.1.7) for a document of this window or frame: itself, a frame or window it may name, or a
     /// new window the host makes. Null when a new window is needed and there is no host for one or it is blocked.
     /// </summary>
-    internal Navigable? ChooseTarget(ScriptingContext source, string name, Uri? url, bool noOpener, bool noReferrer, out bool created, WindowFeatures? features = null)
+    internal Navigable? ChooseTarget(ScriptingContext source, string name, Uri? url, bool noOpener, bool noReferrer, out bool created, WindowFeatures? features = null,
+        WindowDisposition disposition = WindowDisposition.Default)
     {
         created = false;
         if (name.Length == 0 || IsKeyword(name, "_self"))
@@ -204,6 +280,7 @@ public sealed partial class Navigable
 
         var request = new WindowOpenRequest(this, url, blank ? string.Empty : name)
         {
+            Disposition = disposition,
             NoOpener = noOpener,
             NoReferrer = noReferrer,
             UserActivation = activated,
@@ -237,6 +314,7 @@ public sealed partial class Navigable
 
         if (!noOpener)
         {
+            window._related = top._related = true;
             window._opener = this;
             top._group.Add(window);
             window._group = top._group;
@@ -325,7 +403,7 @@ public sealed partial class Navigable
         DocumentCreated?.Invoke(context);
         old.Discard();
         SessionHistoryEntry entry = History.Entries[History.Index];
-        History.Entries[History.Index] = new SessionHistoryEntry(entry.Url, null, ScrollRestoration.Auto, context.DocumentId);
+        History.Entries[History.Index] = new SessionHistoryEntry(entry.Url, null, ScrollRestoration.Auto, context.DocumentId) { Origin = context.OriginString };
         _active = context;
         _proxies.Clear();
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
@@ -348,7 +426,7 @@ public sealed partial class Navigable
     {
         _active.Loop.QueueTask(TaskSource.DomManipulation, () =>
         {
-            if (IsClosed)
+            if (IsClosed || source.LeftBehind)
             {
                 return;
             }

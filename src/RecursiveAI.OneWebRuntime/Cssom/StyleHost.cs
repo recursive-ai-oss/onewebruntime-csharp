@@ -8,6 +8,7 @@ using RecursiveAI.OneHtml.Css;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneHtml.Selectors;
+using OneHtmlMediaQueryList = RecursiveAI.OneHtml.Css.MediaQueryList;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -67,6 +68,11 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         public bool Loading { get; set; }
 
+        // The fetch a link is waiting for and its address; the answer of any other fetch of the element is out of date.
+        public Task<FetchedText>? Pending { get; set; }
+
+        public string? PendingUrl { get; set; }
+
         public CSSStyleSheet? Sheet { get; set; }
     }
 
@@ -78,6 +84,12 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private readonly Dictionary<ulong, List<CSSStyleSheet>> _byRoot = [];
     private readonly List<WeakReference<MediaQueryList>> _lists = [];
     private bool _dirty = true;
+    // style and link elements whose loads do not hold scripts back (HTML "contributes a script-blocking style sheet"): script put them
+    // in or repointed them, or they were disabled or for other media when the parser created them.
+    private readonly HashSet<ulong> _nonBlocking = [];
+    // A style element may have gained an @import rule since the sheets were last brought in line with the tree.
+    private bool _newImports;
+    private Action? _whenNothingDelaysLoad;
     // Registered custom properties are part of the cascade's context: a new one starts it again.
     private int _stylesRegistrations;
     // Links inserted or repointed whose load has not been started yet.
@@ -96,6 +108,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         _host = host;
         _registrations.Add(host.Document.AddMutationHooks(this, "style"));
         _registrations.Add(host.Document.AddMutationHooks(this, "link"));
+        _registrations.Add(host.Document.AddMutationHooks(this, "style", ElementNamespace.Svg));
         if (!host.IsUnshown)
         {
             host.Seams.Media.Changed += OnMediaChanged;
@@ -120,6 +133,17 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     public override void InsertionSteps(MutableNode inserted)
     {
         _dirty = true;
+        if (inserted.LocalName is "style" or "link")
+        {
+            // Inside a parser call, and outside the scripts it runs, the parser is what inserts.
+            if (_host.Scripting?.Scripts is { ParserDepth: 0 } || inserted.HasAttribute("disabled") || !MediaMatches(inserted))
+            {
+                _nonBlocking.Add(inserted.Key);
+            }
+
+            NoteImports(inserted);
+        }
+
         if (inserted.IsConnected && inserted.LocalName == "link")
         {
             // HTML "link types" / stylesheet: fetching starts when the element becomes connected.
@@ -132,16 +156,76 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
     }
 
-    public override void RemovingSteps(MutableNode removed, MutableNode oldParent) => _dirty = true;
+    public override void RemovingSteps(MutableNode removed, MutableNode oldParent)
+    {
+        _dirty = true;
+        // A sheet that leaves the document no longer holds back what waits for it; told once it has left.
+        if (_entries.TryGetValue(removed.Key, out Entry? e) && (e.IsLink ? e.Loading : _importWaiters.Count > 0))
+        {
+            QueueBlockingChanged();
+        }
+    }
 
-    public override void ChildrenChangedSteps(MutableNode parent) => _dirty = true;
+    public override void ChildrenChangedSteps(MutableNode parent)
+    {
+        _dirty = true;
+        NoteImports(parent);
+    }
+
+    private void NoteImports(MutableNode element)
+    {
+        // @import comes before every rule, so the first text holds it; joining them all at each append would cost the square of their number.
+        if (element.Kind == NodeKind.Element && element.LocalName == "style" && !element.FirstChild.IsNull
+            && element.FirstChild.TextContent.Contains("@import", StringComparison.OrdinalIgnoreCase))
+        {
+            _newImports = true;
+        }
+    }
 
     public override void AttributeChangeSteps(MutableNode element, string localName, AttributeNamespace ns, string? oldValue, string? value)
     {
         _dirty = true;
-        if (element.LocalName == "link" && element.IsConnected && localName is "href" or "rel")
+        // A link that script points somewhere else no longer holds scripts back.
+        if (localName == "href" && element.LocalName == "link" && _host.Scripting?.Scripts is { ParserDepth: 0 })
+        {
+            _nonBlocking.Add(element.Key);
+        }
+
+        // HTML, when to fetch a stylesheet link. A disabled link is not fetched, and disabling one gives up the fetch under way.
+        if (element.LocalName == "link" && element.IsConnected && localName is "href" or "rel" or "type" or "disabled")
         {
             NoteLink(element);
+        }
+
+        // Scripts do not wait for a sheet whose media no longer match (HTML lets a browser give up on a sheet at any time).
+        if (localName == "media" && _entries.TryGetValue(element.Key, out Entry? e) && e.Loading)
+        {
+            QueueBlockingChanged();
+        }
+    }
+
+    // In a task of its own: these changes come from the middle of an edit or of a look at what is still loading.
+    private void QueueBlockingChanged() => _host.Loop?.QueueTask(TaskSource.Networking, BlockingChanged);
+
+    // The element no longer asks for the sheet it is waiting for: nothing waits for it, and its answer is dropped.
+    private void GiveUp(MutableNode link)
+    {
+        if (_entries.TryGetValue(link.Key, out Entry? e) && e.Loading)
+        {
+            StopWaiting(e);
+            // Asking for the same address again is a new request, with an event of its own.
+            e.Obtained = null;
+        }
+    }
+
+    private void StopWaiting(Entry e)
+    {
+        if (e.Loading)
+        {
+            e.Loading = false;
+            e.Pending = null;
+            e.PendingUrl = null;
+            QueueBlockingChanged();
         }
     }
 
@@ -579,6 +663,29 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
     // ---- adopted style sheets ----
 
+    // A node is about to be released. The mutable layer keeps the adopted and element sheets by node and does not drop them with it.
+    internal void Forget(MutableNode node)
+    {
+        ulong key = node.Key;
+        if (_adopted.Remove(key, out AdoptedList? list))
+        {
+            list.Clear();
+        }
+
+        if (_entries.Remove(key, out Entry? entry))
+        {
+            Drop(entry);
+        }
+
+        _motion.Remove(key);
+        _hidden.Remove(key);
+        _nonBlocking.Remove(key);
+        if (node.Kind == NodeKind.Element && node.LocalName == "link")
+        {
+            _preloads.RemoveWhere(p => p.Link == key);
+        }
+    }
+
     /// <summary>The <c>adoptedStyleSheets</c> list of a document or shadow root, created on first use.</summary>
     public AdoptedList AdoptedOf(MutableNode root)
     {
@@ -629,6 +736,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         if (HasRelToken(link.GetAttribute("rel"), "modulepreload"))
         {
+            GiveUp(link);
             _host.ModulePreload?.Invoke(link);
             return;
         }
@@ -640,12 +748,14 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         if (!HasStylesheetRel(link.GetAttribute("rel"), out bool alternate) || alternate || !IsStylesheetType(link.GetAttribute("type")))
         {
+            GiveUp(link);
             return;
         }
 
         string? url = ResolveUrl(link.GetAttribute("href") ?? string.Empty);
-        if (url is null)
+        if (url is null || link.HasAttribute("disabled"))
         {
+            GiveUp(link);
             return;
         }
 
@@ -656,11 +766,19 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             _entries[key] = e;
         }
 
+        // Its own request for this address is still out.
+        if (e.Loading && e.PendingUrl == url)
+        {
+            // Moving the element forgot which address it asked for; without it a later look would load it a second time.
+            e.Obtained = url;
+            return;
+        }
+
         bool asked = e.Obtained == url;
         e.Obtained = url;
         if (_linkText.ContainsKey(url))
         {
-            e.Loading = false;
+            StopWaiting(e);
             _dirty = true;
             if (!asked)
             {
@@ -674,11 +792,6 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                 });
             }
 
-            return;
-        }
-
-        if (e.Loading && e.Url == url)
-        {
             return;
         }
 
@@ -707,8 +820,17 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             fetch = Fetched(request, _host.DocumentObject.EncodingName);
         }
 
+        e.Pending = fetch;
+        e.PendingUrl = url;
+
+        // The load ends in an event at the element, which may be in no tree and in no script's hands by then.
+        Node held = _host.Wrap(link)!;
         fetch.ContinueWith(
-            (task, _) => loop.QueueTask(TaskSource.Networking, () => LinkFetched(link, url, task)),
+            (task, _) => loop.QueueTask(TaskSource.Networking, () =>
+            {
+                LinkFetched(link, url, task);
+                GC.KeepAlive(held);
+            }),
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
@@ -750,6 +872,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         var request = new ResourceRequest(new Uri(url), wanted)
         {
             Destination = destination == "fetch" ? string.Empty : destination,
+            InitiatorType = "link",
             Integrity = link.GetAttribute("integrity") ?? string.Empty,
             ReferrerPolicy = LinkReferrerPolicy(link),
             Nonce = CspNonce.Of(_host, link),
@@ -759,6 +882,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         };
         Hosting.ScriptingContext? scripting = _host.Scripting;
         string integrity = request.Integrity;
+        Node held = _host.Wrap(link)!;
         Fetched(request, wanted == ResourceKind.Style ? _host.DocumentObject.EncodingName : null).ContinueWith(
             (task, _) =>
             {
@@ -777,6 +901,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
                     {
                         Fire(link, task.IsCompletedSuccessfully ? "load" : "error");
                     }
+                    GC.KeepAlive(held);
                 });
             },
             null,
@@ -786,11 +911,10 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     }
 
     /// <summary>
-    /// HTML §4.2.4 "a style sheet that is blocking scripts": a <c>link</c> to a style sheet that is connected, not alternate or disabled, applies to
-    /// all media (an empty, <c>all</c> or <c>screen</c> <c>media</c> attribute) and is still being fetched. A parser-inserted script waits for it.
-    /// Other media queries are not evaluated here: a link with one does not block (a known difference).
+    /// A style sheet that holds rendering back: a <c>link</c> that is connected, not alternate or disabled, has an empty, <c>all</c> or
+    /// <c>screen</c> <c>media</c> attribute and is still being fetched.
     /// </summary>
-    internal bool HasScriptBlockingStyleSheet
+    internal bool HasRenderBlockingStyleSheet
     {
         get
         {
@@ -807,8 +931,97 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
     }
 
-    /// <summary>Raised on the event loop after a linked style sheet finished loading or failed (the point where it stops blocking scripts).</summary>
+    /// <summary>
+    /// HTML §4.2.7 "a style sheet that is blocking scripts": the parser made a <c>link</c> or a <c>style</c> element with an <c>@import</c>
+    /// whose sheets are still on their way, its media match, and it is connected and not disabled.
+    /// </summary>
+    internal bool HasScriptBlockingStyleSheet
+    {
+        get
+        {
+            DiscoverLoads();
+            foreach (Entry e in _entries.Values)
+            {
+                if (IsLoading(e) && !e.Node.HasAttribute("disabled") && !_nonBlocking.Contains(e.Node.Key) && MediaMatches(e.Node))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>True while a style sheet or one it imports is on its way: the document's <c>load</c> event waits, whatever the media.</summary>
+    internal bool HasLoadDelayingStyleSheet
+    {
+        get
+        {
+            DiscoverLoads();
+            foreach (Entry e in _entries.Values)
+            {
+                if (IsLoading(e))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Runs <paramref name="then"/> once, when no style sheet delays the <c>load</c> event; one caller at a time.</summary>
+    internal void WhenNoLoadDelayingStyleSheet(Action then) => _whenNothingDelaysLoad = then;
+
+    // Links and imports that the running script or the parser added have started by the time anyone asks what is on its way.
+    private void DiscoverLoads()
+    {
+        StartPendingLinks();
+        if (_newImports)
+        {
+            _newImports = false;
+            Sync();
+        }
+    }
+
+    private bool IsLoading(Entry e) => (e.IsLink ? e.Loading && !e.Failed : e.Sheet is not null && _importWaiters.Count > 0 && ImportsPending(e.Sheet, 0))
+        && !e.Node.IsStale && e.Node.IsConnected;
+
+    private bool ImportsPending(CSSStyleSheet sheet, int depth)
+    {
+        if (depth >= MaxImportDepth || !sheet.MayImport)
+        {
+            return false;
+        }
+
+        foreach (CSSRule r in sheet.Store.Items)
+        {
+            if (r is CSSImportRule rule
+                && (rule.ImportedSheet is { } imported ? ImportsPending(imported, depth + 1)
+                    : ResolveUrl(rule.Href, sheet.HrefCore) is { } url && _importWaiters.ContainsKey(url)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool MediaMatches(MutableNode element) =>
+        element.GetAttribute("media") is not { Length: > 0 } media || OneHtmlMediaQueryList.Parse(media).Matches(Features);
+
+    /// <summary>Raised on the event loop when a style sheet finished loading or failed, or left the document while on its way.</summary>
     internal event Action? ScriptBlockingChanged;
+
+    private void BlockingChanged()
+    {
+        ScriptBlockingChanged?.Invoke();
+        if (_whenNothingDelaysLoad is { } then && !HasLoadDelayingStyleSheet)
+        {
+            _whenNothingDelaysLoad = null;
+            then();
+        }
+    }
 
     private Task<FetchedText> Fetched(ResourceRequest request, string? environment = null) => _host.Scripting?.PolicyRefuses(request) == true
         ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the style sheet."))
@@ -822,13 +1035,19 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         }
         finally
         {
-            ScriptBlockingChanged?.Invoke();
+            BlockingChanged();
         }
     }
 
     private void LinkFetchedCore(MutableNode link, string url, Task<FetchedText> task)
     {
-        Entry? e = _entries.TryGetValue(link.Key, out Entry? found) && found.Url == url ? found : null;
+        _entries.TryGetValue(link.Key, out Entry? e);
+        // HTML, process the linked resource: nothing comes of an answer once the element has given the fetch up or asked again.
+        if (e is not null && !ReferenceEquals(e.Pending, task))
+        {
+            return;
+        }
+
         if (link.IsStale)
         {
             if (e is not null)
@@ -848,17 +1067,23 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             // HTML §4.6.7 "stylesheet": the sheets it imports are critical subresources, so the link is loaded (and stops
             // blocking scripts) only when they have arrived.
             Sync();
-            if (_importWaiters.Count == 0)
+            if (!ImportsOutstanding())
             {
                 Loaded();
             }
             else
             {
-                _afterImports.Add(() =>
+                Node waiting = _host.Wrap(link)!;
+                _afterImports.Add((ImportsOutstanding, () =>
                 {
-                    Loaded();
-                    ScriptBlockingChanged?.Invoke();
-                });
+                    GC.KeepAlive(waiting);
+                    if (e is null || ReferenceEquals(e.Pending, task))
+                    {
+                        Loaded();
+                        BlockingChanged();
+                    }
+                }
+                ));
             }
         }
         else
@@ -873,6 +1098,9 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
             Fire(link, "error");
         }
+
+        // The imports of this link's own sheet, not those other sheets of the document wait for.
+        bool ImportsOutstanding() => e?.Sheet is { } sheet && ImportsPending(sheet, 0);
 
         void Loaded()
         {
@@ -899,7 +1127,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     private const int MaxImportDepth = 8;
 
     private readonly Dictionary<string, List<Action>> _importWaiters = new(StringComparer.Ordinal);
-    private readonly List<Action> _afterImports = [];
+    private readonly List<(Func<bool> Outstanding, Action Done)> _afterImports = [];
 
     /// <summary>
     /// CSSOM §6.4.2 / CSS Cascade §2: fetches the sheet of each top-level <c>@import</c> rule of <paramref name="sheet"/> through the resolver
@@ -993,6 +1221,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         if (!task.IsCompletedSuccessfully)
         {
             ImportsSettled();
+            BlockingChanged();
             return;
         }
 
@@ -1011,21 +1240,17 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
         ImportsChanged();
 
         ImportsSettled();
+        BlockingChanged();
     }
 
-    // Links waiting for their imports are told once no import is on its way.
+    // Each link waiting for its imports is told once none of its own is on its way.
     private void ImportsSettled()
     {
-        if (_importWaiters.Count > 0 || _afterImports.Count == 0)
+        List<(Func<bool> Outstanding, Action Done)> ready = _afterImports.FindAll(static w => !w.Outstanding());
+        _afterImports.RemoveAll(ready.Contains);
+        foreach ((_, Action done) in ready)
         {
-            return;
-        }
-
-        Action[] ready = [.. _afterImports];
-        _afterImports.Clear();
-        foreach (Action a in ready)
-        {
-            a();
+            done();
         }
     }
 
@@ -1190,7 +1415,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
             return "*";
         }
 
-        return HasTime(style.GetComputedValue("transition-duration")) || HasTime(style.GetComputedValue("transition-delay"))
+        return MayHaveTime(style, "transition-duration") || MayHaveTime(style, "transition-delay")
             ? style.GetComputedValue("transition-property") is var names && names != "none" ? names : string.Empty
             : string.Empty;
     }
@@ -1262,6 +1487,13 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     // A list of times that are not all zero.
     private static bool HasTime(string times) => times.AsSpan().IndexOfAnyInRange('1', '9') >= 0;
 
+    private static readonly System.Buffers.SearchValues<char> s_zeroTimes = System.Buffers.SearchValues.Create("0.ms, ");
+
+    // Almost every element has the initial 0s, and asking for a time's computed value parses it: that is kept for values that are not
+    // written as zeros.
+    private static bool MayHaveTime(ComputedStyle style, string property) =>
+        style.GetValue(property) is not { } value || (value.Text.AsSpan().IndexOfAnyExcept(s_zeroTimes) >= 0 && HasTime(style.GetComputedValue(property)));
+
     private DocumentStyles CurrentStyles(out WorkingSnapshot snapshot)
     {
         Sync();
@@ -1316,7 +1548,7 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
 
         StyleSourceOptions options = _host.Document.CreateStyleSourceOptions(snapshot, new StyleSourceOptions
         {
-            BaseUrl = _host.DocumentUrl?.AbsoluteUri,
+            BaseUrl = _host.DocumentUrl is { Scheme: "about" } ? _host.DocumentObject.BaseUrl : _host.DocumentUrl?.AbsoluteUri,
             Resolver = url => _linkText.TryGetValue(url, out string? t) ? new StylesheetResource(t) : null,
         });
         context = context.WithFormState(form);
@@ -1393,6 +1625,8 @@ internal sealed partial class StyleHost : MutationHooks, IDisposable
     {
         // The next rendering update evaluates the lists; computed styles pick the new features up on their next read.
         _host.Loop?.NoteWork();
+        // A sheet on its way for media that no longer match stops holding scripts back.
+        QueueBlockingChanged();
     }
 
     private readonly HashSet<MediaQueryList> _listened = [];

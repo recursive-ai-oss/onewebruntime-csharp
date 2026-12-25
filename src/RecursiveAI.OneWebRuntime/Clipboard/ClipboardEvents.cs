@@ -57,9 +57,9 @@ internal static class ClipboardEvents
         }
 
         store.Mode = DataStoreMode.Disabled;
-        if (entries.Count > 0)
+        if (entries.Count > 0 && !Write(clipboard, entries))
         {
-            Observe(clipboard.WriteAsync(entries, CancellationToken.None));
+            return false;
         }
 
         if (cut && notCanceled && control is not null)
@@ -163,6 +163,23 @@ internal static class ClipboardEvents
         }
 
         Html.Fire.Dispatch(control, new InputEvent("input", new InputEventInit { Bubbles = true, Composed = true, InputType = inputType, Data = replacement.Length > 0 ? replacement : null }));
+    }
+
+    // False when the host's clipboard refused the data at once: nothing is removed then, and the page's command fails.
+    private static bool Write(IClipboardHost clipboard, IReadOnlyList<ClipboardEntry> entries)
+    {
+        try
+        {
+            ValueTask written = clipboard.WriteAsync(entries, CancellationToken.None);
+            Observe(written);
+            return !written.IsFaulted && !written.IsCanceled;
+        }
+#pragma warning disable CA1031 // Whatever the host's clipboard failed with, the command fails and no more.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return false;
+        }
     }
 
     // The host's write may finish later; a failure is the host's to report, not the page's.

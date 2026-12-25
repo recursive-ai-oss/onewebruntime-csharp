@@ -24,8 +24,13 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     /// <inheritdoc/>
     AnimationHandle IAnimationLayout.Animate(MutableNode target, string? pseudoElement, IReadOnlyList<KeyframeData> keyframes, TimingData timing, CompositeOperation composite, double timelineOrigin, bool play)
     {
+        if (!Ready())
+        {
+            throw new RecursiveAI.OneWebRuntime.Dom.DomException("The document has ended.", "InvalidStateError");
+        }
         PageTimeline timeline = TimelineOf(timelineOrigin);
         _scriptAnimated.Add(target.Key);
+        AnimationChanged();
         return Guard(() => HandleOf(_page.Animate(_page.NodeOf(target), PseudoOf(pseudoElement), ToModel(keyframes), ToModel(timing), ToModel(composite), timeline, play)));
     }
 
@@ -44,6 +49,10 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     IReadOnlyList<AnimationHandle> IAnimationLayout.GetPseudoElementAnimations(MutableNode target, string pseudoElement)
     {
         var result = new List<AnimationHandle>();
+        if (!Ready())
+        {
+            return result;
+        }
         foreach (PageAnimation a in _page.GetAnimations(target, true))
         {
             if (a.Target is { IsNull: false } n && _page.MutableNodeOf(n) == target && PseudoName(a.PseudoElement) == pseudoElement)
@@ -74,12 +83,16 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
             default:
                 return null;
         }
-        return _page.GetAnimatedValue(element, property, pseudo);
+        return Ready() ? _page.GetAnimatedValue(element, property, pseudo) : null;
     }
 
     /// <inheritdoc/>
     IReadOnlyList<AnimationHandle> IAnimationLayout.GetAnimations(MutableNode? target, bool subtree)
     {
+        if (!Ready())
+        {
+            return [];
+        }
         IReadOnlyList<PageAnimation> list = target is { } t ? _page.GetAnimations(t, subtree) : _page.GetAnimations();
         var result = new List<AnimationHandle>(list.Count);
         foreach (PageAnimation a in list)
@@ -121,19 +134,67 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     void IAnimationLayout.Advance(double timestamp)
     {
         // Frames are told on the origin input is stamped from (PageInput), and document.timeline counts from it too.
-        _page.Advance(Math.Max(0, timestamp - TimeOrigin));
-        if (_page.IsAnimating)
+        bool wasAnimating = _page.IsAnimating;
+        bool pending = _page.HasPendingChanges;
+        if (!Ready())
         {
-            // Another frame is due while an animation runs.
+            return;
+        }
+        InputOutcome changed;
+        try
+        {
+            changed = _page.Advance(Math.Max(0, timestamp - TimeOrigin), Stop);
+        }
+        catch (OperationCanceledException) when (Stopped)
+        {
+            return;
+        }
+        bool again = _page.IsAnimating || (changed & InputOutcome.Scrolled) != 0;
+        // The last step of an animation moves what it animates too, though no further frame is due.
+        if (!again && !wasAnimating && changed == InputOutcome.None)
+        {
+            return;
+        }
+
+        // A running animation need not change anything at a frame: during a delay, between the steps of a step easing, on an element that
+        // is not rendered. Ask for the next frame and leave the version alone, so that nothing is observed again.
+        if (again && !pending && changed == InputOutcome.None)
+        {
+            SyncMedia();
+            Changed?.Invoke();
+            return;
+        }
+
+        if (again)
+        {
+            // Another frame is due while an animation runs, and after a smooth scroll's step: its scroll events are fired in that one.
             Touched();
         }
+        else
+        {
+            _version++;
+        }
+
+        // Without Relaid only transforms and opacity changed; anything else, or an edit this showed, counts.
+        if (!pending && (changed & ~InputOutcome.Animated) == 0)
+        {
+            _compositedFrames++;
+            _animatedFrames++;
+        }
+    }
+
+    // Script changed an animation: what a query answers may differ, but what moved in the layout is counted by the frame that shows it.
+    private void AnimationChanged()
+    {
+        _version++;
+        _compositedFrames++;
     }
 
     private PageAnimationHandle HandleOf(PageAnimation a)
     {
         if (!_handles.TryGetValue(a, out PageAnimationHandle? h))
         {
-            h = new PageAnimationHandle(a, _page, _scriptAnimated);
+            h = new PageAnimationHandle(a, _page, _scriptAnimated, AnimationChanged);
             _handles.Add(a, h);
         }
         return h;
@@ -201,7 +262,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
     private static CompositeOperation FromModel(AnimationComposite c) => c switch { AnimationComposite.Add => CompositeOperation.Add, AnimationComposite.Accumulate => CompositeOperation.Accumulate, _ => CompositeOperation.Replace };
 
-    private sealed class PageAnimationHandle(PageAnimation a, InteractivePage page, HashSet<ulong> scriptAnimated) : AnimationHandle
+    private sealed class PageAnimationHandle(PageAnimation a, InteractivePage page, HashSet<ulong> scriptAnimated, Action changed) : AnimationHandle
     {
         public override AnimationOriginKind Origin => (AnimationOriginKind)(int)a.Origin;
 
@@ -229,6 +290,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
             }
 
             Guard(() => a.SetTarget(target is { } t ? page.NodeOf(t) : default, PseudoOf(pseudoElement)));
+                changed();
             }
             catch (ArgumentException e)
             {
@@ -244,6 +306,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
                 try
                 {
                     Guard(() => a.Timeline = value == 0 ? page.DocumentTimeline : page.CreateTimeline(value));
+                    changed();
                 }
                 catch (ArgumentException e)
                 {
@@ -255,19 +318,31 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
         public override double CurrentTime
         {
             get => a.CurrentTime;
-            set => Guard(() => a.CurrentTime = value);
+            set
+            {
+                Guard(() => a.CurrentTime = value);
+                changed();
+            }
         }
 
         public override double StartTime
         {
             get => a.StartTime;
-            set => Guard(() => a.StartTime = value);
+            set
+            {
+                Guard(() => a.StartTime = value);
+                changed();
+            }
         }
 
         public override double PlaybackRate
         {
             get => a.PlaybackRate;
-            set => Guard(() => a.PlaybackRate = value);
+            set
+            {
+                Guard(() => a.PlaybackRate = value);
+                changed();
+            }
         }
 
         public override Animations.AnimationPlayState PlayState => (Animations.AnimationPlayState)(int)a.PlayState;
@@ -279,20 +354,48 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
         public override CompositeOperation Composite
         {
             get => FromModel(a.Composite);
-            set => a.Composite = ToModel(value);
+            set
+            {
+                a.Composite = ToModel(value);
+                changed();
+            }
         }
 
-        public override void Play() => Guard(a.Play);
+        public override void Play()
+        {
+            Guard(a.Play);
+            changed();
+        }
 
-        public override void Pause() => Guard(a.Pause);
+        public override void Pause()
+        {
+            Guard(a.Pause);
+            changed();
+        }
 
-        public override void Reverse() => Guard(a.Reverse);
+        public override void Reverse()
+        {
+            Guard(a.Reverse);
+            changed();
+        }
 
-        public override void Finish() => Guard(a.Finish);
+        public override void Finish()
+        {
+            Guard(a.Finish);
+            changed();
+        }
 
-        public override void Cancel() => Guard(a.Cancel);
+        public override void Cancel()
+        {
+            Guard(a.Cancel);
+            changed();
+        }
 
-        public override void UpdatePlaybackRate(double rate) => Guard(() => a.UpdatePlaybackRate(rate));
+        public override void UpdatePlaybackRate(double rate)
+        {
+            Guard(() => a.UpdatePlaybackRate(rate));
+            changed();
+        }
 
         public override void Persist() => Guard(a.Persist);
 
@@ -300,7 +403,11 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
 
         public override TimingData GetTiming() => FromModel(a.GetTiming());
 
-        public override void SetTiming(TimingData timing) => Guard(() => a.SetTiming(ToModel(timing)));
+        public override void SetTiming(TimingData timing)
+        {
+            Guard(() => a.SetTiming(ToModel(timing)));
+            changed();
+        }
 
         public override ComputedTimingData GetComputedTiming()
         {
@@ -337,10 +444,23 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
             return result;
         }
 
-        public override void SetKeyframes(IReadOnlyList<KeyframeData> keyframes) => Guard(() => a.SetKeyframes(ToModel(keyframes)));
+        public override void SetKeyframes(IReadOnlyList<KeyframeData> keyframes)
+        {
+            Guard(() => a.SetKeyframes(ToModel(keyframes)));
+            changed();
+        }
     }
 
     // ---- CSS Font Loading ----
+
+    /// <summary>
+    /// For a host whose font files can arrive after layout asked for them (its reader answers "not there" meanwhile): given the addresses an
+    /// <c>@font-face</c> rule names as its sources, as written, says how the face stands where the host knows better than the renderer, or
+    /// null. <c>document.fonts</c> then shows such a face as loading rather than failed; see
+    /// <see cref="Hosting.ScriptingContext.UpdateFontFaces"/>. Once a face was answered as loading, answer it as loaded or failed when its
+    /// fetch ends: it stays loading otherwise.
+    /// </summary>
+    public Func<IReadOnlyList<string>, FontLoadState?>? FontSourceState { get; set; }
 
     private event Action? FontFacesChangedCore;
 
@@ -351,13 +471,13 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     }
 
     /// <inheritdoc/>
-    IReadOnlyList<PageFontFaceData> IFontLayout.GetFontFaces() => ToData(_page.GetFontFaces());
+    IReadOnlyList<PageFontFaceData> IFontLayout.GetFontFaces() => Ready() ? ToData(_page.GetFontFaces()) : [];
 
     /// <inheritdoc/>
-    IReadOnlyList<PageFontFaceData> IFontLayout.LoadFontFaces(string family, string text) => ToData(_page.LoadFontFaces(family, text));
+    IReadOnlyList<PageFontFaceData> IFontLayout.LoadFontFaces(string family, string text) => Ready() ? ToData(_page.LoadFontFaces(family, text)) : [];
 
     /// <inheritdoc/>
-    bool IFontLayout.CheckFontFaces(string family, string text) => _page.CheckFontFaces(family, text);
+    bool IFontLayout.CheckFontFaces(string family, string text) => Ready() && _page.CheckFontFaces(family, text);
 
     /// <inheritdoc/>
     bool IFontLayout.TryDequeueFontFaceChange(out FontFaceChangeData change)
@@ -381,7 +501,7 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
     /// <inheritdoc/>
     bool IFontLayout.IsUsableFont(byte[] data) => FontLoader.Load(data, _fonts.Catalog.Limits).Face is not null;
 
-    private static List<PageFontFaceData> ToData(IReadOnlyList<PageFontFace> faces)
+    private List<PageFontFaceData> ToData(IReadOnlyList<PageFontFace> faces)
     {
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         var list = new List<PageFontFaceData>(faces.Count);
@@ -392,10 +512,10 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
         return list;
     }
 
-    private static PageFontFaceData ToData(PageFontFace f) => ToData(f, null);
+    private PageFontFaceData ToData(PageFontFace f) => ToData(f, null);
 
     // A face is identified by its descriptors and sources, as the renderer matches them across a rebuild; the nth identical rule gets suffix n.
-    private static PageFontFaceData ToData(PageFontFace f, Dictionary<string, int>? seen)
+    private PageFontFaceData ToData(PageFontFace f, Dictionary<string, int>? seen)
     {
         string key = f.Family + "|" + f.Style + "|" + f.Weight + "|" + f.Stretch + "|" + f.UnicodeRange + "|" + string.Join(",", f.Sources.Select(s => s.Value));
         if (seen is not null)
@@ -405,7 +525,8 @@ public sealed partial class OneRenderLayoutProvider : IAnimationLayout, IFontLay
         }
         // The descriptors as the rule wrote them (CSS Font Loading 3 §2.1), not the renderer's normalized forms.
         string D(string name) => f.GetDescriptorText(name) ?? "normal";
-        return new PageFontFaceData(key, f.Family, D("font-style"), D("font-weight"), D("font-stretch"), D("unicode-range"), f.GetDescriptorText("font-display") ?? "auto", (FontLoadState)(int)f.Status,
+        return new PageFontFaceData(key, f.Family, D("font-style"), D("font-weight"), D("font-stretch"), D("unicode-range"), f.GetDescriptorText("font-display") ?? "auto",
+            FontSourceState?.Invoke([.. f.Sources.Select(s => s.Value)]) ?? (FontLoadState)(int)f.Status,
             new FontDescriptorTexts(D("ascent-override"), D("descent-override"), D("line-gap-override"), D("font-feature-settings"), D("font-variation-settings")));
     }
 }

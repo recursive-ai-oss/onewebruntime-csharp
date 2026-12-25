@@ -11,7 +11,7 @@ namespace RecursiveAI.OneWebRuntime.Timing;
 /// environment is created, and the buffer of marks and measures. The clock is the host's <see cref="Host.IClock"/>, so its resolution is
 /// the host's; a test host with a manual clock gets exact values.
 /// </summary>
-/// <remarks>Threading: event-loop thread only. Resource, paint and event timing entries are not produced.</remarks>
+/// <remarks>Threading: event-loop thread only. Event timing entries are not produced.</remarks>
 public partial class Performance
 {
     private static readonly string[] LegacyTimingNames =
@@ -26,6 +26,12 @@ public partial class Performance
     private readonly List<PerformanceEntry> _buffer = [];
     private readonly List<PerformanceObserver> _observers = [];
     private bool _observerTaskQueued;
+    internal const int DefaultResourceBufferSize = 250;
+    private readonly List<PerformanceEntry> _overflow = [];
+    private int _resourceBufferSize = DefaultResourceBufferSize;
+    private int _resources;
+    private bool _fullQueued;
+    private readonly List<PerformanceEntry> _observedOnly = [];
 
     internal Performance(ScriptingContext context)
         : this()
@@ -68,7 +74,88 @@ public partial class Performance
         return Filter(name, type);
     }
 
-    private List<PerformanceEntry> Filter(string? name, string? type) => FilterEntries(_buffer, name, type);
+    private List<PerformanceEntry> Filter(string? name, string? type)
+    {
+        DrainResources();
+        return FilterEntries(_buffer, name, type);
+    }
+
+    /// <summary>Makes the entries of the fetches that have ended since the last look.</summary>
+    internal void DrainResources()
+    {
+        if (_context is null || _context.FinishedFetches.IsEmpty)
+        {
+            return;
+        }
+
+        while (_context.FinishedFetches.TryDequeue(out FetchRecord? record))
+        {
+            var entry = PerformanceResourceTiming.Make(record, _context);
+            bool observed = false;
+            foreach (PerformanceObserver o in _observers)
+            {
+                observed |= o.Offer(entry);
+            }
+
+            if (observed)
+            {
+                QueueObserverTask();
+            }
+
+            if (!_fullQueued && _resources < _resourceBufferSize)
+            {
+                _buffer.Add(entry);
+                _resources++;
+            }
+            else
+            {
+                // Resource Timing §4.3 "add a PerformanceResourceTiming entry": the page may make room when told the buffer is full.
+                _overflow.Add(entry);
+                if (!_fullQueued)
+                {
+                    _fullQueued = true;
+                    Env.Loop.QueueTask(TaskSource.Miscellaneous, BufferFull);
+                }
+            }
+        }
+
+        UpdateResourceRoom();
+    }
+
+    private void BufferFull()
+    {
+        while (_overflow.Count > 0)
+        {
+            if (_resources >= _resourceBufferSize)
+            {
+                DispatchEvent(new Event("resourcetimingbufferfull"));
+            }
+
+            int moved = 0;
+            while (moved < _overflow.Count && _resources < _resourceBufferSize)
+            {
+                _buffer.Add(_overflow[moved++]);
+                _resources++;
+            }
+
+            _overflow.RemoveRange(0, moved);
+            if (moved == 0)
+            {
+                _overflow.Clear();
+            }
+        }
+
+        _fullQueued = false;
+        UpdateResourceRoom();
+    }
+
+    private void UpdateResourceRoom()
+    {
+        if (_context is not null)
+        {
+            _context.ResourceRoom = (int)System.Math.Max(0, (long)_resourceBufferSize - _resources);
+        }
+    }
 
     internal static List<PerformanceEntry> FilterEntries(List<PerformanceEntry> source, string? name, string? type)
     {
@@ -247,7 +334,61 @@ public partial class Performance
     internal void Unregister(PerformanceObserver observer) => _observers.Remove(observer);
 
     /// <summary>The buffered entries of a type, for an observer that asked for <c>buffered</c> entries.</summary>
-    internal List<PerformanceEntry> BufferedOfType(string type) => FilterEntries(_buffer, null, type);
+    internal List<PerformanceEntry> BufferedOfType(string type)
+    {
+        List<PerformanceEntry> entries = Filter(null, type);
+        entries.AddRange(FilterEntries(_observedOnly, null, type));
+        return entries;
+    }
+
+    /// <summary>A paint, largest paint, layout shift or long task happened. All but paints are only for observers (Timing Entry Types registry).</summary>
+    internal void AddRenderingEntry(PerformanceEntry entry)
+    {
+        bool observed = false;
+        foreach (PerformanceObserver o in _observers)
+        {
+            observed |= o.Offer(entry);
+        }
+
+        if (observed)
+        {
+            QueueObserverTask();
+        }
+
+        if (entry is PerformancePaintTiming)
+        {
+            _buffer.Add(entry);
+            return;
+        }
+
+        // The registry's buffer sizes: 150 largest paints and layout shifts, 200 long tasks; the oldest are kept.
+        int limit = entry is PerformanceLongTaskTiming ? 200 : 150;
+        int held = 0;
+        foreach (PerformanceEntry e in _observedOnly)
+        {
+            held += e.GetType() == entry.GetType() ? 1 : 0;
+        }
+
+        if (held < limit)
+        {
+            _observedOnly.Add(entry);
+        }
+    }
+
+    /// <summary>The entry of a resource; null when there is none.</summary>
+    internal PerformanceResourceTiming? ResourceNamed(string url)
+    {
+        DrainResources();
+        foreach (PerformanceEntry e in _buffer)
+        {
+            if (e is PerformanceResourceTiming resource and not PerformanceNavigationTiming && resource.Name == url)
+            {
+                return resource;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>"Queue a PerformanceEntry" (§5.1): hand the entry to every observer that watches its type and make sure the notify task is queued.</summary>
     private void QueueEntry(PerformanceEntry entry)

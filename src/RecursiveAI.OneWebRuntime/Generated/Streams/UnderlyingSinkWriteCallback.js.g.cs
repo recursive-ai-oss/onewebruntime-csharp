@@ -50,6 +50,7 @@ internal static class UnderlyingSinkWriteCallbackJs
         {
             try
             {
+                using System.IDisposable? scope = realm.EnterScript?.Invoke();
                 var result = realm.InvokeCallback(callback, thisValue, Out.Any(realm, chunk), Out.Platform(realm, controller));
                 return Conv.PromiseTask(realm, result);
             }

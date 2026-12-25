@@ -4,3 +4,26 @@ partial interface Element {
     // Does nothing to a scrolling box that already shows the element whole.
     undefined scrollIntoViewIfNeeded(optional boolean centerIfNeeded = true);
 };
+
+// Tracking Preference Expression, never finished; browsers report null without a preference.
+partial interface Navigator {
+    readonly attribute DOMString? doNotTrack;
+};
+
+// The prefixed names of the animation frame methods, which old scripts still look for first.
+partial interface Window {
+    unsigned long webkitRequestAnimationFrame(FrameRequestCallback callback);
+    undefined webkitCancelAnimationFrame(unsigned long handle);
+};
+
+// The wheel deltas from before deltaX and deltaY, which old map and slider scripts still read: 120 for a notch, positive upwards.
+partial interface WheelEvent {
+    readonly attribute long wheelDelta;
+    readonly attribute long wheelDeltaX;
+    readonly attribute long wheelDeltaY;
+};
+
+partial dictionary WheelEventInit {
+    long wheelDeltaX = 0;
+    long wheelDeltaY = 0;
+};

@@ -18,6 +18,10 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
     private ICanvasSurface? _surface;
     private bool _surfaceFailed;
     private string? _mode;
+
+    // A canvas nobody asked for a context has nothing on it.
+    internal bool HasContext => _mode is not null;
+
     private Canvas2DEngine? _engine;
     private CanvasRenderingContext2D? _context2D;
     private ImageBitmapRenderingContext? _bitmapContext;
@@ -37,6 +41,23 @@ public partial class HTMLCanvasElement : ICanvasBitmapOwner
         ComputedValue("font-size") is { } f && CanvasStyleValues.TryParseLength(f, 16, out double px) && px > 0 ? px : 16;
 
     bool ICanvasBitmapOwner.RightToLeft => ComputedValue("direction") == "rtl";
+
+    // HTML: the nearest lang attribute from the element up, through shadow hosts.
+    string ICanvasBitmapOwner.Language
+    {
+        get
+        {
+            for (RecursiveAI.OneHtml.Mutation.MutableNode n = MNode; !n.IsNull; n = n.Parent.IsNull ? n.Host : n.Parent)
+            {
+                if (n.Kind == RecursiveAI.OneHtml.NodeKind.Element && n.GetAttribute("lang") is { } lang)
+                {
+                    return lang;
+                }
+            }
+
+            return string.Empty;
+        }
+    }
 
     ICanvasSurface? ICanvasBitmapOwner.Surface => Surface;
 

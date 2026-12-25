@@ -20,7 +20,7 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <c>CLOSED</c>); a network error or the end of the stream reconnects after firing <c>error</c>.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
-public partial class EventSource
+public partial class EventSource : Hosting.IPageConnection
 {
     /// <summary>The reconnection time in milliseconds a new source starts with (HTML §9.2.? "reconnection time", implementation-defined).</summary>
     internal const long DefaultReconnectionTime = 3000;
@@ -34,6 +34,7 @@ public partial class EventSource
     private long _epoch;
     private Action<object?>? _abortFetch;
     private IDisposable? _timer;
+    private ushort? _suspended;
     private string _eventOrigin = "null";
 
     // HTML §9.2.2 constructor.
@@ -51,6 +52,35 @@ public partial class EventSource
         _withCredentials = eventSourceInitDict?.WithCredentials ?? false;
         _eventOrigin = parsed.SerializeOrigin();
         Connect();
+        ((_context.Loop as Hosting.HtmlEventLoop)?.Owner as Hosting.ScriptingContext)?.TrackConnection(this);
+    }
+
+    bool Hosting.IPageConnection.IsOpen => _readyState != Closed;
+
+    // HTML "unloading document cleanup steps": the stream of a document that goes away is closed, without an event.
+    void Hosting.IPageConnection.Disappear() => Close();
+
+    // A page kept for going back to holds no connection. In Chrome 156 such a page finds its stream as it left it, so the connection is
+    // made again without an event, from the last event it had.
+    void Hosting.IPageConnection.Suspend()
+    {
+        if (_readyState == Closed)
+        {
+            return;
+        }
+
+        _suspended = _readyState;
+        _epoch++;
+        Stop();
+    }
+
+    void Hosting.IPageConnection.Resume()
+    {
+        if (_suspended is { } was)
+        {
+            _suspended = null;
+            Connect(resuming: was == Open);
+        }
     }
 
     /// <summary>The resolved URL of the event stream (<c>url</c>).</summary>
@@ -67,6 +97,12 @@ public partial class EventSource
     {
         _epoch++;
         _readyState = Closed;
+        _suspended = null;
+        Stop();
+    }
+
+    private void Stop()
+    {
         _timer?.Dispose();
         _timer = null;
         _abortFetch?.Invoke(null);
@@ -74,14 +110,14 @@ public partial class EventSource
     }
 
     // HTML §9.2.? "reestablish the connection" / initial connection: queue the fetch in a networking task.
-    private void Connect()
+    private void Connect(bool resuming = false)
     {
         long epoch = ++_epoch;
-        _readyState = Connecting;
-        _ = RunAsync(epoch);
+        _readyState = resuming ? Open : Connecting;
+        _ = RunAsync(epoch, resuming);
     }
 
-    private async Task RunAsync(long epoch)
+    private async Task RunAsync(long epoch, bool resuming)
     {
         FetchController? controller = null;
         try
@@ -139,7 +175,11 @@ public partial class EventSource
 
             // HTML "announce the connection".
             _readyState = Open;
-            DispatchEvent(new Event("open"));
+            if (!resuming)
+            {
+                DispatchEvent(new Event("open"));
+            }
+
             if (epoch != _epoch)
             {
                 return;

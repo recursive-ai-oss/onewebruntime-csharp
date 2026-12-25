@@ -20,55 +20,42 @@ public partial class NavigateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
 
     /// <summary>The IDL attribute <c>navigationType</c> (read-only).</summary>
     public virtual partial NavigationType NavigationType { get; }
-    public virtual partial NavigationType NavigationType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.NavigationType");
 
     /// <summary>The IDL attribute <c>destination</c> (read-only).</summary>
     public virtual partial NavigationDestination Destination { get; }
-    public virtual partial NavigationDestination Destination => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Destination");
 
     /// <summary>The IDL attribute <c>canIntercept</c> (read-only).</summary>
     public virtual partial bool CanIntercept { get; }
-    public virtual partial bool CanIntercept => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.CanIntercept");
 
     /// <summary>The IDL attribute <c>userInitiated</c> (read-only).</summary>
     public virtual partial bool UserInitiated { get; }
-    public virtual partial bool UserInitiated => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.UserInitiated");
 
     /// <summary>The IDL attribute <c>hashChange</c> (read-only).</summary>
     public virtual partial bool HashChange { get; }
-    public virtual partial bool HashChange => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.HashChange");
 
     /// <summary>The IDL attribute <c>signal</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.AbortSignal Signal => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Signal");
 
     /// <summary>The IDL attribute <c>formData</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.FormData");
 
     /// <summary>The IDL attribute <c>downloadRequest</c> (read-only).</summary>
     public virtual partial string? DownloadRequest { get; }
-    public virtual partial string? DownloadRequest => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.DownloadRequest");
 
     /// <summary>The IDL attribute <c>info</c> (read-only).</summary>
     public virtual partial object? Info { get; }
-    public virtual partial object? Info => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Info");
 
     /// <summary>The IDL attribute <c>hasUAVisualTransition</c> (read-only).</summary>
     public virtual partial bool HasUAVisualTransition { get; }
-    public virtual partial bool HasUAVisualTransition => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.HasUAVisualTransition");
 
     /// <summary>The IDL attribute <c>sourceElement</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? SourceElement { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Dom.Element? SourceElement => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.SourceElement");
 
     /// <summary>The IDL operation <c>intercept</c>.</summary>
     public virtual partial void Intercept(NavigationInterceptOptions? options);
-    public virtual partial void Intercept(NavigationInterceptOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Intercept");
 
     /// <summary>The IDL operation <c>scroll</c>.</summary>
     public virtual partial void Scroll();
-    public virtual partial void Scroll() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent.Scroll");
 
     /// <summary>Overload of <c>intercept</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Intercept() => Intercept(default(NavigationInterceptOptions?));
@@ -80,8 +67,4 @@ public partial class NavigateEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     }
 
     private partial void Construct(string type, NavigateEventInit eventInitDict);
-    private partial void Construct(string type, NavigateEventInit eventInitDict)
-    {
-        throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigateEvent constructor");
-    }
 }

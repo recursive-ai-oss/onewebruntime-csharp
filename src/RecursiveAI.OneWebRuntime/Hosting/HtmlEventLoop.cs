@@ -266,9 +266,10 @@ public sealed class HtmlEventLoop : IEventLoop
 
     /// <summary>HostEnqueuePromiseJob: appends an engine job to the microtask queue, behind everything queued before it.</summary>
     /// <param name="job">The job; run exactly once, on the loop thread.</param>
-    internal void EnqueueJob(HostJob job)
+    /// <param name="document">The document whose job it is; null in a worker.</param>
+    internal void EnqueueJob(HostJob job, ScriptingContext? document)
     {
-        _microtasks.EnqueueJob(job);
+        _microtasks.EnqueueJob(job, document);
     }
 
     /// <inheritdoc />
@@ -344,6 +345,65 @@ public sealed class HtmlEventLoop : IEventLoop
 
     private bool _discarded;
 
+    // Queued tasks that must still run if the loop is discarded or held before their turn: the network steps of a keepalive request.
+    private readonly List<Survivor> _survivors = [];
+
+    private sealed class Survivor(HtmlEventLoop loop, Action steps)
+    {
+        private Action? _steps = steps;
+
+        internal void Run()
+        {
+            if (Interlocked.Exchange(ref _steps, null) is { } due)
+            {
+                lock (loop._gate)
+                {
+                    loop._survivors.Remove(this);
+                }
+
+                due();
+            }
+        }
+    }
+
+    // A task that the host's thread runs instead when this loop runs no more, or not for now. Any thread.
+    internal void QueueSurvivingTask(TaskSource source, Action steps)
+    {
+        Survivor survivor = new(this, steps);
+        bool now;
+        lock (_gate)
+        {
+            now = _discarded || _held;
+            if (!now)
+            {
+                _survivors.Add(survivor);
+            }
+        }
+
+        if (now)
+        {
+            PostToHost(steps);
+        }
+        else
+        {
+            QueueTask(source, survivor.Run);
+        }
+    }
+
+    private void HandSurvivorsToHost()
+    {
+        Survivor[] due;
+        lock (_gate)
+        {
+            due = [.. _survivors];
+        }
+
+        foreach (Survivor survivor in due)
+        {
+            PostToHost(survivor.Run);
+        }
+    }
+
     /// <summary>True once <see cref="Discard"/> ran: the document this loop belonged to was unloaded.</summary>
     internal bool IsDiscarded
     {
@@ -378,8 +438,11 @@ public sealed class HtmlEventLoop : IEventLoop
             }
         }
 
+        _swept.Clear();
+
         // The queue the agent's loops share outlives this one.
         _microtasks.Leave(this);
+        HandSurvivorsToHost();
     }
 
     /// <inheritdoc />
@@ -406,47 +469,64 @@ public sealed class HtmlEventLoop : IEventLoop
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// At most one update of the rendering waits in the queue (HTML §8.1.7.3): opportunities reported while it waits replace its time with
+    /// the latest one, so an update that takes longer than a frame does not put a backlog ahead of timers and other tasks. The time an
+    /// update runs with is never earlier than that of the update before it. Safe from any thread.
+    /// </remarks>
     public void RenderingOpportunity(double timestamp)
     {
-        // Each of those who asked the host for a frame reports the same opportunity. It is one update of the rendering (HTML 8.1.7.3), so the
-        // animation frame callbacks run once per frame.
         lock (_gate)
         {
-            if (_queuedRendering == timestamp)
+            if (_renderingQueued)
             {
+                _renderingTime = Math.Max(_renderingTime, timestamp);
                 return;
             }
 
-            _queuedRendering = timestamp;
+            _renderingQueued = true;
+            // Hosts may report from several timers, out of order: animation frame callbacks never see time go back.
+            _renderingTime = Math.Max(_renderingTime, timestamp);
         }
 
         QueueTask(TaskSource.Rendering, () =>
         {
+            double time;
             lock (_gate)
             {
-                if (_queuedRendering == timestamp)
-                {
-                    _queuedRendering = double.NaN;
-                }
+                _renderingQueued = false;
+                time = _renderingTime;
             }
 
-            UpdateTheRendering(timestamp);
+            UpdateTheRendering(time);
         });
     }
 
     /// <inheritdoc />
     public async Task RunUntilIdleAsync(CancellationToken cancellationToken = default)
     {
-        while (!cancellationToken.IsCancellationRequested && (PendingTasks > 0 || _commitDue))
+        while (!cancellationToken.IsCancellationRequested)
         {
+            if (PendingTasks == 0 && !_commitDue)
+            {
+                if (FirstAwaitedParse(modulesOnly: false) is not { } parse)
+                {
+                    break;
+                }
+
+                await parse.Queued.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                continue;
+            }
+
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _host.Post(static s => ((TaskCompletionSource)s!).TrySetResult(), done);
             await done.Task.ConfigureAwait(false);
         }
     }
 
-    // The time of the rendering opportunity whose task waits in the queue; NaN when none does.
-    private double _queuedRendering = double.NaN;
+    // Whether the task of the rendering source waits in the queue, and the latest opportunity's time: that task's, or else the last one's.
+    private bool _renderingQueued;
+    private double _renderingTime = double.NegativeInfinity;
 
     private int _external;
 
@@ -458,13 +538,99 @@ public sealed class HtmlEventLoop : IEventLoop
     public int ExternalOperations => System.Threading.Volatile.Read(ref _external);
 
     private readonly List<Func<bool>> _probes = [];
+    // The list as an array, made again after a change: it is asked after between tasks.
+    private Func<bool>[]? _probed;
 
     /// <summary>
-    /// The number of workers that are starting, running a task or holding queued tasks, and so may post a message to this loop at any moment.
+    /// The number of workers that are starting, running a task or holding queued tasks, and so may post a message to this loop at any moment,
+    /// and one more while a fetched script waits for its parse before it can run.
     /// Kept apart from <see cref="ExternalOperations"/> because a worker computes in real time on its own thread, so a host that waits for it
     /// wants a longer bound than for a finished read. Safe from any thread.
     /// </summary>
-    public int WorkerOperations => BusyProbes();
+    public int WorkerOperations => BusyProbes() + (FirstAwaitedParse(modulesOnly: false) is null ? 0 : 1);
+
+    // Scripts fetched for this loop whose parse it waits for, in the order it began to: work in real time on another thread, as a worker's
+    // is. Queued ends once the task that goes on with the script is queued. Guarded by the list.
+    private readonly List<(PreparedScriptCache.Parsing Parse, Task Queued)> _awaited = [];
+
+    // Queues the task that goes on with a fetched script once its parse is done, at once when there is nothing to wait for. Until the task
+    // is queued the parse counts as an operation in flight.
+    internal void QueueTaskAfterParse(PreparedScriptCache.Parsing? parsing, TaskSource source, Action steps)
+    {
+        if (parsing?.Pending is not { } parsed)
+        {
+            QueueTask(source, steps);
+            return;
+        }
+
+        var queued = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        (PreparedScriptCache.Parsing, Task) entry = (parsing, queued.Task);
+        BeginExternal();
+        lock (_awaited)
+        {
+            _awaited.Add(entry);
+        }
+
+        _ = parsed.ContinueWith(
+            _ =>
+            {
+                try
+                {
+                    QueueTask(source, steps);
+                }
+                finally
+                {
+                    lock (_awaited)
+                    {
+                        _awaited.Remove(entry);
+                    }
+
+                    EndExternal();
+                    queued.SetResult();
+                }
+            },
+            System.Threading.CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private (PreparedScriptCache.Parsing Parse, Task Queued)? FirstAwaitedParse(bool modulesOnly)
+    {
+        lock (_awaited)
+        {
+            foreach ((PreparedScriptCache.Parsing Parse, Task Queued) entry in _awaited)
+            {
+                if (!modulesOnly || entry.Parse.IsModule)
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    // For a caller on the loop's thread that runs tasks itself and cannot return to the host: a parse under way stands for a task that is
+    // not queued yet. Has the first one waited for go ahead of other parses and blocks until its task is queued. False when none is waited
+    // for, or when the document goes meanwhile.
+    internal bool AwaitParse(System.Threading.CancellationToken gone, bool modulesOnly = false)
+    {
+        if (FirstAwaitedParse(modulesOnly) is not { } next)
+        {
+            return false;
+        }
+
+        next.Parse.Hurry();
+        while (!gone.IsCancellationRequested && !IsDiscarded)
+        {
+            if (next.Queued.Wait(TimeSpan.FromMilliseconds(10)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Registers a check that says whether work is on its way to this loop that nothing counts with <see cref="BeginExternal"/>: a worker that
@@ -476,6 +642,7 @@ public sealed class HtmlEventLoop : IEventLoop
         lock (_probes)
         {
             _probes.Add(busy);
+            _probed = null;
         }
     }
 
@@ -485,6 +652,7 @@ public sealed class HtmlEventLoop : IEventLoop
         lock (_probes)
         {
             _probes.Remove(busy);
+            _probed = null;
         }
     }
 
@@ -498,7 +666,7 @@ public sealed class HtmlEventLoop : IEventLoop
                 return 0;
             }
 
-            probes = [.. _probes];
+            probes = _probed ??= [.. _probes];
         }
 
         int busy = 0;
@@ -582,11 +750,68 @@ public sealed class HtmlEventLoop : IEventLoop
 
     // ---- turns, tasks, checkpoints ----
 
+    // A document kept for going back to: its tasks wait until it is shown again.
+    private bool _held;
+
+    internal bool IsHeld
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _held;
+            }
+        }
+    }
+
+    internal void Hold()
+    {
+        lock (_gate)
+        {
+            _held = true;
+        }
+
+        HandSurvivorsToHost();
+    }
+
+    internal void Release()
+    {
+        lock (_gate)
+        {
+            _held = false;
+        }
+        PostTurn();
+    }
+
+    // To the host's thread, also while the loop is held.
+    internal void PostToHost(Action steps) => _host.Post(static s => ((Action)s!)(), steps);
+
+    // Runs the next task of the database access task source, ahead of the rest and also from inside a task, for a document that is
+    // about to be discarded. False when none waits.
+    internal bool RunDatabaseTask()
+    {
+        (long, Action Steps, int Nesting) next;
+        lock (_gate)
+        {
+            if (!_queues[(int)TaskSource.DatabaseAccess].TryDequeue(out next))
+            {
+                return false;
+            }
+        }
+
+        bool running = IsRunningTask;
+        int nesting = CurrentTimerNestingLevel;
+        RunTask(next.Steps, next.Nesting);
+        IsRunningTask = running;
+        CurrentTimerNestingLevel = nesting;
+        return true;
+    }
+
     private void PostTurn()
     {
         lock (_gate)
         {
-            if (_pumpPosted)
+            if (_pumpPosted || _held)
             {
                 return;
             }
@@ -597,9 +822,15 @@ public sealed class HtmlEventLoop : IEventLoop
 
     private void Turn()
     {
+        // A host's Post may carry the setting over from the request that posted this turn.
+        WebContext.SetOutlivesDocument(false);
         lock (_gate)
         {
             _pumpPosted = false;
+            if (_held)
+            {
+                return;
+            }
         }
         if (TakeNext() is { } next)
         {
@@ -690,6 +921,9 @@ public sealed class HtmlEventLoop : IEventLoop
         }
         CurrentTimerNestingLevel = nesting;
         TasksRun++;
+        // Long Tasks: the outermost task of a document is timed on the host's clock.
+        ScriptingContext? timed = outer is null ? Owner as ScriptingContext : null;
+        double startedAt = timed is null ? 0 : timed.Environment.Clock.MonotonicMilliseconds;
         bool watched = ArmWatchdog();
         SynchronizationContext? previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
@@ -718,6 +952,64 @@ public sealed class HtmlEventLoop : IEventLoop
             CurrentTimerNestingLevel = 0;
             s_running = outer;
             SynchronizationContext.SetSynchronizationContext(previous);
+            if (timed is not null && timed.Environment.Clock.MonotonicMilliseconds - startedAt is > 50 and double took)
+            {
+                timed.LongTask(startedAt, took);
+            }
+        }
+
+        if (outer is null)
+        {
+            SweepWhenIdle();
+        }
+    }
+
+    // The documents whose dropped nodes this loop gives back: its page's and those made by it.
+    private readonly List<WeakReference<Dom.DomHost>> _swept = [];
+    private bool _sweepPosted;
+
+    internal void SweepFor(Dom.DomHost document) => _swept.Add(new WeakReference<Dom.DomHost>(document));
+
+    // One slice per document, only while no task waits: a waiting task may name a node by its handle, and it has the better claim on the
+    // time. What is left over gets a turn of its own.
+    private void SweepWhenIdle()
+    {
+        if (PendingTasks > 0)
+        {
+            return;
+        }
+
+        bool more = false;
+        for (int i = _swept.Count - 1; i >= 0; i--)
+        {
+            if (!_swept[i].TryGetTarget(out Dom.DomHost? document))
+            {
+                _swept.RemoveAt(i);
+                continue;
+            }
+
+            try
+            {
+                more |= document.SweepSlice();
+            }
+            catch (Exception e)
+            {
+                ReportException(ErrorReport.FromException(e));
+            }
+        }
+
+        if (more && !_sweepPosted)
+        {
+            _sweepPosted = true;
+            _host.Post(static s =>
+            {
+                var loop = (HtmlEventLoop)s!;
+                loop._sweepPosted = false;
+                if (!loop.IsRunningTask && !loop._discarded)
+                {
+                    loop.SweepWhenIdle();
+                }
+            }, this);
         }
     }
 
@@ -779,6 +1071,7 @@ public sealed class HtmlEventLoop : IEventLoop
     {
         _commitDue = false;
         _commits++;
+        _participants.RemoveAll(static p => p is Dom.DomHost.CommitParticipant { Gone: true });
         foreach (ICommitParticipant p in _participants)
         {
             try

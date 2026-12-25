@@ -145,7 +145,7 @@ public partial class HTMLInputElement
             _selEnd = Math.Min(_selEnd, current.Length);
             _selStart = Math.Min(_selStart, _selEnd);
         }
-        TextControlSync.PushValue(this, current);
+        TextControlSync.PushValue(this, current, changed: current != old);
     }
 
     /// <summary>The value of a control whose value was set (by script or the user), else null: what a renderer made later must be told.</summary>

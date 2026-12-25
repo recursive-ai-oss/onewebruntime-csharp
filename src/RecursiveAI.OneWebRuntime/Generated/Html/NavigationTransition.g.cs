@@ -20,21 +20,16 @@ public partial class NavigationTransition : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>navigationType</c> (read-only).</summary>
     public virtual partial NavigationType NavigationType { get; }
-    public virtual partial NavigationType NavigationType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationTransition.NavigationType");
 
     /// <summary>The IDL attribute <c>from</c> (read-only).</summary>
     public virtual partial NavigationHistoryEntry From { get; }
-    public virtual partial NavigationHistoryEntry From => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationTransition.From");
 
     /// <summary>The IDL attribute <c>to</c> (read-only).</summary>
     public virtual partial NavigationDestination To { get; }
-    public virtual partial NavigationDestination To => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationTransition.To");
 
     /// <summary>The IDL attribute <c>committed</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task Committed { get; }
-    public virtual partial System.Threading.Tasks.Task Committed => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationTransition.Committed");
 
     /// <summary>The IDL attribute <c>finished</c> (read-only).</summary>
     public virtual partial System.Threading.Tasks.Task Finished { get; }
-    public virtual partial System.Threading.Tasks.Task Finished => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationTransition.Finished");
 }

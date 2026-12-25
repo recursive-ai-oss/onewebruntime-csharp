@@ -46,6 +46,7 @@ public sealed class WebModuleLoader : IModuleLoader
     }
     private int _fetchFailures;
     private int _inFlight;
+    private int _staticInFlight;
 
     /// <summary>Creates the loader for a document.</summary>
     /// <param name="resolver">The host resolver every module request goes through.</param>
@@ -95,6 +96,10 @@ public sealed class WebModuleLoader : IModuleLoader
 
     /// <summary>Raised on the loop after the last outstanding module request has been finished and the engine has continued.</summary>
     public event Action? Quiesced;
+
+    // Raised in the task that brought the last module a static graph was waiting for: the graph has then been linked and evaluated as far
+    // as its first await. Modules asked for with import() are not waited for.
+    internal event Action? GraphRun;
 
     internal const string FetchFailurePrefix = "Failed to fetch module ";
 
@@ -171,6 +176,10 @@ public sealed class WebModuleLoader : IModuleLoader
         ArgumentNullException.ThrowIfNull(options);
         _entryOptions[WithoutFragment(url).AbsoluteUri] = options;
     }
+
+    /// <summary>Begins the fetch of an entry module script ahead of its import, which shares it through the module map.</summary>
+    internal void StartEntryFetch(Uri url) => _ = FetchModuleAsync(new ModuleRequest(WithoutFragment(url), ModuleType.JavaScript, []),
+        ModuleDestination.Script, DocumentUrl, _entryOptions.GetValueOrDefault(WithoutFragment(url).AbsoluteUri)).AsTask();
 
     internal static Uri WithoutFragment(Uri url) => url.Fragment.Length == 0 ? url : new Uri(url.GetLeftPart(UriPartial.Query), UriKind.Absolute);
 
@@ -332,16 +341,22 @@ public sealed class WebModuleLoader : IModuleLoader
         ModuleFetchOptions? options = _entryOptions.GetValueOrDefault(WithoutFragment(url).AbsoluteUri);
         Uri referrer = Uri.TryCreate(request.ReferrerId ?? request.ReferrerName, UriKind.Absolute, out Uri? r) ? r : DocumentUrl;
         _inFlight++;
+        bool isStatic = entry || !request.IsDynamic;
+        if (isStatic)
+        {
+            _staticInFlight++;
+        }
+
         Task<ModuleScript> pending = FetchModuleAsync(moduleRequest, ModuleDestination.Script, referrer, options).AsTask();
         _ = pending.ContinueWith(
-            (task, _) => _loop.QueueTask(TaskSource.Networking, () => Finish(request, moduleRequest, id, task)),
+            (task, _) => _loop.QueueTaskAfterParse(task.IsCompletedSuccessfully ? task.Result.Parse : null, TaskSource.Networking, () => Finish(request, moduleRequest, id, task, isStatic)),
             null,
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
 
-    private void Finish(ModuleLoadRequest request, ModuleRequest moduleRequest, string id, Task<ModuleScript> task)
+    private void Finish(ModuleLoadRequest request, ModuleRequest moduleRequest, string id, Task<ModuleScript> task, bool isStatic)
     {
         try
         {
@@ -378,6 +393,10 @@ public sealed class WebModuleLoader : IModuleLoader
             // whether anything is still in flight.
             Engine?.RunHostCompletions();
             _loop.Microtasks.PerformCheckpoint();
+            if (isStatic && --_staticInFlight == 0)
+            {
+                GraphRun?.Invoke();
+            }
             if (--_inFlight == 0)
             {
                 Quiesced?.Invoke();
@@ -471,8 +490,11 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public void EnqueuePromiseJob(HostJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        _loop.EnqueueJob(job);
+        _loop.EnqueueJob(job, DocumentOf(job));
     }
+
+    // Null in a worker, which has one environment.
+    private ScriptingContext? DocumentOf(HostJob job) => job.Realm is { } realm ? Agent?.DocumentOf(realm) : null;
 
     /// <inheritdoc />
     public void EnqueueFinalizationRegistryCleanupJob(HostJob job)
@@ -486,7 +508,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public void EnqueueModuleLoadJob(HostJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        _loop.EnqueueJob(job);
+        _loop.EnqueueJob(job, DocumentOf(job));
     }
 
     /// <inheritdoc />
@@ -496,7 +518,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
     public JsValue CallJobCallback(HostJobCallback callback, JsValue thisValue, ReadOnlySpan<JsValue> args)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        if (callback.HostDefined is JsRealm realm && Agent?.DocumentOf(realm) is { } document && !ReferenceEquals(document, ScriptingContext.Current))
+        if (callback.HostDefined is JsRealm realm && Agent?.DocumentOf(realm) is { } document && !document.IsAtWork)
         {
             // A job runs in the settings of its own realm, and not at all once the document of the function it calls is gone (HTML
             // "HostEnqueuePromiseJob"): a live document's function still hears of a promise it asked through a removed frame's then().
@@ -511,6 +533,7 @@ public sealed class WebScriptHost : DefaultHost, IJsJobQueueHost
             }
 
             using IDisposable scope = document.MakeCurrent();
+            using IDisposable settings = WebContext.Enter(document.Environment);
             return callback.Invoke(thisValue, args);
         }
 

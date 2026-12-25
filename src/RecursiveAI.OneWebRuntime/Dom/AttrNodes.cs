@@ -23,6 +23,15 @@ internal sealed class AttrImpl : Attr
 
     internal MutableAttrNode Handle => _attr;
 
+    // An attribute a script keeps still names its element, so it holds that element's object, and with it the element's tree.
+    private Node? _heldOwner;
+
+    internal void HoldOwner()
+    {
+        MutableNode owner = _attr.OwnerElement;
+        _heldOwner = owner.IsNull ? null : Ctx.Wrap(owner);
+    }
+
     internal void Rebind(DomHost host, MutableAttrNode attr)
     {
         Ctx = host;

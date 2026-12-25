@@ -35,6 +35,42 @@ public sealed partial class MediaElementTests
         Click(page, bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
     }
 
+    private sealed class Following : INavigationPolicy
+    {
+        public int Asked { get; private set; }
+
+        public NavigationDecision Decide(NavigationRequest request)
+        {
+            Asked++;
+            return NavigationDecision.Cancel;
+        }
+    }
+
+    // As Chrome does: the picture follows the link, the control panel along the bottom (buttons and the gaps between them) does not.
+    [Fact]
+    public void A_click_on_the_controls_of_a_video_in_a_link_does_not_follow_it()
+    {
+        var policy = new Following();
+        var files = new MapResolver()
+            .Add("/index.html", "<body><script>window.log = []; function watch(v) { return v; }" + Controlled + "const a = document.createElement('a'); a.href = '/dest'; document.body.append(a); a.append(v);</script>")
+            .Add("/a.webm", "media");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = new Playback(), NavigationPolicy = policy });
+        page.RunUntilIdle();
+        foreach (MediaControlKind kind in new[] { MediaControlKind.PlayPause, MediaControlKind.Mute })
+        {
+            Press(page, kind);
+        }
+
+        var play = Control(page, MediaControlKind.PlayPause).Bounds;
+        Click(page, 390, play.Y + 1);
+        Assert.Equal(0, policy.Asked);
+        Click(page, 200, 100);
+        Assert.Equal(1, policy.Asked);
+        Eval(page, "v.click()");
+        page.RunUntilIdle(100);
+        Assert.Equal(2, policy.Asked);
+    }
+
     [Fact]
     public void Controls_of_a_playing_video_stay_under_the_pointer_long_after_the_clock_started()
     {
@@ -65,8 +101,15 @@ public sealed partial class MediaElementTests
         Press(page, MediaControlKind.Fullscreen);
         Assert.True(page.Navigable.IsFullscreen);
         Assert.Equal("true 800 600", Eval(page, "const r = v.getBoundingClientRect(); [document.fullscreenElement === v, r.width, r.height].join(' ')"));
+        // The renderer's media element is told, which its controls show.
+        bool Told() => page.RunOnLoop(() => page.View.GetMedia(page.View.NodeOfEventNode(
+            Hosting.ScriptingContext.MutableNodeOf((Dom.Node)page.Script.DocumentObject!.QuerySelector("video")!)))!.Fullscreen);
+        page.RunUntilIdle(100);
+        Assert.True(Told());
         Press(page, MediaControlKind.Fullscreen);
         Assert.False(page.Navigable.IsFullscreen);
+        page.RunUntilIdle(100);
+        Assert.False(Told());
     }
 
     [Fact]

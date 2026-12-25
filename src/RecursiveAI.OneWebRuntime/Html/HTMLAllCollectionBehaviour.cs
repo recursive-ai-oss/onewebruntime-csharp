@@ -35,7 +35,7 @@ public partial class HTMLAllCollection
         {
             return null;
         }
-        LiveHtmlCollection matches = LiveHtmlCollection.ForFilter(_document!, n => n.GetAttribute("id") == name || (HasAllName(n) && n.GetAttribute("name") == name));
+        LiveHtmlCollection matches = LiveHtmlCollection.ForFilter(_document!, n => n.GetAttribute("id") == name || (HasAllName(n) && n.GetAttribute("name") == name), "id", "name");
         return matches.Length switch
         {
             0 => null,

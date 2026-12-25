@@ -19,8 +19,8 @@ public partial class NavigationInterceptOptions : global::RecursiveAI.OneWebRunt
 
     internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
-        bag.Set("precommitHandler", global::RecursiveAI.OneWebRuntime.Js.Arg(PrecommitHandler));
-        bag.Set("handler", global::RecursiveAI.OneWebRuntime.Js.Arg(Handler));
+        bag.Set("precommitHandler", (PrecommitHandler is { } __cPrecommitHandler ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aPrecommitHandler => __cPrecommitHandler(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<NavigationPrecommitController>(global::RecursiveAI.OneWebRuntime.Js.At(__aPrecommitHandler, 0)))) : null));
+        bag.Set("handler", (Handler is { } __cHandler ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aHandler => __cHandler()) : null));
         bag.Set("focusReset", global::RecursiveAI.OneWebRuntime.Js.Arg(FocusReset is { } __vFocusReset ? NavigationFocusResetExtensions.ToIdlString(__vFocusReset) : null));
         bag.Set("scroll", global::RecursiveAI.OneWebRuntime.Js.Arg(Scroll is { } __vScroll ? NavigationScrollBehaviorExtensions.ToIdlString(__vScroll) : null));
     }

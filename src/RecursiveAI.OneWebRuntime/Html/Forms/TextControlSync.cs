@@ -17,13 +17,25 @@ internal static class TextControlSync
     private static bool s_applying;
 
     /// <summary>Pushes a value set by script (or by form reset) to the renderer's editing state. Does nothing when no renderer edits the document yet.</summary>
-    public static void PushValue(HTMLElement control, string value)
+    public static void PushValue(HTMLElement control, string value, bool changed = false) => PushValue(control, value, changed, atOnce: false);
+
+    // atOnce: for a renderer just made, which has to be given the value itself.
+    private static void PushValue(HTMLElement control, string value, bool changed, bool atOnce)
     {
         if (!s_applying && control.Ctx.CreatedInputLayout is { } layout)
         {
             if (control is HTMLInputElement { Type: "range" })
             {
                 layout.SetRangeValue(control.MNode, value);
+                return;
+            }
+            // A value a script set is on the node, and the renderer takes it from there at its next update: nothing is brought up to date for
+            // it now. Not while input is under way or composing, which go on with the renderer's text as soon as the listener returns; nor
+            // after a reset, which the node does not report as a value.
+            if (!atOnce && layout is ILazyTextValues lazy && control.MNode.ValueIsDirty && !layout.IsComposing
+                && control.Ctx.InputBridge is not { IsEditing: true })
+            {
+                lazy.ValueSetByScript(control.MNode, changed);
                 return;
             }
             // HTML §4.10.5.4: the caret moves to the end only when the value changes. A composition still ends, so its preedit goes.
@@ -71,7 +83,8 @@ internal static class TextControlSync
         {
             return;
         }
-        string direction = layout.IsTextSelectionBackward(control.MNode) ? "backward" : "forward";
+        // A caret has no direction, and asking the layout for one brings the page up to date.
+        string direction = start != end && layout.IsTextSelectionBackward(control.MNode) ? "backward" : "forward";
         var input = control as HTMLInputElement;
         var area = control as HTMLTextAreaElement;
         uint? oldStart = input is null ? area?.SelectionStart : input.SelectionStart;
@@ -173,7 +186,7 @@ internal static class TextControlSync
             switch (obj)
             {
                 case HTMLInputElement { DirtyTextValue: { } v }:
-                    PushValue((HTMLElement)obj, v);
+                    PushValue((HTMLElement)obj, v, changed: false, atOnce: true);
                     break;
                 case HTMLTextAreaElement { DirtyTextValue: { } t }:
                     layout.SetTextValue(n, t);
@@ -181,4 +194,11 @@ internal static class TextControlSync
             }
         }
     }
+}
+
+/// <summary>A layout that takes a value a script set from the document itself when it is next brought up to date, and before any input.</summary>
+internal interface ILazyTextValues
+{
+    /// <summary>A script set the value of <paramref name="control"/>, which the node holds; <paramref name="changed"/> when it is not what the node held.</summary>
+    void ValueSetByScript(MutableNode control, bool changed);
 }

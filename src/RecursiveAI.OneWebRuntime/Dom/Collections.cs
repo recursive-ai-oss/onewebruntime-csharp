@@ -3,41 +3,61 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using RecursiveAI.OneHtml;
+using RecursiveAI.OneHtml.Css;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneHtml.Selectors;
+using RecursiveAI.OneWebRuntime.Cssom;
 using RecursiveAI.OneWebRuntime.Html;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
 
 /// <summary>
-/// A live <c>NodeList</c> (the kind <c>childNodes</c> returns, DOM §4.2.10.1). The list is recomputed only when the document's tree
-/// version changed since the last read, so repeated reads of an unchanged tree cost nothing and a changed tree is seen at once.
+/// A live <c>NodeList</c> (the kind <c>childNodes</c> returns, DOM §4.2.10.1). The list is made again only after a change of its owner's children,
+/// so repeated reads cost nothing and a changed list is seen at once.
 /// </summary>
 /// <remarks>Threading: event-loop thread only.</remarks>
-internal sealed class LiveNodeList : NodeList
+internal sealed class LiveNodeList : NodeList, ILiveMembers
 {
     private readonly Node _owner;
     private readonly List<MutableNode> _items = [];
-    private long _version = -1;
+    private Freshness _freshness;
+    private MemberKeys _keys;
 
     internal LiveNodeList(Node owner) => _owner = owner;
+
+    /// <summary>How many times the tree was walked; for tests.</summary>
+    internal int Walks { get; private set; }
 
     private List<MutableNode> Items
     {
         get
         {
-            var doc = _owner.Ctx.Document;
-            if (_version != doc.TreeVersion)
+            var ctx = _owner.Ctx;
+            if (!_freshness.IsCurrent(ctx, this))
             {
+                _freshness.Begin(ctx);
                 _items.Clear();
+                _keys.Clear();
                 for (var c = _owner.MNode.FirstChild; !c.IsNull; c = c.NextSibling)
                 {
                     _items.Add(c);
                 }
-                _version = doc.TreeVersion;
+                _freshness.Made(_items.Count);
+                Walks++;
             }
             return _items;
         }
     }
+
+    bool ILiveMembers.Affects(in Change change) => change.Kind switch
+    {
+        ChangeKind.Removed => _keys.Contains(_items, change.Node),
+        ChangeKind.Inserted => IsChild(change.Node),
+        ChangeKind.Moved => _keys.Contains(_items, change.Node) || IsChild(change.Node),
+        _ => false,
+    };
+
+    private bool IsChild(MutableNode node) => !node.IsStale && node.Parent == _owner.MNode;
 
     /// <summary>
     /// The supported property names (DOM §4.2.10.2): the non-empty <c>id</c> of each element and, for HTML elements, its non-empty <c>name</c>,
@@ -120,22 +140,42 @@ internal sealed class NamedElementList(LiveHtmlCollection source) : NodeList
 
 /// <summary>
 /// A live <c>HTMLCollection</c> (DOM §4.2.10.2): the element children of a node, or the descendant elements that match a name, class
-/// list or <c>name</c> attribute. Cached against the document's tree version like <see cref="LiveNodeList"/>.
+/// list or <c>name</c> attribute. Like <see cref="LiveNodeList"/> it is made again only after a change that can alter its members.
 /// </summary>
-internal sealed class LiveHtmlCollection : HTMLCollection
+internal sealed class LiveHtmlCollection : HTMLCollection, ILiveMembers
 {
     private readonly Node _root;
     private readonly bool _childrenOnly;
     private readonly Func<MutableNode, bool> _filter;
+
+    // The attributes the filter reads.
+    private readonly string[] _reads;
     private Func<List<MutableNode>>? _compute;
     private readonly List<MutableNode> _items = [];
-    private long _version = -1;
+    private Freshness _freshness;
+    private MemberKeys _keys;
 
-    private LiveHtmlCollection(Node root, bool childrenOnly, Func<MutableNode, bool> filter)
+    // A custom element can become a listed one without the tree changing.
+    private bool _listedOnly;
+
+    // The first element of each name, made at the second lookup by name of unchanged members and names. Script reaches the named getter for members
+    // such as length too, so a loop over a collection looks a name up at every turn.
+    private readonly Dictionary<string, MutableNode> _byName = new(StringComparer.Ordinal);
+    private (int Walks, long Ids, long Names) _lookedUp;
+    private (int Walks, long Ids, long Names) _gathered;
+
+    /// <summary>How many times the names were gathered; tests use it to show that lookups do not search the members one by one.</summary>
+    internal int NameGathers { get; private set; }
+
+    /// <summary>How many times the tree was walked; for tests.</summary>
+    internal int Walks { get; private set; }
+
+    private LiveHtmlCollection(Node root, bool childrenOnly, Func<MutableNode, bool> filter, params string[] reads)
     {
         _root = root;
         _childrenOnly = childrenOnly;
         _filter = filter;
+        _reads = reads;
     }
 
     internal static LiveHtmlCollection ForChildren(Node parent) => new(parent, true, static _ => true);
@@ -143,8 +183,15 @@ internal sealed class LiveHtmlCollection : HTMLCollection
     /// <summary>The element children of <paramref name="parent"/> that pass <paramref name="filter"/>.</summary>
     internal static LiveHtmlCollection ForChildFilter(Node parent, Func<MutableNode, bool> filter) => new(parent, true, filter);
 
-    /// <summary>A collection whose members and order come from <paramref name="compute"/>, re-run when the tree changes (the table <c>rows</c> order is not tree order).</summary>
-    internal static LiveHtmlCollection ForComputed(Node root, Func<List<MutableNode>> compute) => new(root, false, static _ => true) { _compute = compute };
+    /// <summary>
+    /// A collection whose members and order come from <paramref name="compute"/> (the table <c>rows</c> order is not tree order).
+    /// <paramref name="isMember"/> says whether a descendant element of <paramref name="root"/> is one of them; it must read no attribute.
+    /// </summary>
+    internal static LiveHtmlCollection ForComputed(Node root, Func<List<MutableNode>> compute, Func<MutableNode, bool> isMember) =>
+        new(root, false, isMember) { _compute = compute };
+
+    /// <summary>The listed elements under <paramref name="root"/> that pass <paramref name="filter"/> (HTML §4.10.2).</summary>
+    internal static LiveHtmlCollection ForListed(Node root, Func<MutableNode, bool> filter) => new(root, false, filter) { _listedOnly = true };
 
     internal static LiveHtmlCollection ForTagName(Node root, string qualifiedName)
     {
@@ -168,12 +215,28 @@ internal sealed class LiveHtmlCollection : HTMLCollection
         return new(root, false, n => (anyNs || n.NamespaceUri == ns) && (anyLocal || n.LocalName == localName));
     }
 
+    private const int MaxSelectorClassNames = 1024;
+
     internal static LiveHtmlCollection ForClassName(Node root, string classNames)
     {
         var wanted = TokenList.ParseSet(classNames);
         if (wanted.Count == 0)
         {
             return new(root, false, static _ => false);
+        }
+
+        // The selector matcher reads an element's classes where they are, so a walk of the whole document makes no strings; it also compares
+        // them ASCII case-insensitively in a quirks-mode document, as DOM §4.5 getElementsByClassName asks. Very long lists, and a NUL, which
+        // a selector cannot hold, are compared here.
+        if (classNames.Length <= MaxSelectorClassNames && !classNames.Contains('\0', StringComparison.Ordinal))
+        {
+            var selector = new StringBuilder();
+            foreach (var w in wanted)
+            {
+                selector.Append('.').Append(CssSerializer.SerializeIdentifier(w));
+            }
+            SelectorList compiled = SelectorList.Parse(selector.ToString());
+            return new(root, false, n => n.Matches(compiled), "class");
         }
         return new(root, false, n =>
         {
@@ -186,54 +249,93 @@ internal sealed class LiveHtmlCollection : HTMLCollection
                 }
             }
             return true;
-        });
+        }, "class");
     }
 
     /// <summary>A live collection of the descendant elements of <paramref name="root"/> that satisfy <paramref name="filter"/>.</summary>
-    internal static LiveHtmlCollection ForFilter(Node root, Func<MutableNode, bool> filter) => new(root, false, filter);
+    /// <param name="root">The node whose descendants are searched.</param>
+    /// <param name="filter">Whether an element is a member; it may read the element's name, namespace and the attributes named in <paramref name="reads"/>.</param>
+    /// <param name="reads">The attributes the filter reads, of those <see cref="ChangeLog"/> records.</param>
+    internal static LiveHtmlCollection ForFilter(Node root, Func<MutableNode, bool> filter, params string[] reads) => new(root, false, filter, reads);
 
     internal static LiveHtmlCollection ForName(Node root, string name) =>
-        new(root, false, n => n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name);
+        new(root, false, n => n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name, "name");
 
-    private List<MutableNode> Items
+    internal List<MutableNode> Items
     {
         get
         {
             var ctx = _root.Ctx;
-            if (_version != ctx.Document.TreeVersion)
+            bool current = _listedOnly && ctx.FormAssociatedDefined ? _freshness.IsSameTree(ctx) : _freshness.IsCurrent(ctx, this);
+            if (!current)
             {
+                _freshness.Begin(ctx);
                 _items.Clear();
+                _keys.Clear();
                 var scope = _root.MNode;
+                int visited = 0;
                 if (_compute is not null)
                 {
                     _items.AddRange(_compute());
+                    visited = _items.Count;
                 }
                 else if (_childrenOnly)
                 {
                     for (var c = scope.FirstChild; !c.IsNull; c = c.NextSibling)
                     {
-                        Consider(ctx, c);
+                        Consider(c);
+                        visited++;
                     }
                 }
                 else
                 {
                     for (var n = DomHost.NextInTree(scope, scope); !n.IsNull; n = DomHost.NextInTree(n, scope))
                     {
-                        Consider(ctx, n);
+                        Consider(n);
+                        visited++;
                     }
                 }
-                _version = ctx.Document.TreeVersion;
+                _freshness.Made(visited);
+                Walks++;
             }
             return _items;
         }
     }
 
-    private void Consider(DomHost ctx, MutableNode n)
+    private void Consider(MutableNode n)
     {
         if (n.Kind == NodeKind.Element && _filter(n))
         {
             _items.Add(n);
         }
+    }
+
+    bool ILiveMembers.Affects(in Change change) => change.IsElement && change.Kind switch
+    {
+        ChangeKind.Removed => _keys.Contains(_items, change.Node),
+        ChangeKind.Inserted => IsMember(change.Node),
+        ChangeKind.Moved => _keys.Contains(_items, change.Node) || IsMember(change.Node),
+        _ => Array.IndexOf(_reads, change.Attribute) >= 0 && _keys.Contains(_items, change.Node) != IsMember(change.Node),
+    };
+
+    private bool IsMember(MutableNode node)
+    {
+        if (node.IsStale)
+        {
+            return false;
+        }
+
+        var scope = _root.MNode;
+        var parent = node.Parent;
+        if (!_childrenOnly)
+        {
+            while (!parent.IsNull && parent != scope)
+            {
+                parent = parent.Parent;
+            }
+        }
+
+        return parent == scope && _filter(node);
     }
 
     /// <summary>Implements <c>length</c>.</summary>
@@ -253,14 +355,41 @@ internal sealed class LiveHtmlCollection : HTMLCollection
         {
             return null;
         }
-        foreach (var n in Items)
+        var ctx = _root.Ctx;
+        var members = Items;
+        var names = (Walks, ctx.Document.GetAttributeVersion("id"), ctx.Document.GetAttributeVersion("name"));
+        if (_gathered != names)
         {
-            if (n.GetAttribute("id") == name || (n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name))
+            if (_lookedUp != names)
             {
-                return (Element)_root.Ctx.Wrap(n)!;
+                // One lookup after a change is the common case: search, and keep nothing.
+                _lookedUp = names;
+                foreach (var n in members)
+                {
+                    if (n.GetAttribute("id") == name || (n.Namespace == ElementNamespace.Html && n.GetAttribute("name") == name))
+                    {
+                        return (Element)ctx.Wrap(n)!;
+                    }
+                }
+                return null;
             }
+
+            _byName.Clear();
+            foreach (var n in members)
+            {
+                if (n.GetAttribute("id") is { Length: > 0 } id)
+                {
+                    _byName.TryAdd(id, n);
+                }
+                if (n.Namespace == ElementNamespace.Html && n.GetAttribute("name") is { Length: > 0 } named)
+                {
+                    _byName.TryAdd(named, n);
+                }
+            }
+            _gathered = names;
+            NameGathers++;
         }
-        return null;
+        return _byName.TryGetValue(name, out var found) ? (Element)ctx.Wrap(found)! : null;
     }
 }
 
@@ -311,15 +440,34 @@ internal sealed class TokenList : DOMTokenList
 
     private static bool IsSpace(char c) => c is ' ' or '\t' or '\n' or '\f' or '\r';
 
-    private List<string> Tokens => ParseSet(_element.MNode.GetAttribute(_attribute) ?? string.Empty);
+    // The set as last parsed, and the attribute value it came from. Scripts ask contains() far more often than the attribute changes.
+    private string _parsedFrom = string.Empty;
+    private List<string> _parsed = [];
+
+    private List<string> Parsed
+    {
+        get
+        {
+            string value = _element.MNode.GetAttribute(_attribute) ?? string.Empty;
+            if (!string.Equals(value, _parsedFrom, StringComparison.Ordinal))
+            {
+                _parsed = ParseSet(value);
+                _parsedFrom = value;
+            }
+            return _parsed;
+        }
+    }
+
+    // A copy, for the mutators.
+    private List<string> Tokens => [.. Parsed];
 
     /// <summary>Implements <c>length</c>.</summary>
-    public override uint Length => (uint)Tokens.Count;
+    public override uint Length => (uint)Parsed.Count;
 
     /// <summary>Implements <c>item(index)</c>: null past the end.</summary>
     public override string? Item(uint index)
     {
-        var t = Tokens;
+        var t = Parsed;
         return index < (uint)t.Count ? t[(int)index] : null;
     }
 
@@ -327,7 +475,7 @@ internal sealed class TokenList : DOMTokenList
     public override bool Contains(string token)
     {
         ArgumentNullException.ThrowIfNull(token);
-        return Tokens.Contains(token);
+        return Parsed.Contains(token);
     }
 
     /// <summary>Implements <c>add(...tokens)</c>.</summary>
@@ -426,7 +574,7 @@ internal sealed class TokenList : DOMTokenList
         if (_attribute == "sandbox" && _element.MNode.LocalName == "iframe" && _element.MNode.Namespace == OneHtml.ElementNamespace.Html)
         {
             return token.ToLowerInvariant() is "allow-downloads" or "allow-forms" or "allow-modals" or "allow-pointer-lock" or "allow-popups"
-                or "allow-popups-to-escape-sandbox" or "allow-same-origin" or "allow-scripts" or "allow-top-navigation" or "allow-top-navigation-by-user-activation";
+                or "allow-popups-to-escape-sandbox" or "allow-same-origin" or "allow-scripts" or "allow-storage-access-by-user-activation" or "allow-top-navigation" or "allow-top-navigation-by-user-activation";
         }
 
         return element switch

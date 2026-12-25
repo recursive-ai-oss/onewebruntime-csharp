@@ -36,16 +36,21 @@ public sealed class FontLoadingTests
     [InlineData("*", false, true)]
     [InlineData("https://app.test", false, true)]
     [InlineData("https://app.test", true, false)]
-    public void A_font_of_another_origin_is_painted_only_when_it_says_so(string? allow, bool redirected, bool used)
+    [InlineData(null, false, false, "https://other.test/f")]
+    [InlineData("https://app.test", false, true, "https://other.test/f")]
+    [InlineData(null, false, false, "/f.ttf")]
+    [InlineData("*", false, true, "/f.ttf")]
+    [InlineData(null, false, false, "/f")]
+    public void A_font_of_another_origin_is_painted_only_when_it_says_so(string? allow, bool redirected, bool used, string src = "https://other.test/f.ttf")
     {
         // Behind a redirect from one other origin to a second, the asking origin is "null", which the answer above does not name.
-        using HeadlessPage page = HeadlessPage.Load(new Uri("https://app.test/"), new HeadlessOptions { Resolver = new CrossOriginFont(allow, redirected) });
+        using HeadlessPage page = HeadlessPage.Load(new Uri("https://app.test/"), new HeadlessOptions { Resolver = new CrossOriginFont(allow, redirected, src) });
         page.RunUntilIdle();
         page.Capture();
         Assert.Equal(used, page.RunOnLoop(() => page.Script.Engine.Evaluate("a.offsetWidth !== b.offsetWidth").AsBoolean));
     }
 
-    private sealed class CrossOriginFont(string? allow, bool redirected) : Host.IResourceResolver
+    private sealed class CrossOriginFont(string? allow, bool redirected, string src) : Host.IResourceResolver
     {
         public ValueTask<Host.ResourceResponse> FetchAsync(Host.ResourceRequest request, System.Threading.CancellationToken cancellationToken)
         {
@@ -55,7 +60,15 @@ public sealed class FontLoadingTests
                 headers.Add(new("Access-Control-Allow-Origin", allow));
             }
 
-            byte[] body = System.Text.Encoding.UTF8.GetBytes("<!doctype html><style>@font-face{font-family:Web;src:url(https://other.test/f.ttf)}span{font:20px monospace}#a{font-family:Web,monospace}</style><span id=a>Will it wrap</span><br><span id=b>Will it wrap</span>");
+            byte[] body = System.Text.Encoding.UTF8.GetBytes("<!doctype html><style>@font-face{font-family:Web;src:url(" + src + ")}span{font:20px monospace}#a{font-family:Web,monospace}</style><span id=a>Will it wrap</span><br><span id=b>Will it wrap</span>");
+            // An address of the page's own that the resolver followed to another origin by itself.
+            bool followed = src.StartsWith('/') && request.Url.AbsolutePath != "/";
+            if (followed)
+            {
+                body = s_font;
+                headers[0] = new("Content-Type", "font/ttf");
+            }
+
             int status = 200;
             if (redirected && request.Url.Host == "other.test")
             {
@@ -67,7 +80,7 @@ public sealed class FontLoadingTests
                 body = s_font;
             }
 
-            return new(new Host.ResourceResponse(status, new System.IO.MemoryStream(body)) { Headers = headers });
+            return new(new Host.ResourceResponse(status, new System.IO.MemoryStream(body)) { Headers = headers, FinalUrl = followed ? new Uri("https://other.test/f.ttf") : null });
         }
 
         public ValueTask<Host.IWebSocketChannel> ConnectWebSocketAsync(Uri url, IReadOnlyList<string> protocols, string? initiatorOrigin, System.Threading.CancellationToken cancellationToken) =>
@@ -190,7 +203,7 @@ public sealed class FontLoadingTests
         }
         p.RunUntilIdle(100);
         Assert.Equal(FontFaceLoadStatus.Error, bad.Status);
-        Assert.Equal("NetworkError", (await Assert.ThrowsAsync<DomException>(() => bad.Loaded)).Name);
+        Assert.Equal("SyntaxError", (await Assert.ThrowsAsync<DomException>(() => bad.Loaded)).Name);
         Assert.Equal(FontFaceLoadStatus.Error, badDescriptor.Status);
         Assert.Equal("SyntaxError", (await Assert.ThrowsAsync<DomException>(() => badDescriptor.Loaded)).Name);
     }

@@ -21,6 +21,9 @@ internal interface ICanvasBitmapOwner
     // HTML §4.12.5.6 the origin-clean flag: once cross-origin pixels are drawn, script may not read the bitmap.
     bool OriginClean { get; set; }
 
+    /// <summary>The language of the element the canvas belongs to, empty when unknown: what <c>lang = "inherit"</c> means.</summary>
+    string Language => string.Empty;
+
     /// <summary>The color <c>currentcolor</c> means.</summary>
     CanvasColor CurrentColor { get; }
 
@@ -577,20 +580,41 @@ internal sealed class Canvas2DEngine
         }
     }
 
-    // An image of another origin taints what it is drawn on, unless CORS allowed the page to read it.
-    internal static bool IsOriginClean(HTMLImageElement image) => image.Ctx.Images is { } images
-        ? !images.IsOpaque(image.MNode)
-        : image.GetAttribute("crossorigin") is not null || image.Ctx.DocumentUrl is not { } document
-            || !Uri.TryCreate(document, image.Src, out Uri? src) || src.Scheme is not ("http" or "https") || Fetch.Cors.OriginOf(src) == WebContext.OriginOf(document);
+    // Without an image loader of the document's own: an image of another origin taints unless it asks for CORS.
+    private static bool IsOriginClean(HTMLImageElement image) => image.GetAttribute("crossorigin") is not null || image.Ctx.DocumentUrl is not { } document
+        || !Uri.TryCreate(document, image.Src, out Uri? src) || src.Scheme is not ("http" or "https") || Fetch.Cors.OriginOf(src) == WebContext.OriginOf(document);
 
-    private ICanvasSurface? SourceSurface(CanvasImageSource source, bool forPattern, out bool originClean)
+    // An img element's pixels, as many per CSS pixel as density says, and whether what they are drawn on may still be read. Both come from
+    // the response of the request the element shows. Only when the document does not load images itself is the host asked for the element's
+    // pixels, and the element's address for whether they are foreign.
+    internal static ICanvasSurface? ImageSurface(ICanvasHost host, HTMLImageElement image, out bool originClean, out double density)
+    {
+        density = 1;
+        if (image.Ctx.Images is not { } images)
+        {
+            originClean = IsOriginClean(image);
+            return host.GetImage(image);
+        }
+
+        originClean = true;
+        if (images.PictureOf(image.MNode) is not var (picture, pictureDensity))
+        {
+            return null;
+        }
+
+        originClean = !picture.Opaque;
+        density = pictureDensity;
+        return images.PixelsOf(picture, host);
+    }
+
+    private ICanvasSurface? SourceSurface(CanvasImageSource source, out bool originClean, out double density)
     {
         originClean = true;
+        density = 1;
         switch (source.Index)
         {
             case 1:
-                originClean = IsOriginClean(source.As1());
-                return _owner.CanvasHost?.GetImage(source.As1());
+                return _owner.CanvasHost is { } images ? ImageSurface(images, source.As1(), out originClean, out density) : null;
             case 3:
                 return _owner.CanvasHost is { } frames ? source.As3().FrameSurface(frames, out originClean) : null;
 
@@ -653,11 +677,24 @@ internal sealed class Canvas2DEngine
                 throw WebErrors.Dom("The provided type ('" + repetition + "') is not recognized.", "SyntaxError");
         }
 
-        ICanvasSurface? src = SourceSurface(image, true, out bool originClean);
+        ICanvasSurface? src = SourceSurface(image, out bool originClean, out _);
         return src is null ? null : CanvasPattern.Create(src.Clone(), rx, ry, originClean);
     }
 
     // ---- state for operations ----
+
+    // Text is not an image to script: its pictures are smoothed whatever imageSmoothingEnabled says.
+    private CanvasDrawState MakeState(bool shadows, double pictureAlpha) => new()
+    {
+        Transform = _s.Transform,
+        Clip = _s.Clip,
+        GlobalAlpha = _s.GlobalAlpha * pictureAlpha,
+        Composite = _s.Composite,
+        ShadowColor = shadows ? _s.ShadowColor : CanvasColor.Transparent,
+        ShadowOffsetX = shadows ? _s.ShadowOffsetX : 0,
+        ShadowOffsetY = shadows ? _s.ShadowOffsetY : 0,
+        ShadowBlur = shadows ? _s.ShadowBlur : 0,
+    };
 
     private CanvasDrawState MakeState(bool shadows) => new()
     {
@@ -902,7 +939,7 @@ internal sealed class Canvas2DEngine
             prepared = text.Replace('\t', ' ').Replace('\n', ' ').Replace('\f', ' ').Replace('\r', ' ').Replace('\v', ' ');
         }
 
-        var style = new CanvasTextStyle(IsRtl, SpacingPx(_s.LetterSpacing), SpacingPx(_s.WordSpacing), (int)_s.FontKerning, (int)_s.TextRendering, _s.Lang == "inherit" ? "" : _s.Lang);
+        var style = new CanvasTextStyle(IsRtl, SpacingPx(_s.LetterSpacing), SpacingPx(_s.WordSpacing), (int)_s.FontKerning, (int)_s.TextRendering, _s.Lang == "inherit" ? _owner.Language : _s.Lang);
         return host.LayoutText(prepared, EffectiveFont(), style);
     }
 
@@ -952,22 +989,47 @@ internal sealed class Canvas2DEngine
 
     private void DrawText(string text, double x, double y, double? maxWidth, bool fill)
     {
-        if (!double.IsFinite(x) || !double.IsFinite(y) || (maxWidth is { } m && (double.IsNaN(m) || m <= 0)) || !CanDraw(out ICanvasSurface s) || Layout(text) is not { } lay || lay.Shape.IsEmpty)
+        if (!double.IsFinite(x) || !double.IsFinite(y) || (maxWidth is { } m && (double.IsNaN(m) || m <= 0)) || !CanDraw(out ICanvasSurface s) || Layout(text) is not { } lay || (lay.Shape.IsEmpty && lay.Pictures.Count == 0))
         {
             return;
         }
 
         var placed = Place(lay, x, y, maxWidth);
-        if (fill)
+        if (!placed.Shape.IsEmpty)
         {
-            s.Fill(placed.Shape, CanvasFillRule.Nonzero, PaintOf(_s.FillObject), MakeState(true));
+            if (fill)
+            {
+                s.Fill(placed.Shape, CanvasFillRule.Nonzero, PaintOf(_s.FillObject), MakeState(true));
+            }
+            else
+            {
+                s.Stroke(placed.Shape, StrokeOf(), PaintOf(_s.StrokeObject), MakeState(true));
+            }
         }
-        else
+
+        if (lay.Pictures.Count > 0)
         {
-            s.Stroke(placed.Shape, StrokeOf(), PaintOf(_s.StrokeObject), MakeState(true));
+            DrawPictures(s, lay, x + placed.AlignX, y - placed.BaselineY, lay.Width > 0 ? placed.Width / lay.Width : 1, fill ? _s.FillObject : _s.StrokeObject);
         }
 
         _owner.BitmapChanged();
+    }
+
+    // Colour glyphs keep their own colours; of the text's paint they take the alpha, and fonts that ask for it the colour.
+    private void DrawPictures(ICanvasSurface s, CanvasTextLayout lay, double originX, double originY, double squeeze, object style)
+    {
+        CanvasColor color = style as CanvasColor? ?? CanvasColor.Black;
+        CanvasTransform t = _s.Transform;
+        double scale = Math.Max(Math.Sqrt((t.A * t.A) + (t.B * t.B)), Math.Sqrt((t.C * t.C) + (t.D * t.D)));
+        CanvasDrawState state = MakeState(true, color.A);
+        foreach (CanvasTextPicture picture in lay.Pictures)
+        {
+            if (picture.Render(scale, color with { A = 1 }) is { } drawn)
+            {
+                CanvasRect to = drawn.Destination;
+                s.DrawImage(drawn.Image, new CanvasRect(0, 0, drawn.Image.Width, drawn.Image.Height), new CanvasRect(originX + (to.X * squeeze), originY + to.Y, to.Width * squeeze, to.Height), state);
+            }
+        }
     }
 
     internal TextMetrics MeasureText(string text)
@@ -981,7 +1043,17 @@ internal sealed class Canvas2DEngine
         var placed = Place(lay, 0, 0, null);
         double b = placed.BaselineY; // offset of the textBaseline line from the alphabetic baseline, y down
         double left = 0, right = 0, asc = 0, desc = 0;
-        if (CanvasPathData.Bounds(placed.Shape, out double minX, out double minY, out double maxX, out double maxY))
+        bool inked = CanvasPathData.Bounds(placed.Shape, out double minX, out double minY, out double maxX, out double maxY);
+        foreach (CanvasTextPicture picture in lay.Pictures)
+        {
+            CanvasRect box = picture.Bounds;
+            double l = placed.AlignX + box.X, top = box.Y - placed.BaselineY;
+            (minX, minY) = inked ? (Math.Min(minX, l), Math.Min(minY, top)) : (l, top);
+            (maxX, maxY) = inked ? (Math.Max(maxX, l + box.Width), Math.Max(maxY, top + box.Height)) : (l + box.Width, top + box.Height);
+            inked = true;
+        }
+
+        if (inked)
         {
             left = -minX;
             right = maxX;
@@ -1011,7 +1083,7 @@ internal sealed class Canvas2DEngine
 
     private void DrawImageCore(CanvasImageSource image, CanvasRect? src, double dx, double dy, double? dw, double? dh)
     {
-        ICanvasSurface? source = SourceSurface(image, false, out bool originClean);
+        ICanvasSurface? source = SourceSurface(image, out bool originClean, out double density);
         if (source is null || !CanDraw(out ICanvasSurface s))
         {
             return;
@@ -1031,7 +1103,8 @@ internal sealed class Canvas2DEngine
             (sx, sy, sw, sh) = (r.X, r.Y, r.Width, r.Height);
         }
 
-        double dW = dw ?? sw, dH = dh ?? sh;
+        // An image drawn at its own size takes its size in CSS pixels; a source rectangle is in the pixels of its bitmap (as Chrome has it).
+        double dW = dw ?? sw / density, dH = dh ?? sh / density;
         if (sw == 0 || sh == 0 || dW == 0 || dH == 0)
         {
             return;

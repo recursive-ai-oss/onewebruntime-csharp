@@ -12,4 +12,9 @@
     <PackageReference Include="RecursiveAI.OneRender.Image" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RecursiveAI.OneWebRuntime.Headless" />
+    <InternalsVisibleTo Include="OneWebRuntime.Headless.Tests" />
+  </ItemGroup>
+
 </Project>

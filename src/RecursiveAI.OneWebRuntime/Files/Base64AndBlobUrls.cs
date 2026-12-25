@@ -106,20 +106,50 @@ internal static class Base64
 
 /// <summary>
 /// The blob URL store of a settings object (File API §8.3): <c>blob:</c> URLs created by <c>URL.createObjectURL</c>, the blob each stands
-/// for, and the entries <c>URL.revokeObjectURL</c> removes. Threading: event-loop thread only.
+/// for, and the entries <c>URL.revokeObjectURL</c> removes. The stores of one host's documents and workers see each other's entries where
+/// the storage keys are the same, so a URL belongs to the origin that made it. Threading: event-loop thread only, but for the entries
+/// another environment looks up.
 /// </summary>
 internal sealed class BlobUrlStore
 {
-    private readonly Dictionary<string, Blob> _entries = [];
+    // By URL, with the storage key the maker had then. Locked: other environments of the host read it, a worker's on its own thread.
+    private readonly Dictionary<string, (Blob Blob, string Key)> _entries = [];
     private readonly string _origin;
+    private BlobUrlPeers? _peers;
+    private Func<string>? _key;
 
     internal BlobUrlStore(string origin) => _origin = origin;
+
+    /// <summary>Makes this store one of the host's: <paramref name="key"/> gives the storage key of its environment as of now.</summary>
+    internal void Join(BlobUrlPeers peers, Func<string> key)
+    {
+        _peers = peers;
+        _key = key;
+        peers.Add(this);
+    }
+
+    /// <summary>The environment is gone (File API, "unloading document cleanup steps"): its URLs name nothing any more.</summary>
+    internal void Close()
+    {
+        _peers?.Remove(this);
+        lock (_entries)
+        {
+            _entries.Clear();
+        }
+
+        _mediaSources.Clear();
+    }
 
     /// <summary>Generates a blob URL for the blob and stores it (§8.3.1 "generate a new blob URL"): <c>blob:</c> + origin + "/" + a random UUID.</summary>
     internal string Create(Blob blob)
     {
         string url = "blob:" + _origin + "/" + Guid.NewGuid().ToString("D");
-        _entries[url] = blob;
+        string key = _key?.Invoke() ?? _origin;
+        lock (_entries)
+        {
+            _entries[url] = (blob, key);
+        }
+
         return url;
     }
 
@@ -148,8 +178,18 @@ internal sealed class BlobUrlStore
         }
 
         // Entries are keyed by the serialization without a fragment.
-        _entries.Remove(parsed.Serialize(excludeFragment: true));
-        _mediaSources.Remove(parsed.Serialize(excludeFragment: true));
+        string bare = parsed.Serialize(excludeFragment: true);
+        _mediaSources.Remove(bare);
+        bool own;
+        lock (_entries)
+        {
+            own = _entries.Remove(bare);
+        }
+
+        if (!own && _key is not null)
+        {
+            _peers!.Revoke(bare, _key());
+        }
     }
 
     /// <summary>Finds the blob for a URL, ignoring its fragment; null when it was never created or was revoked.</summary>
@@ -161,7 +201,94 @@ internal sealed class BlobUrlStore
             return null;
         }
 
-        return _entries.GetValueOrDefault(parsed.Serialize(excludeFragment: true));
+        string bare = parsed.Serialize(excludeFragment: true);
+        lock (_entries)
+        {
+            if (_entries.TryGetValue(bare, out (Blob Blob, string Key) own))
+            {
+                return own.Blob;
+            }
+        }
+
+        return _key is null ? null : _peers!.Find(bare, _key());
+    }
+
+    // Another environment's look at this store: only what its storage key made.
+    internal Blob? Lend(string bare, string key)
+    {
+        lock (_entries)
+        {
+            return _entries.TryGetValue(bare, out (Blob Blob, string Key) entry) && entry.Key == key ? entry.Blob : null;
+        }
+    }
+
+    internal bool RevokeFor(string bare, string key)
+    {
+        lock (_entries)
+        {
+            return Lend(bare, key) is not null && _entries.Remove(bare);
+        }
+    }
+}
+
+/// <summary>
+/// The blob URL stores of one host's documents and workers. They are held weakly: a store lives as long as its environment does.
+/// Threading: any thread.
+/// </summary>
+internal sealed class BlobUrlPeers
+{
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Host.IStorageResolver, BlobUrlPeers> s_hosts = new();
+
+    private readonly List<WeakReference<BlobUrlStore>> _stores = [];
+
+    /// <summary>Shared by whatever shares the host's storage, as broadcast channels are.</summary>
+    internal static BlobUrlPeers Of(Host.IStorageResolver storage) => s_hosts.GetValue(storage, static _ => new BlobUrlPeers());
+
+    internal void Add(BlobUrlStore store)
+    {
+        lock (_stores)
+        {
+            _stores.RemoveAll(static r => !r.TryGetTarget(out _));
+            _stores.Add(new WeakReference<BlobUrlStore>(store));
+        }
+    }
+
+    internal void Remove(BlobUrlStore store)
+    {
+        lock (_stores)
+        {
+            _stores.RemoveAll(r => !r.TryGetTarget(out BlobUrlStore? held) || ReferenceEquals(held, store));
+        }
+    }
+
+    internal Blob? Find(string url, string key)
+    {
+        lock (_stores)
+        {
+            foreach (WeakReference<BlobUrlStore> r in _stores)
+            {
+                if (r.TryGetTarget(out BlobUrlStore? store) && store.Lend(url, key) is { } blob)
+                {
+                    return blob;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    internal void Revoke(string url, string key)
+    {
+        lock (_stores)
+        {
+            foreach (WeakReference<BlobUrlStore> r in _stores)
+            {
+                if (r.TryGetTarget(out BlobUrlStore? store) && store.RevokeFor(url, key))
+                {
+                    return;
+                }
+            }
+        }
     }
 }
 

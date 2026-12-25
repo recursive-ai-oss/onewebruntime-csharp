@@ -53,7 +53,7 @@ internal sealed class CookieResolver(IResourceResolver inner, CookieJar jar, Coo
             if (response.Status is not (301 or 302 or 303 or 307 or 308) || Header(response, "Location") is not { } location)
             {
                 return response.FinalUrl is null && redirects > 0
-                    ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = hop.Url, Headers = response.Headers }
+                    ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = hop.Url, Headers = response.Headers, Timing = response.Timing }
                     : response;
             }
 

@@ -27,6 +27,12 @@ jar.SetFromHeader("id=1; Path=/; HttpOnly", url, new CookieContext(), DateTimeOf
 
 A host reads, sets and deletes cookies with every attribute through `GetAllCookies`, `Add`, `Remove`, `RemoveWhere`, `ClearDomain`, `Clear` and `Cookie.AppliesTo`. `Add` trusts the caller: it refuses only what would corrupt a header. A cookie for a domain and its subdomains has `HostOnly = false` and a `Domain` without a leading dot. `Changed` is raised on the thread that made the change.
 
+## `cookieStore`
+
+The Cookie Store API is over the same jar and follows the rules of `document.cookie`: `HttpOnly` cookies are never listed, replaced or announced, and a cross-site frame has only partitioned cookies unless the jar allows third-party ones. As for `document.cookie`, a cross-site frame reads, writes and hears of `SameSite=None` cookies only. What `set` writes is always `Secure`. A write over an `HttpOnly` cookie, a `SameSite` cookie from a cross-site frame (which every `delete` there is) and an unpartitioned one where third-party cookies are blocked reject with a `TypeError`. `change` fires for what the document can see of anything stored or removed in the jar, whoever did it: script here or in another document, a response or the host. Writing a cookie with the value and attributes it already has fires nothing, and neither does a cookie that merely expires. A document kept for going back to hears of the changes made meanwhile when it is shown again, after `pageshow`; the last 256 writes it can see are held. A sandboxed document without an origin hears of nothing.
+
+A page served over plain `http` (other than loopback) has no `cookieStore`. A document made from `about:blank` or `srcdoc` sees no cookies, as with its `document.cookie`. `delete(name)` removes both the partitioned and the unpartitioned cookie of that name. The service worker parts (`CookieStoreManager`, `cookiechange`) are not there.
+
 ## Who applies cookies
 
 `WebHost.CookieHandling`:
@@ -53,7 +59,6 @@ WebSocket handshakes call `IResourceResolver.ConnectWebSocketAsync(ResourceReque
 
 ## Not done
 
-- The Cookie Store API.
 - The first document request of `HeadlessPage.Load` does not go through the jar.
 - `SameSite` looks at the initiator and top level, not at the sites a redirect chain passed through.
 - `Set-Cookie` on a WebSocket handshake response is not stored.
@@ -70,3 +75,7 @@ WebSocket handshakes call `IResourceResolver.ConnectWebSocketAsync(ResourceReque
 | Third-party cookies blocked by default | `samesite-none-secure/`, `samesite/multiple-samesite-attributes`, two subtests of `prefix/__secure.header.https` |
 | No service workers | `path/match-percent-encoded` |
 | No sandboxed or `about:blank` frames | `samesite/about-blank-*`, `samesite/sandbox-*` |
+
+## Storage Access API
+
+`document.hasStorageAccess()` and `requestStorageAccess()` answer what the jar does, and nobody is asked. A top-level or first-party document has access, as has every document under `ThirdPartyCookiePolicy.Allow`. A third-party document is refused with `NotAllowedError`, so the jar holds no grants; this includes a frame of the page's own site inside a frame of another site. There is no `storage-access` permissions policy.

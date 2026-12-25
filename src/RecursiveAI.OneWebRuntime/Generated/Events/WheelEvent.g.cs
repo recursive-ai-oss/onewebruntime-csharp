@@ -42,6 +42,15 @@ public partial class WheelEvent : MouseEvent
     /// <summary>The IDL attribute <c>momentum</c> (read-only).</summary>
     public virtual partial bool Momentum { get; }
 
+    /// <summary>The IDL attribute <c>wheelDelta</c> (read-only).</summary>
+    public virtual partial int WheelDelta { get; }
+
+    /// <summary>The IDL attribute <c>wheelDeltaX</c> (read-only).</summary>
+    public virtual partial int WheelDeltaX { get; }
+
+    /// <summary>The IDL attribute <c>wheelDeltaY</c> (read-only).</summary>
+    public virtual partial int WheelDeltaY { get; }
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public WheelEvent(string type, WheelEventInit? eventInitDict) : this()
     {

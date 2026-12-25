@@ -69,7 +69,20 @@ internal sealed class DeclarationBlock
     private HashSet<string>? _names;
     private const int IndexedCount = 16;
 
-    public int Version { get; private set; }
+    public int Version
+    {
+        get => _version;
+        private set
+        {
+            _version = value;
+            _serialized = null;
+        }
+    }
+
+    private int _version;
+
+    // The serialization of this version: one change through CSSOM asks for it before and after.
+    private string? _serialized;
 
     /// <summary>True for the block of an at-rule with descriptors (<c>@font-face</c>, <c>@page</c>, <c>@property</c>): names are not checked against the property table and values are kept as written.</summary>
     public bool IsDescriptors { get; private init; }
@@ -639,7 +652,9 @@ internal sealed class DeclarationBlock
     }
 
     /// <summary>CSSOM §6.7.2 "serialize a CSS declaration block".</summary>
-    public string Serialize()
+    public string Serialize() => _serialized ??= Write();
+
+    private string Write()
     {
         var sb = new StringBuilder();
         var done = new HashSet<string>(StringComparer.Ordinal);

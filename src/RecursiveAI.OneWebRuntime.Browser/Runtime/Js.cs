@@ -507,6 +507,54 @@ internal static class Js
         }
     }
 
+    // What the generated callback adapters use: the page function for a delegate, and the page's arguments read for it.
+    internal static JSObject Callback(Action<object?[]> call) => Callbacks.Make(call);
+
+    internal static JSObject Callback(Func<object?[], object?> call) => Callbacks.Make(call);
+
+    internal static object? At(object?[] args, int index) => index < args.Length ? args[index] : null;
+
+    internal static object?[] Rest(object?[] args, int from)
+    {
+        var rest = new object?[Math.Max(0, args.Length - from)];
+        for (int i = 0; i < rest.Length; i++)
+        {
+            rest[i] = ToAny(args[from + i]);
+        }
+        return rest;
+    }
+
+    // An array inside the arguments arrives as a managed array or as the page's object, by what it holds.
+    private static object?[] Items(object? raw) => raw switch
+    {
+        object?[] items => items,
+        JSObject array => Interop.ToAnyArray(array),
+        _ => [],
+    };
+
+    internal static IReadOnlyList<T> ToObjects<T>(object? raw)
+        where T : PlatformObject
+    {
+        object?[] items = Items(raw);
+        var list = new T[items.Length];
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i] = ToObjectNotNull<T>(items[i]);
+        }
+        return list;
+    }
+
+    internal static IReadOnlyList<string> ToStringList(object? raw)
+    {
+        object?[] items = Items(raw);
+        var list = new string[items.Length];
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i] = ToStr(items[i]);
+        }
+        return list;
+    }
+
     /// <summary>A JavaScript array of the converted items, for an argument typed as a sequence.</summary>
     internal static object? ArgList<T>(IReadOnlyList<T>? items)
     {

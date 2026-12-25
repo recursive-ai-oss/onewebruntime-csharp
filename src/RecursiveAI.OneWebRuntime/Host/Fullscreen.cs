@@ -22,6 +22,10 @@ public sealed record FullscreenRequest(Navigable Window, Dom.Element Element, st
 public interface IFullscreenHost
 {
     /// <summary>A document takes the screen. Called again when another element of a window already shown full screen takes it.</summary>
+    /// <remarks>
+    /// Give the page its larger viewport after this returns, not inside it, and the windowed one back inside <see cref="Exit"/> or before calling
+    /// <see cref="Navigable.ExitFullscreen"/>: the element's state is then set and cleared in the windowed viewport, and the scroll position comes back.
+    /// </remarks>
     /// <param name="request">What asked.</param>
     /// <returns>False to refuse: the page's promise is rejected and <c>fullscreenerror</c> fires.</returns>
     bool Enter(FullscreenRequest request);

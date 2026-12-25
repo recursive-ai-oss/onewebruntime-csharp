@@ -45,7 +45,19 @@ internal sealed class DragDataStore
 {
     public List<DataItem> Items { get; } = [];
 
-    public DataStoreMode Mode { get; set; } = DataStoreMode.ReadWrite;
+    private DataStoreMode _mode = DataStoreMode.ReadWrite;
+
+    public DataStoreMode Mode
+    {
+        // Over says that the event the store belongs to has ended, where nothing else tells.
+        get => Over?.Invoke() == true ? DataStoreMode.Disabled : _mode;
+        set => _mode = value;
+    }
+
+    public Func<bool>? Over { get; set; }
+
+    /// <summary>Called after script changed the items, for a store that stands for another one.</summary>
+    public Action? Changed { get; set; }
 
     public string EffectAllowed { get; set; } = "none";
 
@@ -222,6 +234,8 @@ public partial class DataTransfer
         {
             _store.Items.Add(item);
         }
+
+        _store.Changed?.Invoke();
     }
 
     /// <summary>Implements <c>clearData()</c>: removes the string items of the format (or all of them); files stay.</summary>
@@ -235,11 +249,13 @@ public partial class DataTransfer
         if (format is null)
         {
             _store.Items.RemoveAll(i => !i.IsFile);
+            _store.Changed?.Invoke();
             return;
         }
 
         string type = DragDataStore.NormalizeFormat(format);
         _store.Items.RemoveAll(i => !i.IsFile && i.Type == type);
+        _store.Changed?.Invoke();
     }
 }
 
@@ -298,6 +314,7 @@ public partial class DataTransferItemList
 
         var item = new DataItem { IsFile = false, Type = lower, Text = data };
         Store.Items.Add(item);
+        Store.Changed?.Invoke();
         return WrapperOf(item);
     }
 
@@ -312,6 +329,7 @@ public partial class DataTransferItemList
 
         var item = new DataItem { IsFile = true, Type = data.Type.ToLowerInvariant(), FileData = data };
         Store.Items.Add(item);
+        Store.Changed?.Invoke();
         return WrapperOf(item);
     }
 
@@ -329,6 +347,7 @@ public partial class DataTransferItemList
             DataItem gone = Store.Items[(int)index];
             Store.Items.RemoveAt((int)index);
             _wrappers.RemoveAll(w => ReferenceEquals(w.Item, gone));
+            Store.Changed?.Invoke();
         }
     }
 
@@ -339,6 +358,7 @@ public partial class DataTransferItemList
         {
             Store.Items.Clear();
             _wrappers.Clear();
+            Store.Changed?.Invoke();
         }
     }
 }

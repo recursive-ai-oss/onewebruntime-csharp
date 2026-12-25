@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
@@ -94,37 +95,67 @@ public static class ScriptFetcher
             throw new ResourceResolverException((styleSheet ? "The style sheet at " : "The script at ") + request.Url + " is served with nosniff and the MIME type \"" + essence
                 + (styleSheet ? "\", which is not text/css." : "\", which is not a script type."));
         }
-        using var buffer = new MemoryStream();
-        byte[] chunk = new byte[16 * 1024];
-        int read;
-        while ((read = await response.Body.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        // Read into a rented buffer: the bytes are only needed until they are text, and a page's scripts and sheets run to megabytes.
+        // Nothing made from them refers to the buffer.
+        long expected = response.Body.CanSeek ? response.Body.Length - response.Body.Position : 0;
+        byte[] buffer = ArrayPool<byte>.Shared.Rent((int)Math.Clamp(expected + 1, 16 * 1024, MaxBodyBytes + 1L));
+        // A read that was given up on (the document went away) may still be writing: the pool gets no buffer from a read that did not end.
+        bool reading = false;
+        try
         {
-            if (buffer.Length + read > MaxBodyBytes)
+            int length = 0;
+            int read;
+            // One byte of room beyond the limit, so that a body over it is seen.
+            while (true)
             {
-                throw new ResourceResolverException("The response for " + request.Url + " is larger than " + MaxBodyBytes + " bytes.");
-            }
-            buffer.Write(chunk, 0, read);
-        }
-        ReadOnlySpan<byte> bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
-        if (request.Integrity.Length > 0 && !SubresourceIntegrity.Matches(request.Integrity, bytes))
-        {
-            throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
-        }
-        int length = bytes.Length;
-        if (fallbackEncoding is null && !styleSheet && length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-        {
-            bytes = bytes[3..];
-        }
-        if (styleSheet)
-        {
-            Html.DocumentDecoding.Result sheet = Html.DocumentDecoding.DecodeStyleSheet(buffer.GetBuffer().AsMemory(0, length), Html.DocumentDecoding.ContentTypeOf(response.Headers), fallbackEncoding);
-            return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), sheet.Text) { Opaque = response.Opaque, Encoding = sheet.Encoding, Headers = response.Headers };
-        }
+                reading = true;
+                read = await response.Body.ReadAsync(buffer.AsMemory(length, Math.Min(buffer.Length, MaxBodyBytes + 1) - length), cancellationToken).ConfigureAwait(false);
+                reading = false;
+                if (read <= 0)
+                {
+                    break;
+                }
 
-        string text = fallbackEncoding is null
-            ? new UTF8Encoding(false, false).GetString(bytes)
-            : Html.DocumentDecoding.DecodeText(buffer.GetBuffer().AsMemory(0, length), response.Headers, fallbackEncoding);
-        return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque, Headers = response.Headers };
+                length += read;
+                if (length > MaxBodyBytes)
+                {
+                    throw new ResourceResolverException("The response for " + request.Url + " is larger than " + MaxBodyBytes + " bytes.");
+                }
+                if (length == buffer.Length)
+                {
+                    byte[] larger = ArrayPool<byte>.Shared.Rent((int)Math.Min(length * 2L, MaxBodyBytes + 1L));
+                    buffer.AsSpan(0, length).CopyTo(larger);
+                    ArrayPool<byte>.Shared.Return(buffer);
+                    buffer = larger;
+                }
+            }
+            ReadOnlySpan<byte> bytes = buffer.AsSpan(0, length);
+            if (request.Integrity.Length > 0 && !SubresourceIntegrity.Matches(request.Integrity, bytes))
+            {
+                throw new ResourceResolverException("The response for " + request.Url + " does not match its integrity metadata.");
+            }
+            if (fallbackEncoding is null && !styleSheet && length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            {
+                bytes = bytes[3..];
+            }
+            if (styleSheet)
+            {
+                Html.DocumentDecoding.Result sheet = Html.DocumentDecoding.DecodeStyleSheet(buffer.AsMemory(0, length), Html.DocumentDecoding.ContentTypeOf(response.Headers), fallbackEncoding);
+                return new FetchedText(response.FinalUrl ?? request.Url, MimeEssence(response.Headers), sheet.Text) { Opaque = response.Opaque, Encoding = sheet.Encoding, Headers = response.Headers };
+            }
+
+            string text = fallbackEncoding is null
+                ? new UTF8Encoding(false, false).GetString(bytes)
+                : Html.DocumentDecoding.DecodeText(buffer.AsMemory(0, length), response.Headers, fallbackEncoding);
+            return new FetchedText(response.FinalUrl ?? request.Url, essence, text) { Opaque = response.Opaque, Headers = response.Headers };
+        }
+        finally
+        {
+            if (!reading)
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
     }
 
     // Fetch "should response to request be blocked due to its MIME type?": a tracking pixel named by a script element is not run.

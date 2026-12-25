@@ -70,6 +70,9 @@ public partial class HTMLMediaElement : HTMLElement
     protected virtual partial string SrcCore { get; set; }
     protected virtual partial string SrcCore { get => global::RecursiveAI.OneWebRuntime.Html.Reflect.GetUrl(this, "src"); set => global::RecursiveAI.OneWebRuntime.Html.Reflect.SetString(this, "src", value); }
 
+    /// <summary>The IDL attribute <c>srcObject</c>.</summary>
+    public virtual partial RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.Media.MediaSource, global::RecursiveAI.OneWebRuntime.Files.Blob>? SrcObject { get; set; }
+
     /// <summary>The IDL attribute <c>currentSrc</c> (read-only).</summary>
     public virtual partial string CurrentSrc { get; }
 

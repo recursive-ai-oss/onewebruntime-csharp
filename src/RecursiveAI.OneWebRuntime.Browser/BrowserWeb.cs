@@ -28,9 +28,9 @@ public static class BrowserWeb
     public static Task InitializeAsync() => InitializeAsync(WebGroups.All);
 
     /// <summary>
-    /// Loads the bridge and registers the web API of the given spec groups only. A group left out is not reachable from the program, which lets the trimmer
-    /// remove its types; <see cref="WebGroups.Dom"/>, <see cref="WebGroups.Events"/> and <see cref="WebGroups.Html"/> are what a document needs. A page
-    /// object of a group that was left out cannot be wrapped and throws <see cref="InvalidOperationException"/>.
+    /// Loads the bridge and registers the web API of the given spec groups only. A group left out is not reachable from the program; the trimmer still
+    /// keeps what its registration needs, since the groups are chosen at run time.
+    /// <see cref="WebGroups.Dom"/>, <see cref="WebGroups.Events"/> and <see cref="WebGroups.Html"/> are what a document needs. A page object of a group that was left out cannot be wrapped and throws <see cref="InvalidOperationException"/>.
     /// </summary>
     /// <param name="groups">The groups to register.</param>
     /// <returns>A task that completes when the backend is ready.</returns>

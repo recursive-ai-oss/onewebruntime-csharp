@@ -96,6 +96,12 @@ internal sealed class MediaControls(InteractivePage page, DomHost document) : IM
             sink.Metadata(double.NaN, 0, 0);
         }
 
+        bool full = element is HTMLVideoElement && element.OwnerDocument?.FullscreenElements.Contains(element) == true;
+        if (view.Fullscreen != full)
+        {
+            sink.FullscreenChanged(full);
+        }
+
         view.Volume = element.Volume;
         view.Muted = element.Muted;
         view.PlaybackRate = element.PlaybackRate;

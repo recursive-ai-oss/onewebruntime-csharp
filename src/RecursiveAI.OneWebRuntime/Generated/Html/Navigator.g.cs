@@ -33,14 +33,29 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>mediaCapabilities</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities MediaCapabilities { get; }
 
+    /// <summary>The IDL attribute <c>mediaDevices</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaDevices MediaDevices { get; }
+
+    /// <summary>The IDL attribute <c>mediaSession</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Media.MediaSession MediaSession { get; }
+
+    /// <summary>The IDL attribute <c>doNotTrack</c> (read-only).</summary>
+    public virtual partial string? DoNotTrack { get; }
+
     /// <summary>The IDL attribute <c>permissions</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
 
     /// <summary>The IDL attribute <c>maxTouchPoints</c> (read-only).</summary>
     public virtual partial int MaxTouchPoints { get; }
 
+    /// <summary>The IDL attribute <c>wakeLock</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Device.WakeLock WakeLock { get; }
+
     /// <summary>The IDL attribute <c>serviceWorker</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.ServiceWorkerContainer ServiceWorker { get; }
+
+    /// <summary>The IDL attribute <c>deviceMemory</c> (read-only).</summary>
+    public virtual partial double DeviceMemory { get; }
 
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
@@ -96,14 +111,29 @@ public partial class Navigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>hardwareConcurrency</c> (read-only).</summary>
     public virtual partial ulong HardwareConcurrency { get; }
 
+    /// <summary>The IDL attribute <c>connection</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Device.NetworkInformation Connection { get; }
+
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+
+    /// <summary>The IDL attribute <c>userAgentData</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData UserAgentData { get; }
+
+    /// <summary>The IDL attribute <c>locks</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Locks.LockManager Locks { get; }
 
     /// <summary>The IDL attribute <c>webdriver</c> (read-only).</summary>
     public virtual partial bool Webdriver { get; }
 
+    /// <summary>The IDL operation <c>getBattery</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<global::RecursiveAI.OneWebRuntime.Device.BatteryManager> GetBattery();
+
     /// <summary>The IDL operation <c>sendBeacon</c>.</summary>
     public virtual partial bool SendBeacon(string url, object? data);
+
+    /// <summary>The IDL operation <c>vibrate</c>.</summary>
+    public virtual partial bool Vibrate(RecursiveAI.OneWebRuntime.Union<uint, System.Collections.Generic.IReadOnlyList<uint>> pattern);
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();

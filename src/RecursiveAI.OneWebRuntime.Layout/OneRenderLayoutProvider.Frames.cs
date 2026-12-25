@@ -29,9 +29,13 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
             return;
         }
 
-        Sync();
+        if (!Sync())
+        {
+            return;
+        }
+
         Func<int, int, string?>? captions = _document?.Wrap(video) is Html.HTMLVideoElement element ? (width, height) => Captions.Document(element, width, height) : null;
-        if (bitmaps.ShowVideo(_page, video, frame, captions))
+        if (bitmaps.ShowVideo(_page, video, frame, captions, Stop))
         {
             Touched();
         }
@@ -60,12 +64,11 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
 
     void IVideoLayout.MediaElementChanged(Html.HTMLMediaElement element)
     {
-        if (_document is null)
+        if (_document is null || !Sync())
         {
             return;
         }
 
-        Sync();
         if (_controls is null)
         {
             _controls = new MediaControls(_page, _document);
@@ -91,7 +94,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
 
     void IEmbeddingLayout.FrameChanged(MutableNode element)
     {
-        Node node = element.IsNull ? default : _page.NodeOfEventNode(element);
+        Node node = element.IsNull || !Ready() ? default : _page.NodeOfEventNode(element);
         if (!node.IsNull)
         {
             _page.InvalidateFrame(node);
@@ -163,8 +166,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         foreach (OneRenderLayoutProvider other in FocusedElsewhere())
         {
             using IDisposable? scope = other._document?.Scripting?.MakeCurrent();
-            other._page.Blur();
-            other.Touched();
+            other.Blur();
         }
 
         if (LayoutOf(shown.Top) is { } top && (shown.Parent is null || !hadFocus))
@@ -182,7 +184,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
     // focused by its own script, or by focus() on its element, is reached here.
     internal OneRenderLayoutProvider KeyTarget(bool tab)
     {
-        Node focused = _page.FocusedElement;
+        Node focused = Ready() ? _page.FocusedElement : default;
         if (!focused.IsNull)
         {
             MutableNode element = _page.MutableNodeOf(focused);
@@ -192,6 +194,29 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         return _scriptFocus is { Shown: { IsDetached: false } frame } target && ReferenceEquals(LayoutOf(frame), target) && !target._page.FocusedElement.IsNull
             ? target
             : this;
+    }
+
+    bool Host.IMediaControlsLayout.IsOnMediaControls(MutableNode media, double x, double y)
+    {
+        Node node = Ready() ? _page.NodeOfEventNode(media) : default;
+        if (node.IsNull)
+        {
+            return false;
+        }
+
+        // An audio element is all controls. A video's are a panel along its bottom, from the top of the highest control down.
+        double top = double.PositiveInfinity;
+        foreach (MediaControlInfo control in _page.GetMediaControls(node))
+        {
+            if (media.LocalName == "audio")
+            {
+                return true;
+            }
+
+            top = Math.Min(top, control.Bounds.Y);
+        }
+
+        return y >= top;
     }
 
     // Brings the frames' layouts up to date, outermost first (HTML "update the rendering" takes documents in that order), so that painting
@@ -204,7 +229,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
             return null;
         }
 
-        MutableNode hit = ElementFromPoint(x, y, document.Document.Root);
+        MutableNode hit = Stopped ? default : ElementFromPoint(x, y, document.Document.Root);
         if (hit.IsNull)
         {
             return null;
@@ -233,6 +258,34 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         return null;
     }
 
+    private readonly List<Navigable> _children = [];
+
+    private void RemoveGoneFrames(List<Navigable> children)
+    {
+        List<MutableNode>? gone = null;
+        foreach (MutableNode element in _frames.Keys)
+        {
+            bool shown = false;
+            for (int i = 0; i < children.Count && !shown; i++)
+            {
+                shown = children[i].FrameElement == element;
+            }
+
+            if (!shown)
+            {
+                (gone ??= []).Add(element);
+            }
+        }
+
+        if (gone is not null)
+        {
+            foreach (MutableNode element in gone)
+            {
+                _frames.Remove(element);
+            }
+        }
+    }
+
     internal void UpdateFrames()
     {
         if (_updatingFrames || (_frames.Count == 0 && Shown is not { Children.Count: > 0 }))
@@ -243,10 +296,20 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         _updatingFrames = true;
         try
         {
-            Navigable[] children = Shown?.Children.ToArray() ?? [];
-            foreach (MutableNode gone in _frames.Keys.Where(k => !children.Any(c => c.FrameElement == k)).ToArray())
+            // A copy, since laying a frame out can change the list; kept, so a step over unchanged frames makes nothing.
+            List<Navigable> children = _children;
+            children.Clear();
+            if (Shown is { } shown)
             {
-                _frames.Remove(gone);
+                for (int i = 0; i < shown.Children.Count; i++)
+                {
+                    children.Add(shown.Children[i]);
+                }
+            }
+
+            if (_frames.Count > 0)
+            {
+                RemoveGoneFrames(children);
             }
 
             foreach (Navigable child in children)
@@ -270,6 +333,8 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         }
         finally
         {
+            // Frames that have gone are not held on to.
+            _children.Clear();
             _updatingFrames = false;
         }
     }
@@ -298,7 +363,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
         }
 
         MutableNode node = _page.MutableNodeOf(element);
-        if (!node.IsNull && shown.ChildFor(node) is { } child && _frames.TryGetValue(node, out OneRenderLayoutProvider? layout)
+        if (!node.IsNull && shown.ChildFor(node) is { } child && _frames.TryGetValue(node, out OneRenderLayoutProvider? layout) && !layout.Stopped
             && ReferenceEquals(layout._document, child.ActiveContext.Dom))
         {
             page = layout._page;
@@ -308,7 +373,7 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
     }
 
     // One per factory-made page: the renderer asks before there is a provider to answer.
-    internal sealed class FrameHost(IFontProvider fonts) : IFrameHost
+    internal sealed class FrameHost : IFrameHost
     {
         private InteractivePage? _blank;
 
@@ -323,7 +388,8 @@ public sealed partial class OneRenderLayoutProvider : IEmbeddingLayout, IVideoLa
             }
 
             // A frame with nothing to show yet (or refused one) stays empty: the renderer must not load its srcdoc or src itself.
-            page = frame ?? (_blank ??= InteractivePage.Create(string.Empty, new HtmlPageOptions(fonts)));
+            // Its fonts are its own: building a page takes the @font-face rules of whatever else uses the same catalog away.
+            page = frame ?? (_blank ??= InteractivePage.Create(string.Empty, new HtmlPageOptions(PackagedFonts.CreateProvider())));
             return true;
         }
     }

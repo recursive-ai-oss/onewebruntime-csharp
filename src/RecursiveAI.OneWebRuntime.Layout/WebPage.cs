@@ -278,8 +278,22 @@ public sealed class WebPage : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
-        _context?.ReleaseMedia();
+        if (_context is { } context)
+        {
+            // Timers, channels, workers and media end with the document. The engine then forgets its wrappers: an object of the host's that
+            // lives on, the document among them, would otherwise keep the whole engine.
+            context.Discard();
+            if (context.Agent.LiveDocuments == 0)
+            {
+                context.Engine.ReleaseWrappers();
+            }
+        }
     }
 
     private sealed class ChangeNotifier(InteractivePage page, Action changed) : ICommitParticipant

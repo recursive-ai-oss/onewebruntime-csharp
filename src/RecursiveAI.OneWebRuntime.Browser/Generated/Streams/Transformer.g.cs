@@ -23,10 +23,10 @@ public partial class Transformer : global::RecursiveAI.OneWebRuntime.IJsDictiona
 
     internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
-        bag.Set("start", global::RecursiveAI.OneWebRuntime.Js.Arg(Start));
-        bag.Set("transform", global::RecursiveAI.OneWebRuntime.Js.Arg(Transform));
-        bag.Set("flush", global::RecursiveAI.OneWebRuntime.Js.Arg(Flush));
-        bag.Set("cancel", global::RecursiveAI.OneWebRuntime.Js.Arg(Cancel));
+        bag.Set("start", (Start is { } __cStart ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aStart => __cStart(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<TransformStreamDefaultController>(global::RecursiveAI.OneWebRuntime.Js.At(__aStart, 0)))) : null));
+        bag.Set("transform", (Transform is { } __cTransform ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aTransform => __cTransform(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aTransform, 0)), global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<TransformStreamDefaultController>(global::RecursiveAI.OneWebRuntime.Js.At(__aTransform, 1)))) : null));
+        bag.Set("flush", (Flush is { } __cFlush ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aFlush => __cFlush(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<TransformStreamDefaultController>(global::RecursiveAI.OneWebRuntime.Js.At(__aFlush, 0)))) : null));
+        bag.Set("cancel", (Cancel is { } __cCancel ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aCancel => __cCancel(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aCancel, 0)))) : null));
         bag.Set("readableType", global::RecursiveAI.OneWebRuntime.Js.Arg(ReadableType));
         bag.Set("writableType", global::RecursiveAI.OneWebRuntime.Js.Arg(WritableType));
     }

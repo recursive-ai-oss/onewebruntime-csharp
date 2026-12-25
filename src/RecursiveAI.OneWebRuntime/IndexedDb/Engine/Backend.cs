@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -249,6 +250,27 @@ internal sealed class IdbBackend : IDisposable
     }
 
     /// <summary>
+    /// Whether <paramref name="client"/> has something others would wait for if it stopped running now: an open request with no answer,
+    /// an unfinished transaction, or a connection that an upgrade or deletion already waits for.
+    /// </summary>
+    internal bool HasWork(IdbClient client) =>
+        client.Opening.Exists(r => !r.Done)
+        || _databases.Values.Any(db => db.Connections.Exists(c =>
+            c.Client == client && (c.Transactions.Count > 0 || c.VersionChangeAnswer is not null || _waits.Exists(w => w.Db == db))));
+
+    // Documents kept for going back to make way for an upgrade or deletion: they are not asked, as they run nothing.
+    private void DropKept(DatabaseState db)
+    {
+        foreach (var connection in db.Connections.ToArray())
+        {
+            if (connection.Client.GiveUp?.Invoke() == true)
+            {
+                Disconnect(connection.Client);
+            }
+        }
+    }
+
+    /// <summary>
     /// The context of <paramref name="client"/> was destroyed (HTML "unloading document cleanup steps"): its connections are closed and
     /// its transactions ended, so that the storage key's other contexts go on and the backend keeps nothing of it.
     /// </summary>
@@ -288,6 +310,8 @@ internal sealed class IdbBackend : IDisposable
     public OpenRequest Open(IdbClient client, string name, long? version)
     {
         var request = new OpenRequest(client);
+        client.Opening.RemoveAll(r => r.Done);
+        client.Opening.Add(request);
         QueueFor(name).Enqueue(done => RunOpen(request, name, version, done));
         return request;
     }
@@ -347,6 +371,7 @@ internal sealed class IdbBackend : IDisposable
             FinishOpen(request, connection, done);
             return;
         }
+        DropKept(db);
         long oldVersion = db.Version;
         var others = new List<IdbConnection>();
         foreach (var c in db.Connections)
@@ -360,6 +385,13 @@ internal sealed class IdbBackend : IDisposable
         int remaining = toNotify.Count;
         void AfterEvents()
         {
+            // The opener may have been discarded while the others were told, before it had a wait that Disconnect could give up.
+            if (request.Client.Disconnected)
+            {
+                Abandon(connection, created, done);
+                return;
+            }
+
             if (others.Exists(c => !c.Closed))
             {
                 request.Client.QueueDatabaseTask(() =>
@@ -529,6 +561,7 @@ internal sealed class IdbBackend : IDisposable
             Succeeded(request, 0, done);
             return;
         }
+        DropKept(db);
         var open = new List<IdbConnection>(db.Connections);
         var toNotify = open.FindAll(c => !c.ClosePending);
         long version = db.Version;

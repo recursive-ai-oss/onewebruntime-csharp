@@ -67,7 +67,7 @@ public partial class IntersectionObserver : RecursiveAI.OneWebRuntime.PlatformOb
     private partial void Construct(IntersectionObserverCallback callback, IntersectionObserverInit? options);
     private partial void Construct(IntersectionObserverCallback callback, IntersectionObserverInit? options)
     {
-        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "IntersectionObserver", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback), global::RecursiveAI.OneWebRuntime.Js.Arg(options) });
+        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "IntersectionObserver", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToObjects<IntersectionObserverEntry>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)), global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<IntersectionObserver>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 1)))) : null), global::RecursiveAI.OneWebRuntime.Js.Arg(options) });
     }
 
     /// <summary>Creates the object, leaving out the trailing optional arguments (they take their IDL defaults).</summary>

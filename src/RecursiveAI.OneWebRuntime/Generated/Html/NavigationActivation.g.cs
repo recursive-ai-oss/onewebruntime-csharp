@@ -20,13 +20,10 @@ public partial class NavigationActivation : RecursiveAI.OneWebRuntime.PlatformOb
 
     /// <summary>The IDL attribute <c>from</c> (read-only).</summary>
     public virtual partial NavigationHistoryEntry? From { get; }
-    public virtual partial NavigationHistoryEntry? From => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationActivation.From");
 
     /// <summary>The IDL attribute <c>entry</c> (read-only).</summary>
     public virtual partial NavigationHistoryEntry Entry { get; }
-    public virtual partial NavigationHistoryEntry Entry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationActivation.Entry");
 
     /// <summary>The IDL attribute <c>navigationType</c> (read-only).</summary>
     public virtual partial NavigationType NavigationType { get; }
-    public virtual partial NavigationType NavigationType => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationActivation.NavigationType");
 }

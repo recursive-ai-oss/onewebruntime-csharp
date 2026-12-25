@@ -360,6 +360,7 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
         // script element asks for its proxy right then: the web platform starts on the document and gets the page when OneApp makes it.
         WebPage web = _page is { } page ? WebPage.Attach(page, options) : WebPage.Attach(document, options);
         _web = web;
+        KeepNodesOfComponents();
         if (_resolver is AssemblyResolver { ImportMapJson: { } importMap })
         {
             web.RegisterImportMap(importMap);
@@ -446,7 +447,23 @@ public sealed class OneAppWebRuntime : IElementInterop, IDisposable
     // ---- IElementInterop ----
 
     /// <inheritdoc />
-    void IElementInterop.Attach(IElementEvents events) => _events = events;
+    void IElementInterop.Attach(IElementEvents events)
+    {
+        _events = events;
+        if (OneAppFeatures.Script)
+        {
+            KeepNodesOfComponents();
+        }
+    }
+
+    // OneUI keeps the elements it rendered by handle, also ones a script has since taken out of the document.
+    private void KeepNodesOfComponents()
+    {
+        if (_events is not null && _web?.Script.Dom is { } dom)
+        {
+            dom.HostKeepsNodes = true;
+        }
+    }
 
     /// <inheritdoc />
     object IElementInterop.GetProxy(MutableNode element, string tag)

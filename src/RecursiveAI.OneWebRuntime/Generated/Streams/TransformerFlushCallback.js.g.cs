@@ -50,6 +50,7 @@ internal static class TransformerFlushCallbackJs
         {
             try
             {
+                using System.IDisposable? scope = realm.EnterScript?.Invoke();
                 var result = realm.InvokeCallback(callback, thisValue, Out.Platform(realm, controller));
                 return Conv.PromiseTask(realm, result);
             }

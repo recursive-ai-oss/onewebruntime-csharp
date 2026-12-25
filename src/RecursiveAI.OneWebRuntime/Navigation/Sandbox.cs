@@ -18,6 +18,7 @@ internal enum SandboxFlags
     TopNavigationByUser = 256,
     Downloads = 512,
     PointerLock = 1024,
+    StorageAccess = 2048,
 }
 
 internal static class Sandboxing
@@ -32,7 +33,7 @@ internal static class Sandboxing
 
         SandboxFlags flags = SandboxFlags.Navigation | SandboxFlags.Origin | SandboxFlags.Scripts | SandboxFlags.Forms | SandboxFlags.Modals
             | SandboxFlags.Popups | SandboxFlags.PopupsEscape | SandboxFlags.TopNavigation | SandboxFlags.TopNavigationByUser | SandboxFlags.Downloads
-            | SandboxFlags.PointerLock;
+            | SandboxFlags.PointerLock | SandboxFlags.StorageAccess;
         foreach (string token in value.Split(['\t', '\n', '\f', '\r', ' '], StringSplitOptions.RemoveEmptyEntries))
         {
             flags &= ~(token.ToLowerInvariant() switch
@@ -47,6 +48,7 @@ internal static class Sandboxing
                 "allow-top-navigation-by-user-activation" => SandboxFlags.TopNavigationByUser,
                 "allow-downloads" => SandboxFlags.Downloads,
                 "allow-pointer-lock" => SandboxFlags.PointerLock,
+                "allow-storage-access-by-user-activation" => SandboxFlags.StorageAccess,
                 _ => SandboxFlags.None,
             });
         }

@@ -62,7 +62,7 @@ public sealed class FullscreenTests
     private static string Log(HeadlessPage page) => Eval(page, "log.splice(0).join()");
 
     private const string State =
-        "(b => [document.fullscreenElement === b, b.matches(':popover-open'), b.getBoundingClientRect().width, b.getBoundingClientRect().height, document.adoptedStyleSheets.length].join())(document.getElementById('box'))";
+        "(b => [document.fullscreenElement === b, b.matches(':fullscreen'), b.matches(':-webkit-full-screen'), b.matches(':modal'), getComputedStyle(b).position, b.getBoundingClientRect().width, b.getBoundingClientRect().height, document.adoptedStyleSheets.length].join())(document.getElementById('box'))";
 
     [Fact]
     public void An_element_fills_the_viewport_after_a_click_and_goes_back()
@@ -75,18 +75,18 @@ public sealed class FullscreenTests
 
         Act(page, "go(); say(String(document.fullscreenElement))");
         Assert.Equal("null,taken,fullscreenchange DIV", Log(page));
-        Assert.Equal("true,true,800,600,0", Eval(page, State));
+        Assert.Equal("true,true,true,true,fixed,800,600,0", Eval(page, State));
         Assert.True(page.Navigable.IsFullscreen);
 
         // The page's own list of sheets stays its own, and replacing it leaves the element as it is shown.
         Eval(page, "const s = new CSSStyleSheet(); s.replaceSync('#box { width: 3px !important }'); document.adoptedStyleSheets = [s]");
-        Assert.Equal("true,true,800,600,1", Eval(page, State));
+        Assert.Equal("true,true,true,true,fixed,800,600,1", Eval(page, State));
 
         // The activation was spent.
         Assert.Equal("false", Eval(page, "String(navigator.userActivation.isActive)"));
         Eval(page, "document.exitFullscreen()");
         Assert.Equal("fullscreenchange DIV", Log(page));
-        Assert.Equal("false,false,3,50,1", Eval(page, State));
+        Assert.Equal("false,false,false,false,static,3,50,1", Eval(page, State));
         Assert.False(page.Navigable.IsFullscreen);
         Assert.Equal(["enter div https://headless.test", "exit"], screen.Told);
     }
@@ -117,7 +117,7 @@ public sealed class FullscreenTests
         Assert.False(page.Navigable.IsFullscreen);
         page.RunUntilIdle(100);
         Assert.Equal("fullscreenchange DIV,TypeError,fullscreenerror DIV", Log(page));
-        Assert.Equal("false,false,100,50,0", Eval(page, State));
+        Assert.Equal("false,false,false,false,static,100,50,0", Eval(page, State));
         Assert.Empty(screen.Told);
 
         // Asked before the person left, answered after: refused.
@@ -259,5 +259,67 @@ public sealed class FullscreenTests
         // The root element itself scrolls as before.
         Act(page, "document.documentElement.requestFullscreen()");
         Assert.Equal("visible,,0", Eval(page, Root));
+    }
+
+    // As a window does it: the larger viewport after Enter, the windowed one back inside Exit.
+    private sealed class Window : IFullscreenHost
+    {
+        public HeadlessPage? Page { get; set; }
+
+        public bool Enter(FullscreenRequest request) => true;
+
+        public void Exit(Navigable window) => Page!.Resize(800, 600);
+    }
+
+    [Theory]
+    [InlineData("document.exitFullscreen()")]
+    [InlineData("document.getElementById('box').remove()")]
+    public void The_scroll_position_comes_back_after_full_screen(string leave)
+    {
+        var window = new Window();
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions
+        {
+            Resolver = new MapResolver().Add("/index.html", Box + "<div style='height:2000px'></div>"),
+            Fullscreen = window,
+        });
+        window.Page = page;
+        page.RunUntilIdle();
+        // Further down than the taller viewport goes.
+        Eval(page, "scrollTo(0, 1400)");
+        string before = Eval(page, "String(scrollY)");
+        Act(page, "go()");
+        page.RunOnLoop(() =>
+        {
+            page.Resize(1600, 1200);
+            return true;
+        });
+        page.RunUntilIdle(100);
+        Eval(page, leave);
+        Assert.Equal(before, Eval(page, "String(scrollY)"));
+    }
+
+    [Theory]
+    [InlineData("https://headless.test")]
+    [InlineData("https://other.test")]
+    public void Clicks_and_keys_reach_what_a_full_screen_frame_shows(string origin)
+    {
+        const string Inside = "<body style='margin:0'><button id=b style='display:block;width:100px;height:40px' onclick='document.body.requestFullscreen()'>full</button>"
+            + "<input id=i style='position:absolute;left:600px;top:400px;width:100px;height:40px'><div id=far style='position:absolute;left:700px;top:550px;width:90px;height:40px'></div>"
+            + "<script>far.onclick = () => top.postMessage('far', '*'); i.onkeydown = e => top.postMessage('key ' + e.key, '*'); i.oninput = () => top.postMessage('value ' + i.value, '*')</script>";
+        var files = new MapResolver().Add("/in.html", Inside);
+        using HeadlessPage page = Open(files, "<body style='margin:0'><script>var log = []; onmessage = e => log.push(e.data)</script>"
+            + "<div style='height:100px'></div><iframe allowfullscreen src='" + origin + "/in.html' style='margin-left:50px;width:300px;height:100px'></iframe>"
+            + "<div style='position:absolute;left:0;top:0;width:800px;height:600px' id=cover></div><script>cover.style.display = 'none'</script>", new Screen());
+
+        page.Interact(input => input.ClickAt(62, 120));
+        page.RunUntilIdle(200);
+        Assert.True(page.Navigable.IsFullscreen);
+        // Where the frame shows these only when it fills the screen.
+        page.Interact(input => input.ClickAt(745, 570));
+        page.Interact(input => input.ClickAt(650, 420));
+        page.Interact(input => input.TypeText("a"));
+        page.RunUntilIdle(200);
+
+        Assert.Equal("far,key a,value a", Log(page));
     }
 }

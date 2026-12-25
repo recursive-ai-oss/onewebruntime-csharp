@@ -6,7 +6,7 @@
 namespace RecursiveAI.OneWebRuntime.Csp;
 
 /// <summary>The Web IDL dictionary <c>CSPViolationReportBody</c>. Members are set when the object is created.</summary>
-public partial class CSPViolationReportBody
+public partial class CSPViolationReportBody : global::RecursiveAI.OneWebRuntime.Reporting.ReportBody
 {
     /// <summary>The dictionary member <c>documentURL</c>.</summary>
     public string? DocumentURL { get; init; }

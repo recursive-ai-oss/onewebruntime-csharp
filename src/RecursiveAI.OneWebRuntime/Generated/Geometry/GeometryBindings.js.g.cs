@@ -28,5 +28,9 @@ public static class GeometryBindings
 
     private static void InstallGlobals(WebRealm realm)
     {
+        realm.DefineLegacyWindowAlias("DOMMatrix", "SVGMatrix");
+        realm.DefineLegacyWindowAlias("DOMMatrix", "WebKitCSSMatrix");
+        realm.DefineLegacyWindowAlias("DOMPoint", "SVGPoint");
+        realm.DefineLegacyWindowAlias("DOMRect", "SVGRect");
     }
 }

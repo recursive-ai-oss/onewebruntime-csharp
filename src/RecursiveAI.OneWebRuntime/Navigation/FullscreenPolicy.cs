@@ -25,15 +25,21 @@ internal static class FullscreenPolicy
         }
 
         context.FullscreenAllowed &= allowed;
+        DocumentFeaturePolicy.Inherit(context, navigable);
     }
 
     // The container policy's answer for the origin, or null when the element declares nothing.
-    private static bool? Container(Dom.Element frame, string origin, ScriptingContext embedder)
+    private static bool? Container(Dom.Element frame, string origin, ScriptingContext embedder) =>
+        ContainerAllows(frame.GetAttribute("allow"), "fullscreen", origin, SourceOrigin(frame, embedder), embedder.OriginString)
+            ?? (frame.GetAttribute("allowfullscreen") is not null ? true : null);
+
+    // What an allow attribute says of the feature for the origin, or null when it does not name the feature.
+    internal static bool? ContainerAllows(string? allow, string feature, string origin, string sourceOrigin, string embedderOrigin)
     {
-        foreach (string directive in (frame.GetAttribute("allow") ?? string.Empty).Split(';'))
+        foreach (string directive in (allow ?? string.Empty).Split(';'))
         {
             string[] words = directive.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0 || !words[0].Equals("fullscreen", StringComparison.OrdinalIgnoreCase))
+            if (words.Length == 0 || !words[0].Equals(feature, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -49,8 +55,8 @@ internal static class FullscreenPolicy
             {
                 string item = word.ToLowerInvariant();
                 if (item == "*"
-                    || (item == "'self'" && origin == embedder.OriginString)
-                    || (item == "'src'" && origin == SourceOrigin(frame, embedder))
+                    || (item == "'self'" && origin == embedderOrigin)
+                    || (item == "'src'" && origin == sourceOrigin)
                     || (item[0] != '\'' && origin == OriginOfText(word)))
                 {
                     return true;
@@ -60,10 +66,10 @@ internal static class FullscreenPolicy
             return false;
         }
 
-        return frame.GetAttribute("allowfullscreen") is not null ? true : null;
+        return null;
     }
 
-    private static string SourceOrigin(Dom.Element frame, ScriptingContext embedder) =>
+    internal static string SourceOrigin(Dom.Element frame, ScriptingContext embedder) =>
         frame.GetAttribute("srcdoc") is null && frame.GetAttribute("src") is { Length: > 0 } source
             && Uri.TryCreate(embedder.DocumentObject!.BaseUrl is { } based ? new Uri(based) : embedder.DocumentUrl, source, out Uri? url)
             && url.Scheme is "http" or "https"
@@ -87,48 +93,7 @@ internal static class FullscreenPolicy
         return false;
     }
 
-    // The allowlist the headers declare for the feature (a structured-field dictionary; the last member of the name wins), or null.
-    internal static IReadOnlyList<string>? Declared(IEnumerable<KeyValuePair<string, string>> headers)
-    {
-        List<string>? declared = null;
-        foreach (KeyValuePair<string, string> header in headers)
-        {
-            if (!header.Key.Equals("Permissions-Policy", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            int start = 0, depth = 0;
-            bool quoted = false;
-            string value = header.Value;
-            for (int i = 0; i <= value.Length; i++)
-            {
-                char c = i < value.Length ? value[i] : ',';
-                if (c == '"')
-                {
-                    quoted = !quoted;
-                }
-                else if (!quoted && c == '(')
-                {
-                    depth++;
-                }
-                else if (!quoted && c == ')')
-                {
-                    depth--;
-                }
-                else if (c == ',' && (i == value.Length || (!quoted && depth <= 0)))
-                {
-                    string member = value[start..i].Trim();
-                    start = i + 1;
-                    if (member.StartsWith("fullscreen=", StringComparison.Ordinal))
-                    {
-                        string list = member["fullscreen=".Length..].Split(';')[0].Trim().Trim('(', ')');
-                        declared = [.. list.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
-                    }
-                }
-            }
-        }
-
-        return declared;
-    }
+    // The allowlist the headers declare for full screen, or null.
+    internal static IReadOnlyList<string>? Declared(IEnumerable<KeyValuePair<string, string>> headers) =>
+        DocumentFeaturePolicy.Parse(headers).GetValueOrDefault("fullscreen");
 }

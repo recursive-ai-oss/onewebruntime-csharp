@@ -231,4 +231,14 @@ public sealed class PreparedScriptTests
         Assert.Equal(0, cache.Bytes);
         Assert.NotNull(a.Value);
     }
+
+    [Fact]
+    public void A_script_with_a_blob_URL_is_parsed_and_not_kept()
+    {
+        var cache = new PreparedScriptCache();
+        Assert.NotNull(cache.Load("blob:https://app.test/1", "1", isModule: false).Value);
+        Assert.NotNull(cache.Load("blob:https://app.test/2", "1", isModule: true).Value);
+        Assert.Equal(0, cache.Count);
+        Assert.Equal(0, cache.Bytes);
+    }
 }

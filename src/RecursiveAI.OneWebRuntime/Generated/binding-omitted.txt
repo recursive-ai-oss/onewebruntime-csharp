@@ -21,6 +21,8 @@ AuthenticatorAttestationResponse.getPublicKey()
 AuthenticatorAttestationResponse.getPublicKeyAlgorithm()
 AuthenticatorAttestationResponse.getTransports()
 AuthenticatorResponse.clientDataJSON
+BlobEvent.data
+BlobEvent.timecode
 CSSSupportsConditionRule.name
 CharacterData.afterHTML()
 CharacterData.afterHTMLUnsafe()
@@ -97,59 +99,18 @@ HTMLFrameElement.contentDocument
 HTMLFrameElement.contentWindow
 HTMLMediaElement.getStartDate()
 KeyframeEffect.iterationComposite
+MediaDeviceInfo.deviceId
+MediaDeviceInfo.groupId
+MediaDeviceInfo.kind
+MediaDeviceInfo.label
+MediaDeviceInfo.toJSON()
+MediaSession.setCameraActive()
+MediaSession.setMicrophoneActive()
+MediaSession.setScreenshareActive()
 MimeType.description
 MimeType.enabledPlugin
 MimeType.suffixes
 MimeType.type
-NavigateEvent.canIntercept
-NavigateEvent.destination
-NavigateEvent.downloadRequest
-NavigateEvent.formData
-NavigateEvent.hasUAVisualTransition
-NavigateEvent.hashChange
-NavigateEvent.info
-NavigateEvent.intercept()
-NavigateEvent.navigationType
-NavigateEvent.scroll()
-NavigateEvent.signal
-NavigateEvent.sourceElement
-NavigateEvent.userInitiated
-Navigation.activation
-Navigation.back()
-Navigation.canGoBack
-Navigation.canGoForward
-Navigation.currentEntry
-Navigation.entries()
-Navigation.forward()
-Navigation.navigate()
-Navigation.reload()
-Navigation.transition
-Navigation.traverseTo()
-Navigation.updateCurrentEntry()
-NavigationActivation.entry
-NavigationActivation.from
-NavigationActivation.navigationType
-NavigationCurrentEntryChangeEvent.from
-NavigationCurrentEntryChangeEvent.navigationType
-NavigationDestination.getState()
-NavigationDestination.id
-NavigationDestination.index
-NavigationDestination.key
-NavigationDestination.sameDocument
-NavigationDestination.url
-NavigationHistoryEntry.getState()
-NavigationHistoryEntry.id
-NavigationHistoryEntry.index
-NavigationHistoryEntry.key
-NavigationHistoryEntry.sameDocument
-NavigationHistoryEntry.url
-NavigationPrecommitController.addHandler()
-NavigationPrecommitController.redirect()
-NavigationTransition.committed
-NavigationTransition.finished
-NavigationTransition.from
-NavigationTransition.navigationType
-NavigationTransition.to
 Navigator.registerProtocolHandler()
 Navigator.unregisterProtocolHandler()
 NotRestoredReasonDetails.reason
@@ -164,7 +125,9 @@ NotRestoredReasons.url
 Notification.actions
 Notification.navigate
 Notification.timestamp
+PageRevealEvent.viewTransition
 PageSwapEvent.activation
+PageSwapEvent.viewTransition
 PasswordCredential.iconURL
 PasswordCredential.name
 PasswordCredential.password
@@ -244,6 +207,11 @@ ShadowRoot.streamHTML()
 ShadowRoot.streamHTMLUnsafe()
 ShadowRoot.streamPrependHTML()
 ShadowRoot.streamPrependHTMLUnsafe()
+SpeechSynthesisVoice.default
+SpeechSynthesisVoice.lang
+SpeechSynthesisVoice.localService
+SpeechSynthesisVoice.name
+SpeechSynthesisVoice.voiceURI
 SubtleCrypto.decapsulateBits()
 SubtleCrypto.decapsulateKey()
 SubtleCrypto.encapsulateBits()
@@ -267,10 +235,11 @@ VideoTrack.kind
 VideoTrack.label
 VideoTrack.language
 VideoTrack.selected
+WakeLockSentinel.release()
+WakeLockSentinel.released
+WakeLockSentinel.type
 Window.fetchLater()
-Window.navigation
 WorkerGlobalScope.createImageBitmap()
-WorkerGlobalScope.fonts
 WorkerNavigator.permissions
 Worklet.addModule()
 WorkletPerformance.now()
@@ -286,6 +255,7 @@ interface AnimationNodeList
 interface AuthenticatorAssertionResponse
 interface AuthenticatorAttestationResponse
 interface AuthenticatorResponse
+interface BlobEvent
 interface CSSSupportsConditionRule
 interface ClipboardChangeEvent
 interface ContainerQueryList
@@ -296,15 +266,8 @@ interface FontFacePalette
 interface FontFacePalettes
 interface FontFaceVariationAxis
 interface FontFaceVariations
+interface MediaDeviceInfo
 interface MimeType
-interface NavigateEvent
-interface Navigation
-interface NavigationActivation
-interface NavigationCurrentEntryChangeEvent
-interface NavigationDestination
-interface NavigationHistoryEntry
-interface NavigationPrecommitController
-interface NavigationTransition
 interface NotRestoredReasonDetails
 interface NotRestoredReasons
 interface PageRevealEvent
@@ -317,8 +280,10 @@ interface Sanitizer
 interface ServiceWorker
 interface ServiceWorkerRegistration
 interface ShadowAnimation
+interface SpeechSynthesisVoice
 interface TextEvent
 interface VTTRegion
+interface WakeLockSentinel
 interface Worklet
 interface WorkletPerformance
 interface XSLTProcessor

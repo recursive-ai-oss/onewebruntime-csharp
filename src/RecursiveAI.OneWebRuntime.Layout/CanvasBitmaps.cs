@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using OneRender.Image;
 using OneRender.Interaction;
@@ -37,6 +38,8 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
     private readonly Dictionary<int, Entry> _byHandle = [];
     private readonly List<(Node Element, Entry Entry)> _unmapped = [];
     private InteractivePage? _page;
+    // Ends the layout of the page's document.
+    private CancellationToken _stop;
     private readonly Dictionary<MutableDocument, FrameView> _views = [];
     private int _nextHandle = FirstHandle;
 
@@ -83,8 +86,11 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     /// <summary>Tells the source which page it serves, so canvases the page asked about while it was being made are matched to their elements and drawing can repaint. Set once.</summary>
     /// <param name="page">The page made over the document.</param>
-    public void Attach(InteractivePage page)
+    public void Attach(InteractivePage page) => Attach(page, default);
+
+    internal void Attach(InteractivePage page, CancellationToken stop)
     {
+        _stop = stop;
         ArgumentNullException.ThrowIfNull(page);
         _page = page;
         Map(page, _unmapped);
@@ -305,7 +311,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
 
     // A video element shows another frame, or none any more. True when the page was laid out again for it: the first frame, another
     // size, or no frame.
-    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source, Func<int, int, string?>? captions = null)
+    internal bool ShowVideo(InteractivePage page, MutableNode video, Func<MediaFrame?> source, Func<int, int, string?>? captions, CancellationToken stop)
     {
         MediaFrame? frame = source();
         if (!_byNode.TryGetValue(video, out Entry? entry))
@@ -335,7 +341,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         {
             // Nothing to show: the copied pixels go too.
             _ = _byNode.Remove(video);
-            _ = page.ImageAvailable();
+            Arrived(page, stop);
             SizeChanged?.Invoke();
             return true;
         }
@@ -344,7 +350,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         _byHandle[entry.Handle.Value] = entry;
         entry.ReportedWidth = width;
         entry.ReportedHeight = height;
-        _ = page.ImageAvailable();
+        Arrived(page, stop);
         SizeChanged?.Invoke();
         return true;
     }
@@ -413,7 +419,8 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         List<MutableNode>? gone = null;
         foreach (KeyValuePair<MutableNode, Entry> pair in _byNode)
         {
-            if (!pair.Key.IsConnected)
+            // A canvas that was dropped altogether may have been released by now.
+            if (pair.Key.IsStale || !pair.Key.IsConnected)
             {
                 (gone ??= []).Add(pair.Key);
             }
@@ -431,6 +438,29 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         }
     }
 
+    // Lays the page out again for a new picture, unless its document has ended.
+    private static void Arrived(InteractivePage page, CancellationToken stop)
+    {
+        if (stop.IsCancellationRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            // Pending edits first: the renderer would lay them out without the token.
+            if (page.HasPendingChanges)
+            {
+                _ = page.Flush(stop);
+            }
+
+            _ = page.ImageAvailable(stop);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+        }
+    }
+
     private void Show(HTMLCanvasElement canvas, Entry entry)
     {
         MutableDocument? document = canvas.MNode.Document;
@@ -439,6 +469,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         {
             return;
         }
+        CancellationToken stop = view?.Page is not null ? view.Stop : _stop;
 
         if (entry.InPage)
         {
@@ -452,7 +483,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
                 entry.ReportedWidth = surface.Width;
                 entry.ReportedHeight = surface.Height;
                 // The page asks every canvas again when it is laid out again.
-                _ = page.ImageAvailable();
+                Arrived(page, stop);
                 view?.Changed?.Invoke();
                 SizeChanged?.Invoke();
                 return;
@@ -463,7 +494,7 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         else if (canvas.IsConnected)
         {
             // The page has not asked for this canvas yet: it learns of it when it is laid out again from the document.
-            _ = page.ImageAvailable();
+            Arrived(page, stop);
             view?.Changed?.Invoke();
         }
     }
@@ -478,9 +509,12 @@ public sealed class CanvasBitmaps : IImageSource, IImageResolver
         // Called when the frame's page was laid out again for a canvas.
         public Action? Changed { get; set; }
 
-        public void Attach(InteractivePage page)
+        public CancellationToken Stop { get; private set; }
+
+        public void Attach(InteractivePage page, CancellationToken stop)
         {
             Page = page;
+            Stop = stop;
             canvases._views[page.MutableDocument!] = this;
             canvases.Map(page, _unmapped);
         }

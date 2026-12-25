@@ -7,12 +7,17 @@ namespace RecursiveAI.OneWebRuntime.Timing;
 
 /// <summary>
 /// <c>PerformanceObserver</c> (Performance Timeline §5): gets the entries of the types it watches in batches, from a task queued after they
-/// were recorded. Only <c>mark</c> and <c>measure</c> exist here.
+/// were recorded. Navigation entries are only given buffered.
 /// </summary>
 /// <remarks>Threading: event-loop thread only. The constructor needs an active script environment (see <see cref="ScriptingContext.Current"/>).</remarks>
 public partial class PerformanceObserver
 {
-    private static readonly string[] Supported = ["mark", "measure", "navigation"];
+    private static readonly string[] Supported = ["largest-contentful-paint", "layout-shift", "longtask", "mark", "measure", "navigation", "paint", "resource"];
+
+    // Without layout nothing is painted and nothing moves.
+    private static readonly string[] SupportedUnrendered = ["longtask", "mark", "measure", "navigation", "resource"];
+
+    private static string[] Types => ScriptingContext.Current is { HostAsGiven.Layout: null } ? SupportedUnrendered : Supported;
 
     private PerformanceObserverCallback _callback = null!;
     private ScriptingContext _context = null!;
@@ -28,8 +33,8 @@ public partial class PerformanceObserver
         _context = ScriptingContext.Current ?? throw new InvalidOperationException("No script environment is active on this thread; create the observer inside a task of the environment's loop or call ScriptingContext.MakeCurrent().");
     }
 
-    /// <summary><c>PerformanceObserver.supportedEntryTypes</c>: <c>mark</c>, <c>measure</c> and <c>navigation</c>.</summary>
-    public static partial IReadOnlyList<string> SupportedEntryTypes => Supported;
+    /// <summary><c>PerformanceObserver.supportedEntryTypes</c>: <c>largest-contentful-paint</c>, <c>layout-shift</c>, <c>longtask</c>, <c>mark</c>, <c>measure</c>, <c>navigation</c>, <c>paint</c> and <c>resource</c>; the three of them that need something painted only when the host has layout.</summary>
+    public static partial IReadOnlyList<string> SupportedEntryTypes => Types;
 
     /// <summary><c>observe(options)</c> (§5.2): watches <c>entryTypes</c> (several types) or one <c>type</c> (optionally with <c>buffered</c> entries).</summary>
     /// <param name="options">Exactly one of <c>EntryTypes</c> and <c>Type</c>.</param>
@@ -48,6 +53,7 @@ public partial class PerformanceObserver
         }
 
         Timing.Performance performance = _context.GlobalPerformance;
+        performance.DrainResources();
         if (options.EntryTypes is not null)
         {
             if (_mode == "single")
@@ -58,7 +64,7 @@ public partial class PerformanceObserver
             var valid = new HashSet<string>();
             foreach (string t in options.EntryTypes)
             {
-                if (Array.IndexOf(Supported, t) >= 0)
+                if (Array.IndexOf(Types, t) >= 0)
                 {
                     valid.Add(t);
                 }
@@ -72,7 +78,7 @@ public partial class PerformanceObserver
             _mode = "multiple";
             _types.Clear();
             _types.UnionWith(valid);
-            performance.Register(this);
+            Watch(performance);
             return;
         }
 
@@ -82,12 +88,15 @@ public partial class PerformanceObserver
         }
 
         string type = options.Type!;
-        if (Array.IndexOf(Supported, type) < 0)
+        if (Array.IndexOf(Types, type) < 0)
         {
             return;
         }
 
         _mode = "single";
+        // What is on screen already is looked at now, so that a buffered observer gets it.
+        _context.Rendering.Watch(type);
+        _context.Rendering.Rendered();
         if (options.Buffered == true)
         {
             foreach (PerformanceEntry e in performance.BufferedOfType(type))
@@ -105,6 +114,22 @@ public partial class PerformanceObserver
         }
 
         _types.Add(type);
+        Watch(performance);
+    }
+
+    private void Watch(Timing.Performance performance)
+    {
+        // What has ended already is not news to an observer that starts now.
+        if (_types.Contains("resource"))
+        {
+            _context.ResourcesObserved = true;
+        }
+
+        foreach (string type in _types)
+        {
+            _context.Rendering.Watch(type);
+        }
+
         performance.Register(this);
     }
 
@@ -125,12 +150,15 @@ public partial class PerformanceObserver
         return taken;
     }
 
-    internal void Offer(PerformanceEntry entry)
+    internal bool Offer(PerformanceEntry entry)
     {
-        if (_types.Contains(entry.EntryType))
+        if (!_types.Contains(entry.EntryType))
         {
-            _buffer.Add(entry);
+            return false;
         }
+
+        _buffer.Add(entry);
+        return true;
     }
 
     /// <summary>"Notify observers" (§5.3) for one observer: call the callback with the pending entries.</summary>

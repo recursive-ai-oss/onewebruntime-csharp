@@ -38,7 +38,6 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>navigation</c> (read-only).</summary>
     public virtual partial Navigation Navigation { get; }
-    public virtual partial Navigation Navigation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Window.Navigation");
 
     /// <summary>The IDL attribute <c>customElements</c> (read-only).</summary>
     public virtual partial CustomElementRegistry CustomElements { get; }
@@ -94,6 +93,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>The IDL attribute <c>originAgentCluster</c> (read-only).</summary>
     public virtual partial bool OriginAgentCluster { get; }
 
+    /// <summary>The IDL attribute <c>cookieStore</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.CookieStoreApi.CookieStore CookieStore { get; }
+
     /// <summary>The IDL attribute <c>screen</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen { get; }
 
@@ -144,6 +146,9 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL attribute <c>external</c> (read-only).</summary>
     public virtual partial External External { get; }
+
+    /// <summary>The IDL attribute <c>speechSynthesis</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Speech.SpeechSynthesis SpeechSynthesis { get; }
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -979,8 +984,14 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
 
+    /// <summary>The IDL attribute <c>scheduler</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler { get; }
+
     /// <summary>The IDL attribute <c>caches</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches { get; }
+
+    /// <summary>The IDL attribute <c>trustedTypes</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes { get; }
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
@@ -1072,6 +1083,12 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
 
     /// <summary>The IDL operation <c>releaseEvents</c>.</summary>
     public virtual partial void ReleaseEvents();
+
+    /// <summary>The IDL operation <c>webkitRequestAnimationFrame</c>.</summary>
+    public virtual partial uint WebkitRequestAnimationFrame(FrameRequestCallback callback);
+
+    /// <summary>The IDL operation <c>webkitCancelAnimationFrame</c>.</summary>
+    public virtual partial void WebkitCancelAnimationFrame(uint handle);
 
     /// <summary>The IDL operation <c>requestIdleCallback</c>.</summary>
     public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options);

@@ -140,6 +140,16 @@ public sealed class ResourceRequest
     // The policy of the element or navigation that asked; null for the document's.
     internal string? ReferrerPolicy { get; init; }
 
+    // Where the timing of this request and of the redirects it follows is gathered, and what asked for it (Resource Timing "initiator type").
+    internal Timing.FetchRecord? TimingRecord { get; set; }
+
+    /// <summary>
+    /// What made the request, as Resource Timing's <c>initiatorType</c> names it (<c>img</c>, <c>css</c>, <c>link</c>, <c>script</c> and so on), for
+    /// <see cref="Hosting.ScriptingContext.ReportResourceTiming"/> and for loads <see cref="Kind"/> does not tell apart. Null, the default: what follows
+    /// from <see cref="Kind"/>.
+    /// </summary>
+    public string? InitiatorType { get; init; }
+
     // An image chosen by srcset or picture, which mixed content rules do not upgrade.
     internal bool FromImageSet { get; init; }
 
@@ -183,7 +193,74 @@ public sealed class ResourceRequest
             Integrity = Integrity,
             Destination = _destination!,
             IsUserActivated = IsUserActivated,
+            TimingRecord = TimingRecord,
+            InitiatorType = InitiatorType,
         };
+}
+
+/// <summary>
+/// How one request went over the network (Resource Timing §3, Fetch "response timing info"), as the host's network stack saw it. Every member is
+/// optional: leave out what is not known and what did not happen, such as the name lookup and the connection of a request that reused one.
+/// </summary>
+/// <remarks>
+/// Times are offsets from the moment the engine called <see cref="IResourceResolver.FetchAsync"/> for this request, so the host needs no clock in
+/// common with the engine; a time out of order is moved up to the one before it. The engine reads the object when the body has ended (it was read to
+/// its end or disposed), so a host that streams the body may set <see cref="ResponseEnd"/> and the sizes while the body is being read, before the
+/// last read returns. The engine applies <c>Timing-Allow-Origin</c> to what a page of another origin may see; the host reports everything.
+/// </remarks>
+public sealed class ResourceTiming
+{
+    /// <summary>
+    /// When the host began the request, if that was before the engine asked for it: zero or negative, for a host that fetches ahead. The entry
+    /// starts then, and the other offsets may be negative down to it. A time before the document's time origin counts as the origin, and a
+    /// positive value as zero. A navigation starts when it is asked for, whatever this says. Unset: zero.
+    /// </summary>
+    public TimeSpan? Start { get; set; }
+
+    /// <summary>When the first redirect the resolver followed itself began. Leave unset when the engine follows redirects (it asks for <c>manual</c>), and when a redirect on the way did not allow the initiator to time it.</summary>
+    public TimeSpan? RedirectStart { get; set; }
+
+    /// <summary>When the last redirect the resolver followed itself had been answered: the request for the final URL starts here.</summary>
+    public TimeSpan? RedirectEnd { get; set; }
+
+    /// <summary>How many redirects the resolver followed itself. Default 0.</summary>
+    public int RedirectCount { get; set; }
+
+    /// <summary>When the name lookup began.</summary>
+    public TimeSpan? DomainLookupStart { get; set; }
+
+    /// <summary>When the name lookup ended.</summary>
+    public TimeSpan? DomainLookupEnd { get; set; }
+
+    /// <summary>When the connection began to be made.</summary>
+    public TimeSpan? ConnectStart { get; set; }
+
+    /// <summary>When the TLS handshake began.</summary>
+    public TimeSpan? SecureConnectionStart { get; set; }
+
+    /// <summary>When the connection was ready, TLS included.</summary>
+    public TimeSpan? ConnectEnd { get; set; }
+
+    /// <summary>When the request began to be sent.</summary>
+    public TimeSpan? RequestStart { get; set; }
+
+    /// <summary>When the first byte of the final response arrived.</summary>
+    public TimeSpan? ResponseStart { get; set; }
+
+    /// <summary>When the last byte of the response arrived. Unset: when the engine reached the end of the body.</summary>
+    public TimeSpan? ResponseEnd { get; set; }
+
+    /// <summary>The ALPN name of the protocol: <c>http/1.1</c>, <c>h2</c>, <c>h3</c>. Default empty, for unknown.</summary>
+    public string NextHopProtocol { get; set; } = "";
+
+    /// <summary>Bytes received for the response, headers included; 0 for one served from the host's cache. Unset: <see cref="EncodedBodySize"/> plus 300 (Resource Timing §3.3).</summary>
+    public long? TransferSize { get; set; }
+
+    /// <summary>Bytes of the body as it was sent, before its content coding was undone. Unset: the <c>Content-Length</c> header, else the decoded size.</summary>
+    public long? EncodedBodySize { get; set; }
+
+    /// <summary>Bytes of the body with its content coding undone. Unset: the bytes the engine read.</summary>
+    public long? DecodedBodySize { get; set; }
 }
 
 /// <summary>A response the host returns. The body is a stream the engine reads once.</summary>
@@ -215,6 +292,13 @@ public sealed class ResourceResponse : IDisposable
 
     /// <summary>The body. Disposed with the response.</summary>
     public Stream Body { get; }
+
+    /// <summary>
+    /// What the host knows about how the request went over the network, which Navigation Timing and Resource Timing report to the page. Null, the
+    /// default, when the host has nothing to add: the engine then reports what it saw itself, when it asked, when the response arrived, when the body
+    /// ended and how long it was.
+    /// </summary>
+    public ResourceTiming? Timing { get; init; }
 
     /// <inheritdoc />
     public void Dispose() => Body.Dispose();

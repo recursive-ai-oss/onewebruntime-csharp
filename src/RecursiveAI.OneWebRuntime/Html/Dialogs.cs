@@ -409,9 +409,20 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         {
             TextControlSync.PushValue(range, rangeValue);
         }
-        if (inserted.Kind == NodeKind.Element && inserted.Namespace == ElementNamespace.Html && inserted.LocalName is "option" or "optgroup" or "select" && owner.TryGetObject(inserted, out var o))
+        // An option that comes into a select asks it to run its selectedness setting algorithm. One that only moves along with its select,
+        // appended or moved as a whole, does not: a select that script set to have nothing selected stays so.
+        if (inserted.Kind == NodeKind.Element && inserted.Namespace == ElementNamespace.Html && inserted.LocalName == "option"
+            && owner.Wrap(inserted) is HTMLOptionElement { OwnerSelect: { } select } added)
         {
-            (o as HTMLSelectElement ?? (o as HTMLOptionElement)?.OwnerSelect ?? (o as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
+            if (!ReferenceEquals(added.ListedIn, select))
+            {
+                added.ListedIn = select;
+                select.SelectednessChanged();
+            }
+            if (inserted.IsConnected)
+            {
+                select.PushInsertedSelectedness(added);
+            }
         }
     }
 
@@ -432,6 +443,17 @@ internal sealed class HtmlHooks(DomHost owner) : MutationHooks
         if (!oldParent.IsNull && removed.Kind == NodeKind.Element && removed.LocalName is "option" or "optgroup" && owner.TryGetObject(oldParent, out var parent))
         {
             (parent as HTMLSelectElement ?? (parent as HTMLOptGroupElement)?.ParentNode as HTMLSelectElement)?.SelectednessChanged();
+        }
+        if (!oldParent.IsNull && removed.Kind == NodeKind.Element && removed.LocalName is "option" or "optgroup")
+        {
+            // Out of its select: coming back asks for a reset again.
+            for (var n = removed; !n.IsNull; n = DomHost.NextInTree(n, removed))
+            {
+                if (n.Kind == NodeKind.Element && n.LocalName == "option" && owner.TryGetObject(n, out var left) && left is HTMLOptionElement gone)
+                {
+                    gone.ListedIn = null;
+                }
+            }
         }
         // HTML §6.12.? and §4.11.4 removing steps: a showing popover hides without events; a modal dialog leaves the top layer.
         // The steps run for every descendant too, so a showing popover inside the removed subtree hides.

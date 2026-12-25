@@ -18,6 +18,10 @@ public partial class WheelEventInit : MouseEventInit
     public uint DeltaMode { get; init; } = (uint)0;
     /// <summary>The dictionary member <c>momentum</c>.</summary>
     public bool Momentum { get; init; } = false;
+    /// <summary>The dictionary member <c>wheelDeltaX</c>.</summary>
+    public int WheelDeltaX { get; init; } = (int)0;
+    /// <summary>The dictionary member <c>wheelDeltaY</c>.</summary>
+    public int WheelDeltaY { get; init; } = (int)0;
 
     internal override void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
@@ -27,5 +31,7 @@ public partial class WheelEventInit : MouseEventInit
         bag.Set("deltaZ", global::RecursiveAI.OneWebRuntime.Js.Arg(DeltaZ));
         bag.Set("deltaMode", global::RecursiveAI.OneWebRuntime.Js.Arg(DeltaMode));
         bag.Set("momentum", global::RecursiveAI.OneWebRuntime.Js.Arg(Momentum));
+        bag.Set("wheelDeltaX", global::RecursiveAI.OneWebRuntime.Js.Arg(WheelDeltaX));
+        bag.Set("wheelDeltaY", global::RecursiveAI.OneWebRuntime.Js.Arg(WheelDeltaY));
     }
 }

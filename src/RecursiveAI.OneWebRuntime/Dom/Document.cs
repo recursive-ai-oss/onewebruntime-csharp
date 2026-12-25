@@ -137,18 +137,11 @@ public partial class Document
         }
     }
 
-    private MutableNode FindTitle()
-    {
-        var root = Doc.DocumentElement;
-        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
-        {
-            if (n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "title")
-            {
-                return n;
-            }
-        }
-        return default;
-    }
+    private LocalNameIndex? _titleElements;
+
+    internal LocalNameIndex TitleElements => _titleElements ??= new LocalNameIndex(Doc, "title");
+
+    private MutableNode FindTitle() => TitleElements.Elements is [var first, ..] ? first : default;
 
     /// <summary>Implements <c>createTextNode(data)</c>.</summary>
     public virtual partial Text CreateTextNode(string data)
@@ -212,9 +205,12 @@ public partial class Document
                 return null!;
             }
 
-            return found.Count == 1 ? Ctx.Wrap(found[0])! : LiveHtmlCollection.ForFilter(this, n => NamedElementIndex.IsNamed(n, name));
+            return found.Count == 1 ? Ctx.Wrap(found[0])! : NamedCollection(name);
         }
     }
+
+    // Apart from the getter, which script runs before every member read of a document: the lambda's closure is allocated only here.
+    private LiveHtmlCollection NamedCollection(string name) => LiveHtmlCollection.ForFilter(this, n => NamedElementIndex.IsNamed(n, name), "name", "id");
 
     /// <summary>Implements <c>getElementsByName(elementName)</c>: the HTML elements whose <c>name</c> attribute equals it, as a live list.</summary>
     public virtual partial NodeList GetElementsByName(string elementName)

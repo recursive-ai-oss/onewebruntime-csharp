@@ -56,4 +56,24 @@ public sealed class ShadowFieldTests
         page.AdvanceTime(200);
         Assert.Equal("abcd", Js(page, "i.value"));
     }
+
+    [Theory]
+    [InlineData("<x-f id=f></x-f><script>const r = f.attachShadow({mode: 'open'}); r.innerHTML = '<input value=hello style=display:block;width:100px;height:20px;margin:0;border:0;padding:0>'; window.field = r.firstChild;</script>")]
+    [InlineData("<iframe style='display:block;border:0;width:200px;height:100px' srcdoc=\"<body style=margin:0><input value=hello style=display:block;width:100px;height:20px;margin:0;border:0;padding:0><script>parent.field = document.body.firstChild</script>\"></iframe>")]
+    public void A_value_set_by_script_in_a_shadow_tree_or_a_frame_is_what_is_edited(string body)
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><style>body{margin:0}</style>" + body);
+        page.RunUntilIdle();
+        page.Interact(i => i.ClickAt(5, 5));
+        page.Interact(i => i.PressKey("Home"));
+        page.AdvanceTime(200);
+        Assert.Equal("bye", Js(page, "field.value = 'bye'; field.value"));
+        page.Interact(i => i.TypeText("!"));
+        page.AdvanceTime(200);
+        Assert.Equal("bye!", Js(page, "field.value"));
+        Js(page, "const v = field.value; field.setSelectionRange(0, 0); field.value = ''; field.value = v");
+        page.Interact(i => i.TypeText("?"));
+        page.AdvanceTime(200);
+        Assert.Equal("bye!?", Js(page, "field.value"));
+    }
 }

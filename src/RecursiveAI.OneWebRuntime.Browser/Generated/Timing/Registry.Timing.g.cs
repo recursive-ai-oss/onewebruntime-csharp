@@ -11,17 +11,23 @@ internal static partial class Registry
     /// <summary>Tells the runtime how to make the C# object for each interface of the group.</summary>
     internal static void RegisterTiming()
     {
+        global::RecursiveAI.OneWebRuntime.Js.Register("LargestContentfulPaint", global::RecursiveAI.OneWebRuntime.Timing.LargestContentfulPaint.OwrCreateLargestContentfulPaint);
+        global::RecursiveAI.OneWebRuntime.Js.Register("LayoutShift", global::RecursiveAI.OneWebRuntime.Timing.LayoutShift.OwrCreateLayoutShift);
+        global::RecursiveAI.OneWebRuntime.Js.Register("LayoutShiftAttribution", global::RecursiveAI.OneWebRuntime.Timing.LayoutShiftAttribution.OwrCreateLayoutShiftAttribution);
         global::RecursiveAI.OneWebRuntime.Js.Register("Performance", global::RecursiveAI.OneWebRuntime.Timing.Performance.OwrCreatePerformance);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceEntry", global::RecursiveAI.OneWebRuntime.Timing.PerformanceEntry.OwrCreatePerformanceEntry);
+        global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceLongTaskTiming", global::RecursiveAI.OneWebRuntime.Timing.PerformanceLongTaskTiming.OwrCreatePerformanceLongTaskTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceMark", global::RecursiveAI.OneWebRuntime.Timing.PerformanceMark.OwrCreatePerformanceMark);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceMeasure", global::RecursiveAI.OneWebRuntime.Timing.PerformanceMeasure.OwrCreatePerformanceMeasure);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceNavigation", global::RecursiveAI.OneWebRuntime.Timing.PerformanceNavigation.OwrCreatePerformanceNavigation);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceNavigationTiming", global::RecursiveAI.OneWebRuntime.Timing.PerformanceNavigationTiming.OwrCreatePerformanceNavigationTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceObserver", global::RecursiveAI.OneWebRuntime.Timing.PerformanceObserver.OwrCreatePerformanceObserver);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceObserverEntryList", global::RecursiveAI.OneWebRuntime.Timing.PerformanceObserverEntryList.OwrCreatePerformanceObserverEntryList);
+        global::RecursiveAI.OneWebRuntime.Js.Register("PerformancePaintTiming", global::RecursiveAI.OneWebRuntime.Timing.PerformancePaintTiming.OwrCreatePerformancePaintTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceResourceTiming", global::RecursiveAI.OneWebRuntime.Timing.PerformanceResourceTiming.OwrCreatePerformanceResourceTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceTiming", global::RecursiveAI.OneWebRuntime.Timing.PerformanceTiming.OwrCreatePerformanceTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("PerformanceTimingConfidence", global::RecursiveAI.OneWebRuntime.Timing.PerformanceTimingConfidence.OwrCreatePerformanceTimingConfidence);
+        global::RecursiveAI.OneWebRuntime.Js.Register("TaskAttributionTiming", global::RecursiveAI.OneWebRuntime.Timing.TaskAttributionTiming.OwrCreateTaskAttributionTiming);
         global::RecursiveAI.OneWebRuntime.Js.Register("WorkletPerformance", global::RecursiveAI.OneWebRuntime.Timing.WorkletPerformance.OwrCreateWorkletPerformance);
     }
 }

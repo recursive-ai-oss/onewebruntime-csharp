@@ -18,6 +18,10 @@ public partial class PageRevealEvent : global::RecursiveAI.OneWebRuntime.Dom.Eve
     {
     }
 
+    /// <summary>The IDL attribute <c>viewTransition</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "viewTransition"));
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PageRevealEvent(string type, PageRevealEventInit? eventInitDict) : this()
     {

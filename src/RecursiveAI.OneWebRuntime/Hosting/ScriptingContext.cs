@@ -57,6 +57,11 @@ public sealed partial class ScriptingContext
     {
         // Set before anything reads it: the document's origin, cookies and storage depend on where it is.
         Navigable = navigable;
+        if (navigable?.Parent?.ActiveContext is { } embedder)
+        {
+            StopLayoutWith(embedder);
+        }
+
         _scriptingEnabled = host?.Settings.ScriptingEnabled ?? true;
         Sandbox = navigable?.Sandbox ?? Navigation.SandboxFlags.None;
         ArgumentNullException.ThrowIfNull(host);
@@ -64,9 +69,10 @@ public sealed partial class ScriptingContext
         // Everything this document loads goes through the host's resolver by way of the cookie store (cookies are sent and stored per request).
         HostAsGiven = host;
         _languagesTold = string.Join(',', host.Navigator.EffectiveLanguages);
-        host = host.WithResolver(new Fetch.PolicyResolver(new CookieResolver(host.Resolver, host.Cookies, host.CookieHandling, host.Clock, () => CookieSiteUrl(_documentUrl!)), () => OriginString, () => _documentUrl!, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests));
+        host = host.WithResolver(new Fetch.PolicyResolver(new Timing.TimingResolver(new CookieResolver(Lifetime = new Fetch.LifetimeResolver(host.Resolver, this), host.Cookies, host.CookieHandling, host.Clock, () => _siteAsLeft ?? CookieSiteUrl(_documentUrl!)), host.Clock, ResourceFinished, AskedFor), () => OriginString, () => _documentUrl!, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests));
         _host = host;
         _documentUrl = documentUrl;
+        CreationUrl = documentUrl;
         if ((Sandbox & Navigation.SandboxFlags.Origin) != 0)
         {
             _inheritedOrigin = "null";
@@ -93,6 +99,7 @@ public sealed partial class ScriptingContext
             Seams = host,
         };
         Loop.Environment = Environment;
+        Environment.BlobUrls.Join(Files.BlobUrlPeers.Of(host.Storage), () => StorageKey);
         using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
         _window = new Window(this);
@@ -124,7 +131,7 @@ public sealed partial class ScriptingContext
         }
         else
         {
-            if (agent.Host!.Document is { IsDiscarded: true })
+            if (agent.Host!.Document is { IsDiscarded: true } or { Loop.IsHeld: true })
             {
                 agent.Host.Follow(this, host, Loop, Modules);
             }
@@ -140,6 +147,13 @@ public sealed partial class ScriptingContext
         foreach (BindingGroup group in WindowGroups())
         {
             Realm.Install(group);
+        }
+        // The Cookie Store API is for secure contexts; a page served over plain HTTP finds only document.cookie.
+        if (documentUrl.Scheme == "http" && !Cookies.CookieJar.IsSecureUrl(documentUrl))
+        {
+            realm.Delete(realm.Global, "CookieStore");
+            realm.Delete(realm.Global, "CookieChangeEvent");
+            realm.Delete(realm.Global, "cookieStore");
         }
         Modules.Engine = Engine;
         Modules.Realm = realm;
@@ -186,7 +200,7 @@ public sealed partial class ScriptingContext
             Refresh = new Html.DeclarativeRefresh(this, document);
             _frameElements = new Html.FrameElements(this, document);
             Dom!.CurrentScriptSource = () => Scripts.CurrentScript;
-            Dom.ParserSource = () => Parser!;
+            Dom.ParserSource = () => NotShownAnyMore ? _detachedInput ??= new Html.DetachedDocumentInput(Dom) : Parser!;
             // Event handler content attributes already in the tree (a document parsed before its script environment) are activated now (HTML §8.1.8.1).
             Dom.ActivateHandlerAttributes();
         }
@@ -205,6 +219,14 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Device.DeviceBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Scheduling.SchedulingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Locks.LocksBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Reporting.ReportingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Speech.SpeechBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypesBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionsBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.UaClientHints.UaClientHintsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         if (WebFeatures.Animations)
@@ -213,6 +235,7 @@ public sealed partial class ScriptingContext
         }
 
         groups.Add(global::RecursiveAI.OneWebRuntime.Csp.CspBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.CookieStoreApi.CookieStoreApiBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Fonts.FontsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Cssom.CssomBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Observers.ObserversBindings.Group);
@@ -266,7 +289,12 @@ public sealed partial class ScriptingContext
     internal DocumentStorage DocumentStorage => _documentStorage ??= new DocumentStorage(this, _host, _documentUrl, _inheritedOrigin);
 
     /// <summary>Lets go of what the context holds in storage that outlives it.</summary>
-    internal void ReleaseStorage() => _documentStorage?.Release();
+    internal void ReleaseStorage()
+    {
+        Environment.BlobUrls.Close();
+        _documentStorage?.Release();
+        Locks.LockRegistry.Release(this);
+    }
 
     // HTML "fetch a single module script" for type css: the module's default export is one constructed style sheet made from the text.
     private JsValue MakeCssModule(JsRealm realm, string text, Uri url)
@@ -336,6 +364,10 @@ public sealed partial class ScriptingContext
     public Dom.Node? Wrap(MutableNode node) => Dom?.Wrap(node);
 
     /// <summary>The node of the document's tree that a platform object stands over.</summary>
+    /// <remarks>
+    /// The handle does not keep the node: once script or C# has removed it and no platform object of its tree is referenced, the
+    /// event loop releases it and the handle is stale (<c>MutableNode.IsStale</c>). Keep the object to keep the node.
+    /// </remarks>
     /// <param name="node">A platform node object.</param>
     /// <returns>The mutable node.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
@@ -367,6 +399,12 @@ public sealed partial class ScriptingContext
     public WebConsole Console { get; }
 
     private Html.DocumentParser? _parser;
+    private Html.DetachedDocumentInput? _detachedInput;
+
+    // The document of a removed frame, or one its frame no longer shows, is written to like any document without a browsing context: no scripts
+    // run and its history is not touched. A script of that document that is still being parsed keeps writing into its own parser.
+    private bool NotShownAnyMore => Navigable is { } navigable && (navigable.IsDetached || !ReferenceEquals(navigable.ActiveContext, this))
+        && _parser?.Input.ActiveParser is not { ScriptNestingLevel: > 0 };
 
     /// <summary>The parser driver of the document: feeds input on the loop, runs parser-inserted scripts and takes <c>document.write</c>; null when there is no document tree.</summary>
     public Html.DocumentParser? Parser => Scripts is null ? null : _parser ??= new Html.DocumentParser(this);
@@ -461,7 +499,7 @@ public sealed partial class ScriptingContext
 
     // A callback the platform calls into script (HTML "call a user object's operation"): counted like any other entry, so the checkpoint
     // that "clean up after running script" asks for happens when the outermost one returns, not while script is running further up.
-    private ScriptEntryScope EnterCallbackScope()
+    internal IDisposable EnterCallbackScope()
     {
         _scriptDepth++;
         // The platform also calls script from input the host delivers on the UI thread, outside any entry of ours; the callback still runs in this
@@ -653,7 +691,7 @@ public sealed partial class ScriptingContext
             return;
         }
 
-        Realm.EnterCall = _ => dom.MakeCurrent();
+        Realm.EnterCall = _ => EnterMemberCall(dom);
         dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))

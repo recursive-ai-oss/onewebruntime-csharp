@@ -118,6 +118,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial bool OriginAgentCluster { get; }
     public virtual partial bool OriginAgentCluster => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "originAgentCluster"));
 
+    /// <summary>The IDL attribute <c>cookieStore</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.CookieStoreApi.CookieStore CookieStore { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.CookieStoreApi.CookieStore CookieStore => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.CookieStoreApi.CookieStore>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "cookieStore"));
+
     /// <summary>The IDL attribute <c>screen</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Cssom.Screen Screen => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Cssom.Screen>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "screen"));
@@ -185,6 +189,10 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     /// <summary>The IDL attribute <c>external</c> (read-only).</summary>
     public virtual partial External External { get; }
     public virtual partial External External => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<External>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "external"));
+
+    /// <summary>The IDL attribute <c>speechSynthesis</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Speech.SpeechSynthesis SpeechSynthesis { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Speech.SpeechSynthesis SpeechSynthesis => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Speech.SpeechSynthesis>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "speechSynthesis"));
 
     /// <summary>Raised for the <c>abort</c> event (the IDL attribute <c>onabort</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Abort
@@ -1025,9 +1033,17 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Timing.Performance>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "performance"));
 
+    /// <summary>The IDL attribute <c>scheduler</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "scheduler"));
+
     /// <summary>The IDL attribute <c>caches</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Workers.CacheStorage>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "caches"));
+
+    /// <summary>The IDL attribute <c>trustedTypes</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "trustedTypes"));
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }
@@ -1149,9 +1165,17 @@ public partial class Window : global::RecursiveAI.OneWebRuntime.Dom.EventTarget
     public virtual partial void ReleaseEvents();
     public virtual partial void ReleaseEvents() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "releaseEvents", global::System.Array.Empty<object?>());
 
+    /// <summary>The IDL operation <c>webkitRequestAnimationFrame</c>.</summary>
+    public virtual partial uint WebkitRequestAnimationFrame(FrameRequestCallback callback);
+    public virtual partial uint WebkitRequestAnimationFrame(FrameRequestCallback callback) => (uint)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "webkitRequestAnimationFrame", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback) }));
+
+    /// <summary>The IDL operation <c>webkitCancelAnimationFrame</c>.</summary>
+    public virtual partial void WebkitCancelAnimationFrame(uint handle);
+    public virtual partial void WebkitCancelAnimationFrame(uint handle) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "webkitCancelAnimationFrame", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(handle) });
+
     /// <summary>The IDL operation <c>requestIdleCallback</c>.</summary>
     public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options);
-    public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options) => (uint)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "requestIdleCallback", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback), global::RecursiveAI.OneWebRuntime.Js.Arg(options) }));
+    public virtual partial uint RequestIdleCallback(IdleRequestCallback callback, IdleRequestOptions? options) => (uint)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "requestIdleCallback", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<IdleDeadline>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)))) : null), global::RecursiveAI.OneWebRuntime.Js.Arg(options) }));
 
     /// <summary>The IDL operation <c>cancelIdleCallback</c>.</summary>
     public virtual partial void CancelIdleCallback(uint handle);

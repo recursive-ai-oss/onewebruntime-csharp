@@ -35,6 +35,44 @@ public sealed partial class ScriptingContext
         return new CurrentScope(previous);
     }
 
+    // True while this environment is the current one and its settings are those the platform's members read.
+    internal bool IsAtWork => ReferenceEquals(Current, this) && WebContext.IsCurrent(Environment);
+
+    // The checkpoint that runs a promise job is one for all documents of an agent: the job runs as its own document (HTML
+    // "HostEnqueuePromiseJob", "prepare to run script" with the job's realm).
+    internal void RunJob(HostJob job)
+    {
+        // A document that is gone is not put back to work: its job runs where the checkpoint runs, and what it calls of its own document
+        // finds that document gone.
+        if (IsDiscarded || IsAtWork)
+        {
+            job.Run();
+            return;
+        }
+
+        using IDisposable current = MakeCurrent();
+        using IDisposable settings = WebContext.Enter(Environment);
+        job.Run();
+    }
+
+    // Around a member call from script of this document: it works with the settings of the realm the member belongs to (HTML "current
+    // settings object"), whoever's task or checkpoint is running. ScriptingContext.Current stays: it stands for the incumbent.
+    private IDisposable EnterMemberCall(Dom.DomHost dom)
+    {
+        IDisposable document = dom.MakeCurrent();
+        // A function kept from a removed frame still works for its caller.
+        return WebContext.IsCurrent(Environment) || IsDiscarded ? document : new MemberScope(WebContext.Enter(Environment), document);
+    }
+
+    private sealed class MemberScope(IDisposable settings, IDisposable document) : IDisposable
+    {
+        public void Dispose()
+        {
+            document.Dispose();
+            settings.Dispose();
+        }
+    }
+
     private sealed class CurrentScope(ScriptingContext? previous) : IDisposable
     {
         public void Dispose() => s_current = previous;
@@ -85,11 +123,19 @@ public sealed partial class ScriptingContext
     }
 
     /// <summary>
+    /// Raised inside <c>document.open()</c>, once it has taken every listener off this window and its document (HTML §8.4.2) and before script
+    /// can add one again: the place for a host to add its own again, ahead of the page's.
+    /// </summary>
+    public event Action? ListenersErased;
+
+    internal void OnListenersErased() => ListenersErased?.Invoke();
+
+    /// <summary>
     /// The user asked to copy (or cut) the selection, as the Ctrl+C or Ctrl+X shortcut does (Clipboard API §6.2): fires <c>copy</c> (<c>cut</c>) at the
     /// focused element, then writes the selection or what the page left in <c>clipboardData</c> to the host's clipboard.
     /// </summary>
     /// <param name="cut">True to cut: a text control's selection is also removed.</param>
-    /// <returns>False when the host has no clipboard.</returns>
+    /// <returns>False when the host has no clipboard or its clipboard refused the data; nothing is removed then.</returns>
     public bool CopySelection(bool cut = false) => Dom is { } dom && Clipboard.ClipboardEvents.CopyOrCut(dom, cut);
 
     /// <summary>
@@ -138,6 +184,12 @@ public sealed partial class ScriptingContext
     internal INavigationHost NavigationHost => _host.Navigation;
 
     /// <summary>The session history of the document, made on first use: the traversable's when a navigable shows it, else its own.</summary>
+    /// <summary><c>window.navigation</c>, once anything read it.</summary>
+    internal Html.Navigation? NavigationApi { get; set; }
+
+    // What navigation.activation tells: the entry navigated from and the one made for this document.
+    internal (SessionHistoryEntry? Previous, bool FromInitialBlank, NavigationType Type, SessionHistoryEntry Current)? ActivatedBy { get; set; }
+
     internal SessionHistory SessionHistory => _history ??= Navigable is { } navigable ? new SessionHistory(this, navigable.History) : new SessionHistory(this, _documentUrl);
 
     /// <summary>True once the document used its session history (a navigable cannot adopt it then).</summary>
@@ -157,11 +209,17 @@ public sealed partial class ScriptingContext
     /// </summary>
     internal void RequestNavigation(NavigationRequest request)
     {
+        if (LeftBehind)
+        {
+            return;
+        }
+
         if (Navigable is { } navigable)
         {
             navigable.Navigate(this, request);
         }
-        else
+        else if (NavigationApi is null || request.Url.Scheme == "javascript"
+            || NavigationApi.FireRequest(Current ?? this, ref request) == Html.NavigateDecision.Proceed)
         {
             NavigationHost.Navigate(request);
         }
@@ -203,6 +261,78 @@ public sealed partial class ScriptingContext
     }
 
     /// <summary>
+    /// Holds this document's <c>load</c> event back until the returned value is disposed: for something the host is still fetching on the
+    /// document's behalf and browsers wait for, such as a web font its renderer asked for. It has no effect once <c>load</c> has fired.
+    /// Call it, and dispose of the result, on the event loop's thread.
+    /// </summary>
+    /// <remarks>
+    /// There is no time limit: a host that never disposes of the result leaves <c>load</c> unfired, for this document and for one that has
+    /// it in a frame, so it disposes when its fetch fails or times out too. Disposing after the document is gone does nothing.
+    /// </remarks>
+    public IDisposable DelayLoadEvent()
+    {
+        if (IsDiscarded || LoadFired)
+        {
+            return new LoadDelay(null);
+        }
+
+        _loadDelays++;
+        // The page is not idle while something is still to come.
+        Loop.BeginExternal();
+        return new LoadDelay(this);
+    }
+
+    /// <summary>
+    /// Called once a document's scripts, images and frames no longer hold <c>load</c> back, before <see cref="DelayLoadEvent"/> is looked at: a
+    /// host that fetches what its layout asks for lays the document out here, so that what layout needs is asked for in time.
+    /// </summary>
+    public Action? LoadEventNearing { get; set; }
+
+    /// <summary>
+    /// Has <c>document.fonts</c> take in the state of the page's faces and fire its events, for a host that learns of a font's arrival or
+    /// failure by itself. Call it on the event loop's thread.
+    /// </summary>
+    public void UpdateFontFaces()
+    {
+        if (!IsDiscarded)
+        {
+            Dom?.FontsIfCreated?.Sync();
+        }
+    }
+
+    // Not the readiness: a document is "complete" before its parser opens it.
+    internal bool LoadFired { get; set; }
+
+    private int _loadDelays;
+    private Action? _whenNoLoadDelays;
+
+    internal bool HasLoadDelays => _loadDelays > 0;
+
+    internal void WhenNoLoadDelays(Action then) => _whenNoLoadDelays = then;
+
+    private sealed class LoadDelay(ScriptingContext? context) : IDisposable
+    {
+        private ScriptingContext? _context = context;
+
+        public void Dispose()
+        {
+            if (_context is not { } held)
+            {
+                return;
+            }
+
+            _context = null;
+            if (--held._loadDelays == 0 && held._whenNoLoadDelays is { } then)
+            {
+                held._whenNoLoadDelays = null;
+                then();
+            }
+
+            held.Loop.EndExternal();
+        }
+    }
+
+    /// <summary>
     /// Tells the environment that connectivity changed (HTML §8.9.1 "navigator.onLine"): updates <c>navigator.onLine</c> and fires <c>online</c> or
     /// <c>offline</c> at the window in a DOM manipulation task. Does nothing when the value is unchanged.
     /// </summary>
@@ -241,6 +371,9 @@ public sealed partial class ScriptingContext
             Loop.QueueTask(TaskSource.DomManipulation, () => GlobalObject.DispatchEventReportingErrors(new Dom.Event("languagechange"), Loop));
         }
 
+        NetworkInformation?.HostSettingsChanged();
+        BatteryManager?.HostSettingsChanged();
+
         if (WindowObject.Screen.ShownOrientation is { } orientation && orientation.Turned())
         {
             Loop.QueueTask(TaskSource.DomManipulation, () => orientation.DispatchEventReportingErrors(new Dom.Event("change"), Loop));
@@ -259,17 +392,41 @@ public sealed partial class ScriptingContext
     internal bool IsDiscarded => Loop.IsDiscarded;
 
     /// <summary>
+    /// True once the window has gone to another document with a WindowProxy of its own: script still run in this one reaches this document's
+    /// window, and what it asks of the tab does nothing. False again if the document comes back.
+    /// </summary>
+    internal bool LeftBehind { get => _fate.Left; set => _fate.Left = value; }
+
+    /// <summary>What <c>name</c> answers once <see cref="LeftBehind"/>: the name the window had when it was left.</summary>
+    internal string LeftName { get => _fate.Name; set => _fate.Name = value; }
+
+    /// <summary>For a document that takes over the Window of <paramref name="previous"/>: both are left, or come back, together.</summary>
+    internal void ShareWindowWith(ScriptingContext previous) => _fate = previous._fate;
+
+    // Apart from the documents, so that sharing it keeps none of them alive.
+    private WindowState _fate = new();
+
+    private sealed class WindowState
+    {
+        public bool Left;
+        public string Name = string.Empty;
+    }
+
+    /// <summary>
     /// The unload steps that end a document's life (HTML §7.4.? "unload a document", "destroy a document"): its timers and workers stop and its
     /// loop accepts no more tasks. The events (<c>pagehide</c>, <c>unload</c>) are fired by the caller before this.
     /// </summary>
     internal void Discard()
     {
+        // First: nothing below may lay the dying document out.
+        StopLayout();
         if (_counted)
         {
             _counted = false;
             Agent.LiveDocuments--;
         }
 
+        _siteAsLeft ??= CookieSiteUrl(_documentUrl);
         Refresh = null;
         ReleaseMedia();
         Geolocation?.Release();
@@ -277,12 +434,18 @@ public sealed partial class ScriptingContext
         TerminateWorkers();
         _scheduler?.Close();
         _documentStorage?.Release();
-        BroadcastChannel.CloseAll(this);
+        Disconnect();
+        Environment.BlobUrls.Close();
+        CookieStore?.Release();
+        Locks.LockRegistry.Release(this);
         Dom?.Release();
         // These hold the navigation that made this document, and through it the document before: a chain of every one of them.
         LoadEventDispatched = null;
+        (LoadEventNearing, _whenNoLoadDelays) = (null, null);
         ContentLoadedDispatched = null;
         Loop.Discard();
+        // After the loop: what these waits resume has nowhere to run.
+        Lifetime.End();
         // The engine's host answers with the settings of one of its documents, which it then keeps: a live one where there is one.
         if (ReferenceEquals(Agent.Host?.Document, this) && Agent.AnyLiveDocument() is { } other)
         {
@@ -367,7 +530,19 @@ public sealed partial class ScriptingContext
     internal JsObject WindowProxyFor(Navigation.Navigable target) => target.WindowProxyFor(this);
 
     /// <summary>The base URL of an about: document: its creator's (HTML §2.4.1 "fallback base URL").</summary>
-    internal string? FallbackBaseUrl { get; set; }
+    internal string? FallbackBaseUrl
+    {
+        get;
+        set
+        {
+            field = value;
+            // It is the API base URL too: what script in an about: document fetches by a relative URL.
+            if (_documentUrl.Scheme == "about" && Uri.TryCreate(value, UriKind.Absolute, out Uri? inherited))
+            {
+                Environment.BaseUrl = inherited;
+            }
+        }
+    }
 
     internal bool HasUserActivation => Dom?.Activation.HasTransient ?? false;
 
@@ -456,11 +631,12 @@ public sealed partial class ScriptingContext
     internal DeclarativeRefresh? Refresh { get; private set; }
 
     /// <summary>HTML "scroll to the fragment": the element whose id (or <c>a</c> name) the URL's fragment names, or the top.</summary>
-    internal void ScrollToFragment()
+    // False when the document has no indicated part.
+    internal bool ScrollToFragment()
     {
         if (DocumentObject is not { } document || SessionHistory.Url.Fragment is not { } fragment)
         {
-            return;
+            return false;
         }
 
         string decoded = PercentEncoding.Utf8DecodeWithoutBom(PercentEncoding.Decode(fragment));
@@ -473,6 +649,12 @@ public sealed partial class ScriptingContext
         {
             Dom?.Services.ScrollViewport(null, 0);
         }
+        else
+        {
+            return false;
+        }
+
+        return true;
 
         Dom.Element? Find(string name) => name.Length == 0 ? null
             : document.GetElementById(name) ?? document.QuerySelector("a[name=\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"]");
@@ -489,6 +671,78 @@ public sealed partial class ScriptingContext
 
     /// <summary>Makes the document hidden for good, firing <c>visibilitychange</c> (HTML "unload a document").</summary>
     internal void HideDocument() => DocumentObject?.Hide();
+
+    internal void ShowDocument() => DocumentObject?.Unhide();
+
+    // The response said Cache-Control: no-store, so the document is not kept after it is left.
+    internal bool NoStore { get; set; }
+
+    // What holds a connection open that brings news: WebSockets and event streams.
+    private readonly List<IPageConnection> _connections = [];
+
+    internal void TrackConnection(IPageConnection connection)
+    {
+        // Script of another document may still call into one that is gone; it gets no connection.
+        if (IsDiscarded)
+        {
+            connection.Disappear();
+            return;
+        }
+
+        // A page that reconnects must not keep every connection it ever had.
+        _connections.RemoveAll(static other => !other.IsOpen);
+        _connections.Add(connection);
+    }
+
+    // A request whose answer or body is still to come, other than an event stream's.
+    internal bool HasPendingRequests => Lifetime.HasPending || Dom?.Media is { HasLiveRequest: true };
+
+    // Set once the document is left or kept: what it still sends goes with the site it had, not that of the page that took its place.
+    private Uri? _siteAsLeft;
+
+    internal void SuspendConnections()
+    {
+        _siteAsLeft = CookieSiteUrl(_documentUrl);
+        foreach (IPageConnection connection in _connections.ToArray())
+        {
+            connection.Suspend();
+        }
+    }
+
+    internal void ResumeConnections()
+    {
+        _siteAsLeft = null;
+        foreach (IPageConnection connection in _connections.ToArray())
+        {
+            connection.Resume();
+        }
+    }
+
+    // HTML "unloading document cleanup steps": what other documents, the profile or a server can see of this environment ends.
+    internal void Disconnect()
+    {
+        foreach (IPageConnection connection in _connections.ToArray())
+        {
+            if (connection.IsOpen)
+            {
+                connection.Disappear();
+            }
+        }
+
+        _connections.Clear();
+        BroadcastChannel.CloseAll(this);
+        Messaging.ClosePorts();
+    }
+
+    // A lock held or asked for, or database work that is not finished.
+    internal bool HoldsUpOthers => Locks.LockRegistry.Holds(this) || _documentStorage?.HasDatabaseWork == true;
+
+    // Set while the document is kept: has it discarded, for a page that cannot go on while it lasts.
+    internal Action? GiveUp { get; set; }
+
+    internal void PauseMedia() => Dom?.Media?.PauseAll();
+
+    internal void TakeEngineHost() => Agent.Host?.Follow(this, _host, Loop, Modules);
 
     /// <summary>
     /// Makes <paramref name="proxy"/>, the WindowProxy of the browsing context, this realm's <c>window</c>, <c>self</c> and global this value

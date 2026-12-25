@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -41,6 +42,20 @@ internal sealed class MessagingHub
     internal MessagingHub(ScriptingContext context) => Context = context;
 
     internal ScriptingContext Context { get; }
+
+    // The ports this environment made or received, held weakly: a page may make any number of them.
+    private readonly ConditionalWeakTable<MessagePort, object?> _ports = new();
+
+    internal void Add(MessagePort port) => _ports.AddOrUpdate(port, null);
+
+    // HTML "disentangle" for a global that goes away: the other end of a channel must not keep this one, and its document, alive.
+    internal void ClosePorts()
+    {
+        foreach (KeyValuePair<MessagePort, object?> port in _ports)
+        {
+            port.Key.Close();
+        }
+    }
 
     internal HtmlEventLoop Loop => Context.Loop;
 

@@ -27,7 +27,7 @@ public sealed partial class ScriptingContext
     internal ScriptingContext(WebHost host, IResourceResolver resolver, Uri scriptUrl, Exposure kind, string name, SynchronizationContext loopContext)
     {
         // A worker's own loads are judged by its own origin and policies.
-        resolver = new Fetch.PolicyResolver(resolver, () => Environment!.Origin, () => scriptUrl, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests);
+        resolver = new Fetch.PolicyResolver(Lifetime = new Fetch.LifetimeResolver(resolver, this), () => Environment!.Origin, () => scriptUrl, () => ReferrerPolicy, () => ProhibitsMixedContent, () => Csp, () => UpgradesInsecureRequests);
 
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -38,6 +38,9 @@ public sealed partial class ScriptingContext
             throw new ArgumentOutOfRangeException(nameof(kind));
         }
 
+        // As for a document: whatever in this worker asks the host goes through the worker's own policies and lifetime.
+        _hostForWorkers = host;
+        host = host.WithResolver(resolver);
         _host = host;
         _documentUrl = scriptUrl;
         IScheduler scheduler = host.WorkerScheduler ?? new SystemScheduler(host.Clock);
@@ -50,13 +53,18 @@ public sealed partial class ScriptingContext
             Scheduler = scheduler,
             Clock = host.Clock,
             Seams = host,
+            IsWorker = true,
         };
         Loop.Environment = Environment;
+        // A worker made from a blob URL has the origin of the one who made the URL; an opaque one stays its own.
+        string? blobOrigin = scriptUrl.Scheme == "blob" && WebContext.OriginOf(scriptUrl) is var made && made != "null" ? made : null;
+        Environment.BlobUrls.Join(Files.BlobUrlPeers.Of(host.Storage), () => blobOrigin ?? StorageKey);
         using IDisposable environmentScope = WebContext.Enter(Environment);
         GlobalEventTarget = new WindowTarget();
         _workerGlobal = kind == Exposure.SharedWorker ? new SharedWorkerGlobalScope(this, name) : new DedicatedWorkerGlobalScope(this, name);
         _workerGlobal.AdoptHostTarget(GlobalEventTarget);
         Loop.GlobalTarget = GlobalEventTarget;
+        PreparedScripts = host.PreparedScripts;
         Modules = new WebModuleLoader(new Files.BlobUrlResolver(Environment.BlobUrls, resolver), Loop, scriptUrl) { PreparedScripts = host.PreparedScripts };
         Agent = new ScriptAgent(Loop.MicrotaskQueue);
         _scriptHost = new WebScriptHost(host, Loop, Modules) { Worker = this };
@@ -89,6 +97,26 @@ public sealed partial class ScriptingContext
         Modules.DocumentUrl = url;
     }
 
+    // Ends the requests of this environment when it goes away.
+    internal Fetch.LifetimeResolver Lifetime { get; }
+
+    // In a worker, the host it was made with.
+    private readonly WebHost? _hostForWorkers;
+
+    // The host a worker of this environment gets. A shared worker may outlive the document that made it, so nothing in it may refer to
+    // the document.
+    internal WebHost HostForWorkers()
+    {
+        if (_hostForWorkers is { } passedOn)
+        {
+            return passedOn;
+        }
+
+        WebHost given = HostAsGiven;
+        Uri site = CookieSiteUrl(DocumentUrl);
+        return given.WithResolver(new CookieResolver(given.Resolver, given.Cookies, given.CookieHandling, given.Clock, () => site));
+    }
+
     /// <summary>True for a module worker (<c>type: "module"</c>), which has no <c>importScripts</c>.</summary>
     internal bool WorkerIsModule { get; set; }
 
@@ -115,6 +143,17 @@ public sealed partial class ScriptingContext
         lock (_workers)
         {
             _workers.Remove(agent);
+        }
+    }
+
+    internal bool HasWorkers
+    {
+        get
+        {
+            lock (_workers)
+            {
+                return _workers.Count > 0;
+            }
         }
     }
 
@@ -149,6 +188,12 @@ public sealed partial class ScriptingContext
         groups.Add(global::RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Events.EventsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Html.HtmlBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Device.DeviceBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Scheduling.SchedulingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Locks.LocksBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.Reporting.ReportingBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypesBindings.Group);
+        groups.Add(global::RecursiveAI.OneWebRuntime.UaClientHints.UaClientHintsBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Timing.TimingBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Geometry.GeometryBindings.Group);
         groups.Add(global::RecursiveAI.OneWebRuntime.Csp.CspBindings.Group);

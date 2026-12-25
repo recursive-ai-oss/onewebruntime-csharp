@@ -49,12 +49,13 @@ public partial class HTMLTextAreaElement
             string old = RawValue;
             Run(() => MNode.Value = value);
             _userEdited = false;
-            if (NormalizeNewlines(old) != NormalizeNewlines(value))
+            bool changed = NormalizeNewlines(old) != NormalizeNewlines(value);
+            if (changed)
             {
                 _selStart = _selEnd = Value.Length;
                 _selDir = "none";
             }
-            TextControlSync.PushValue(this, Value);
+            TextControlSync.PushValue(this, Value, changed);
         }
     }
 
@@ -253,6 +254,19 @@ public partial class HTMLButtonElement
 {
     private string _customValidity = string.Empty;
 
+    /// <summary>
+    /// Whether the button has no <c>type</c> of its own and has <c>command</c> or <c>commandfor</c>: it is then no submit button.
+    /// </summary>
+    internal bool IsAutoCommandButton => (HasAttribute("command") || HasAttribute("commandfor"))
+        && Reflect.GetEnumerated(this, "type", ["submit", "reset", "button"], null, "", "") is "";
+
+    /// <summary>Implements <c>type</c> (HTML §4.10.6): <c>submit</c>, <c>reset</c> or <c>button</c>.</summary>
+    protected virtual partial string TypeCore
+    {
+        get => IsAutoCommandButton ? "button" : Reflect.GetEnumerated(this, "type", ["submit", "reset", "button"], null, "submit", "submit")!;
+        set => Reflect.SetString(this, "type", value);
+    }
+
     /// <summary>Implements <c>command</c> (HTML §4.10.18.4 command attribute): the keyword in lower case for a built-in command, the value itself for a custom command (<c>--</c> prefix), otherwise the empty string.</summary>
     protected virtual partial string CommandCore
     {
@@ -326,7 +340,7 @@ public partial class HTMLFieldSetElement
     public virtual partial HTMLFormElement? Form => Forms.FormOwner(this);
 
     /// <summary>Implements <c>elements</c>: the listed elements that are descendants.</summary>
-    public virtual partial HTMLCollection Elements => _elements ??= LiveHtmlCollection.ForFilter(this, n => n.Namespace == ElementNamespace.Html && Ctx.Wrap(n) is HTMLElement h && Forms.IsListed(h));
+    public virtual partial HTMLCollection Elements => _elements ??= LiveHtmlCollection.ForListed(this, n => n.Namespace == ElementNamespace.Html && Ctx.Wrap(n) is HTMLElement h && Forms.IsListed(h));
 
     /// <summary>Implements <c>willValidate</c>: false, a fieldset is barred from constraint validation.</summary>
     public virtual partial bool WillValidate => false;

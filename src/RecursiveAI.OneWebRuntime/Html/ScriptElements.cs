@@ -28,7 +28,8 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <c>src</c> blocks the parser until ready (<see cref="ParsingBlockingScriptReady"/>), with <c>defer</c> or as a module waits for
 /// <see cref="DocumentFinishedParsing"/>. Inline classic scripts run at once. A module graph is fetched by the engine, which links and
 /// evaluates a graph when it has all of it; to keep list order, the next module in a list is started when the previous one has
-/// finished evaluating, or has finished fetching and is waiting on top-level <c>await</c>.</para>
+/// finished evaluating, or has finished fetching and is waiting on top-level <c>await</c>. A long script that is still being parsed off the
+/// loop's thread (<see cref="PreparedScriptCache"/>) is not ready yet: what waits for it waits as for its fetch, and other tasks run.</para>
 /// <para><b>Errors.</b> A failed fetch (including a module graph that failed to fetch) fires <c>error</c> at the element; a script that
 /// throws is reported (HTML "report an exception") and fires nothing; a script with <c>src</c> that ran fires <c>load</c>.</para>
 /// <para>Event-loop thread only.</para>
@@ -88,7 +89,10 @@ public sealed class ScriptElements : MutationHooks
         public string? Text { get; set; }
 
         /// <summary>The fetched script's parse, under way or done.</summary>
-        public Lazy<PreparedSource?>? Parse { get; set; }
+        public PreparedScriptCache.Parsing? Parse { get; set; }
+
+        /// <summary>Fetched, and not ready only because its parse is still under way.</summary>
+        public bool AwaitsParse { get; set; }
 
         public bool Ready { get; set; }
 
@@ -99,6 +103,9 @@ public sealed class ScriptElements : MutationHooks
         public bool ModuleStarted { get; set; }
 
         public bool ModuleSettled { get; set; }
+
+        /// <summary>The element's object, while the script has still to run or to fire its event.</summary>
+        public Dom.Node? Held { get; set; }
     }
 
     private readonly ScriptingContext _context;
@@ -111,7 +118,10 @@ public sealed class ScriptElements : MutationHooks
     private bool _parsingFinished;
     private Action? _afterDeferred;
     private int _asap;
+    private readonly List<Entry> _asyncModules = [];
     private Action? _noAsap;
+    // Scripts whose turn to run as soon as possible came while the parser or the deferred list stood for a parse.
+    private readonly List<Entry> _heldAsap = [];
     private int _inlineCount;
     private readonly Dictionary<string, int> _inlineTexts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Text, int Earlier)> _inlineSources = new(StringComparer.Ordinal);
@@ -159,6 +169,9 @@ public sealed class ScriptElements : MutationHooks
 
     /// <summary>The element's "force async", or null when the loader has not seen it: it is then as the DOM made it.</summary>
     internal bool? ForceAsyncOf(MutableNode script) => _entries.TryGetValue(script.Key, out Entry? e) ? e.ForceAsync : null;
+
+    // The element is about to be released.
+    internal void Forget(ulong key) => _entries.Remove(key);
 
     private Entry GetEntry(MutableNode node)
     {
@@ -320,6 +333,12 @@ public sealed class ScriptElements : MutationHooks
             st.Url = url;
         }
 
+        // A script that runs later, and tells the element how it went, needs the element until then, in a tree or not.
+        if (st.HasSrc || kind == ScriptKind.Module)
+        {
+            st.Held = _context.Dom?.Wrap(el);
+        }
+
         // CSP: an inline script needs the policy's leave before anything is made of it.
         if (!st.HasSrc && !_context.Csp.AllowsInline(Csp.InlineKind.Script, source, st.Nonce, el, st.InsertedByParser))
         {
@@ -339,7 +358,8 @@ public sealed class ScriptElements : MutationHooks
             case ScriptKind.Classic when st.HasSrc:
                 PrepareFetchedClassic(st);
                 return;
-            case ScriptKind.Classic when parserInserted && HasBlockingStyleSheet():
+            // A script written by a running script (a script nesting level above one) runs at once.
+            case ScriptKind.Classic when parserInserted && ScriptNestingLevel == 0 && HasBlockingStyleSheet():
                 // HTML prepare the script element: a parser-inserted inline classic script waits while a style sheet blocks scripts.
                 st.List = ListKind.ParsingBlocking;
                 st.Text = source;
@@ -529,10 +549,20 @@ public sealed class ScriptElements : MutationHooks
         // ahead of the parser is (HTML, speculative HTML parsing). Waiting a turn for it would run scripts that do not block the
         // parser first, which a browser's higher priority for these avoids. The order of network tasks is the user agent's to choose.
         // One that a script wrote still waits for that script to end (document.write returns before it runs).
+        // A long script that is still being parsed is not ready: the parser and the lists wait for it as for its fetch, and the loop goes on.
+        PreparedScriptCache.Parsing? parse = null;
         if (st.List is ListKind.ParsingBlocking or ListKind.Deferred && fetch.IsCompleted && !(_loop.Microtasks is Hosting.MicrotaskQueue queue && queue.IsScriptRunning()))
         {
-            st.Parse = fetch.IsCompletedSuccessfully ? cache?.Load(name, fetch.Result.Text, isModule: false) : null;
-            OnClassicFetched(st, fetch);
+            parse = fetch.IsCompletedSuccessfully ? cache?.Load(name, fetch.Result.Text, isModule: false) : null;
+            if (parse?.Pending is null)
+            {
+                st.Parse = parse;
+                OnClassicFetched(st, fetch);
+            }
+            else
+            {
+                GoOnAfterParse(st, fetch, parse);
+            }
             _loop.EndExternal();
             return;
         }
@@ -542,12 +572,9 @@ public sealed class ScriptElements : MutationHooks
                 try
                 {
                     // Every check of the load is part of the fetch: only a script that passed them is looked up.
-                    Lazy<PreparedSource?>? parse = task.IsCompletedSuccessfully ? cache?.Load(name, task.Result.Text, isModule: false) : null;
-                    _loop.QueueTask(TaskSource.Networking, () =>
-                    {
-                        st.Parse = parse;
-                        OnClassicFetched(st, task);
-                    });
+                    PreparedScriptCache.Parsing? parsing = task.IsCompletedSuccessfully ? cache?.Load(name, task.Result.Text, isModule: false) : null;
+                    // The fetch's own task comes first: what waits for the parse is known from then on, in the order the fetches ended.
+                    _loop.QueueTask(TaskSource.Networking, () => GoOnAfterParse(st, task, parsing));
                 }
                 finally
                 {
@@ -560,12 +587,58 @@ public sealed class ScriptElements : MutationHooks
             TaskScheduler.Default);
     }
 
+    // On the loop's thread: goes on with a fetched script now, or once its parse is done.
+    private void GoOnAfterParse(Entry st, Task<FetchedText> task, PreparedScriptCache.Parsing? parse)
+    {
+        st.Parse = parse;
+        if (parse?.Pending is null)
+        {
+            OnClassicFetched(st, task);
+            return;
+        }
+        st.AwaitsParse = true;
+        if (st.List == ListKind.ParsingBlocking)
+        {
+            parse.Hurry();
+        }
+        _loop.QueueTaskAfterParse(parse, TaskSource.Networking, () =>
+        {
+            st.AwaitsParse = false;
+            OnClassicFetched(st, task);
+            ReleaseHeldAsap();
+        });
+    }
+
+    // A script that blocks the parser, or is next of the deferred ones once parsing has ended, runs before the async scripts that arrive
+    // after it, as when it needs no time to be parsed: browsers fetch these at a lower priority, and the order of network tasks is the user
+    // agent's to choose. Everything else goes on meanwhile.
+    private bool ScriptsWaitForParse => _parsingBlocking is { AwaitsParse: true } || (_parsingFinished && _deferred is [{ AwaitsParse: true }, ..]);
+
+    private void ReleaseHeldAsap()
+    {
+        if (_heldAsap.Count == 0 || ScriptsWaitForParse)
+        {
+            return;
+        }
+        foreach (Entry held in _heldAsap)
+        {
+            _loop.QueueLowPriorityTask(() => ExecuteAsap(held));
+        }
+        _heldAsap.Clear();
+    }
+
     /// <summary>Set by the parser: true while it waits and a style sheet is blocking scripts.</summary>
     internal Func<bool> ParserWaitsForStyleSheets { get; set; } = static () => false;
 
     // Called after the parser has had its turn at a change in the blocking style sheets.
     internal void StyleSheetsChanged()
     {
+        // HTML "the end": the scripts that wait for the end of parsing also wait for the sheets that block scripts.
+        if (_parsingFinished && _deferred.Count > 0 && !HasBlockingStyleSheet())
+        {
+            _loop.QueueTask(TaskSource.Networking, () => Advance(_deferred, gate: true));
+        }
+
         if (_behindStyleSheets.Count == 0 || ParserWaitsForStyleSheets())
         {
             return;
@@ -624,22 +697,44 @@ public sealed class ScriptElements : MutationHooks
 
     private void ExecuteAsap(Entry st)
     {
+        if (ScriptsWaitForParse)
+        {
+            _heldAsap.Add(st);
+            return;
+        }
         try
         {
             ExecuteFetchedClassic(st);
         }
         finally
         {
-            if (--_asap == 0 && _noAsap is { } waiting)
-            {
-                _noAsap = null;
-                waiting();
-            }
+            _asap--;
+            NotifyNoAsapScripts();
         }
     }
 
-    // HTML "the end": the load event waits for the scripts that run as soon as possible.
-    internal bool HasAsapScripts => _asap > 0;
+    // HTML "the end": the load event waits for the scripts that run as soon as possible and those that run in order as soon as possible.
+    // A module is one until its graph has arrived and it has started; top-level await holds nothing back.
+    internal bool HasAsapScripts
+    {
+        get
+        {
+            PruneAsyncModules();
+            return _asap > 0 || _inOrder.Count > 0 || _asyncModules.Count > 0;
+        }
+    }
+
+    private void PruneAsyncModules() => _asyncModules.RemoveAll(e => e.ModuleSettled || _context.Modules.IsQuiescent);
+
+    private void NotifyNoAsapScripts()
+    {
+        PruneAsyncModules();
+        if (_noAsap is { } waiting && !HasAsapScripts)
+        {
+            _noAsap = null;
+            waiting();
+        }
+    }
 
     internal void WhenNoAsapScripts(Action callback) => _noAsap += callback;
 
@@ -653,6 +748,13 @@ public sealed class ScriptElements : MutationHooks
         }
         _parsingBlocking = null;
         ExecuteFetchedClassic(st);
+    }
+
+    /// <summary>Forgets the script a parser was waiting for: its document was opened again.</summary>
+    internal void DropPendingParsingBlockingScript()
+    {
+        _parsingBlocking = null;
+        ReleaseHeldAsap();
     }
 
     private void ExecuteFetchedClassic(Entry st)
@@ -707,6 +809,8 @@ public sealed class ScriptElements : MutationHooks
             st.ModuleId = st.Url!.AbsoluteUri;
             // Its own nonce, or an empty one for none: the fallback to the referrer's is for what a script imports, not for elements.
             _context.Modules.SetEntryOptions(st.Url, new ModuleFetchOptions { Integrity = st.Integrity, CrossOrigin = st.CrossOrigin, ReferrerPolicy = st.ReferrerPolicy, Nonce = st.Nonce ?? string.Empty, ParserInserted = st.InsertedByParser });
+            // HTML "prepare the script element": the fetch begins here, not when the script's turn to run comes.
+            _context.Modules.StartEntryFetch(st.Url);
         }
         else
         {
@@ -728,7 +832,9 @@ public sealed class ScriptElements : MutationHooks
         else
         {
             st.List = ListKind.Asap;
+            _asyncModules.Add(st);
             StartModule(st);
+            NotifyNoAsapScripts();
         }
     }
 
@@ -761,6 +867,10 @@ public sealed class ScriptElements : MutationHooks
                 else if (st.HasSrc)
                 {
                     FireEvent(st, "load");
+                }
+                else
+                {
+                    st.Held = null;
                 }
                 AdvanceAll();
             });
@@ -799,6 +909,7 @@ public sealed class ScriptElements : MutationHooks
     {
         Advance(_inOrder, gate: true);
         Advance(_deferred, _parsingFinished);
+        NotifyNoAsapScripts();
     }
 
     private bool _advancing;
@@ -814,6 +925,11 @@ public sealed class ScriptElements : MutationHooks
         {
             while (list.Count > 0)
             {
+                if (ReferenceEquals(list, _deferred) && HasBlockingStyleSheet())
+                {
+                    return;
+                }
+
                 Entry e = list[0];
                 if (e.Kind == ScriptKind.Classic)
                 {
@@ -842,6 +958,7 @@ public sealed class ScriptElements : MutationHooks
         }
 
         NotifyDeferredRan();
+        NotifyNoAsapScripts();
     }
 
     /// <summary>
@@ -884,5 +1001,7 @@ public sealed class ScriptElements : MutationHooks
         {
             EventDispatcher.Dispatch(new EventTargetRef(st.Node), new DomEvent(type) { IsTrusted = true }, _context.Document?.EventHooks);
         }
+
+        st.Held = null;
     }
 }

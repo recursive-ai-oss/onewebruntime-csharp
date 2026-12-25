@@ -11,7 +11,13 @@ internal static partial class Registry
     /// <summary>Tells the runtime how to make the C# object for each interface of the group.</summary>
     internal static void RegisterMedia()
     {
+        global::RecursiveAI.OneWebRuntime.Js.Register("BlobEvent", global::RecursiveAI.OneWebRuntime.Media.BlobEvent.OwrCreateBlobEvent);
         global::RecursiveAI.OneWebRuntime.Js.Register("MediaCapabilities", global::RecursiveAI.OneWebRuntime.Media.MediaCapabilities.OwrCreateMediaCapabilities);
+        global::RecursiveAI.OneWebRuntime.Js.Register("MediaDeviceInfo", global::RecursiveAI.OneWebRuntime.Media.MediaDeviceInfo.OwrCreateMediaDeviceInfo);
+        global::RecursiveAI.OneWebRuntime.Js.Register("MediaDevices", global::RecursiveAI.OneWebRuntime.Media.MediaDevices.OwrCreateMediaDevices);
+        global::RecursiveAI.OneWebRuntime.Js.Register("MediaMetadata", global::RecursiveAI.OneWebRuntime.Media.MediaMetadata.OwrCreateMediaMetadata);
+        global::RecursiveAI.OneWebRuntime.Js.Register("MediaRecorder", global::RecursiveAI.OneWebRuntime.Media.MediaRecorder.OwrCreateMediaRecorder);
+        global::RecursiveAI.OneWebRuntime.Js.Register("MediaSession", global::RecursiveAI.OneWebRuntime.Media.MediaSession.OwrCreateMediaSession);
         global::RecursiveAI.OneWebRuntime.Js.Register("MediaSource", global::RecursiveAI.OneWebRuntime.Media.MediaSource.OwrCreateMediaSource);
         global::RecursiveAI.OneWebRuntime.Js.Register("SourceBuffer", global::RecursiveAI.OneWebRuntime.Media.SourceBuffer.OwrCreateSourceBuffer);
         global::RecursiveAI.OneWebRuntime.Js.Register("SourceBufferList", global::RecursiveAI.OneWebRuntime.Media.SourceBufferList.OwrCreateSourceBufferList);

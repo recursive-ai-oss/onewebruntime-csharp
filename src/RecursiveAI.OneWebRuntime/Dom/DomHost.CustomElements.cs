@@ -23,6 +23,7 @@ internal sealed partial class DomHost : IDomBridge
     {
         ArgumentNullException.ThrowIfNull(loop);
         _loop = loop;
+        loop.SweepFor(this);
         _scriptStackIsEmpty = scriptStackIsEmpty;
         _ = Styles;
         if (Seams.ImageDecoder is { } decoder && Images is null)
@@ -53,24 +54,21 @@ internal sealed partial class DomHost : IDomBridge
     /// The custom element machinery of the document, made on first use; null when the document has no event loop (it has no browsing
     /// context, so it has no custom element registry either).
     /// </summary>
-    internal CustomElementsHost? CustomElements
-    {
-        get
-        {
-            if (_customElements is null && _loop is { } loop)
-            {
-                _customElements = new CustomElementsHost(Document, this, loop.Microtasks, Seams)
-                {
-                    ExceptionReporter = e => loop.ReportException(ErrorReport.FromException(e)),
-                };
-                if (_scriptStackIsEmpty is { } empty)
-                {
-                    _customElements.ScriptStackIsEmpty = empty;
-                }
-            }
+    internal CustomElementsHost? CustomElements => _customElements ?? (_loop is { } loop ? CreateCustomElements(loop) : null);
 
-            return _customElements;
+    // Apart from the property: the lambda's closure would otherwise be allocated on every read.
+    private CustomElementsHost CreateCustomElements(HtmlEventLoop loop)
+    {
+        _customElements = new CustomElementsHost(Document, this, loop.Microtasks, Seams)
+        {
+            ExceptionReporter = e => loop.ReportException(ErrorReport.FromException(e)),
+        };
+        if (_scriptStackIsEmpty is { } empty)
+        {
+            _customElements.ScriptStackIsEmpty = empty;
         }
+
+        return _customElements;
     }
 
     /// <summary>The custom element machinery if something already made it (a registry exists); never creates it.</summary>

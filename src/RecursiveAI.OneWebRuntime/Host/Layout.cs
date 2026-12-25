@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Cssom;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
@@ -154,11 +155,23 @@ public interface ILayoutProvider : IDisposable
     double ViewportScrollY { get; }
 
     /// <summary>
+    /// The viewport's scroll offset in CSS pixels as it stands, without bringing layout up to date: an edit not laid out yet may still
+    /// pull it back. Events take their page coordinates from it. The default reads <see cref="ViewportScrollX"/> and <see cref="ViewportScrollY"/>.
+    /// </summary>
+    (double X, double Y) ScrollOffsetAsShown => (ViewportScrollX, ViewportScrollY);
+
+    /// <summary>
     /// A number that differs whenever a layout query could answer differently than it did at an earlier read: it changes when the document has
     /// edits the layout does not show yet, when layout changed, and when the viewport or a scroll position changed. The document compares it
     /// to decide that a rendering update has observations to make.
     /// </summary>
     long Version { get; }
+
+    // Version, less the frames of animations that changed nothing but transforms and opacity: those move no box in the layout.
+    internal long LayoutOnlyVersion => Version;
+
+    // How much of Version comes from frames of animations that changed nothing but transforms and opacity.
+    internal long AnimatedFrames => 0;
 
     /// <summary>Commits the document's pending edits and brings style and layout up to date (HTML "update style and layout"). Does nothing when nothing changed.</summary>
     void UpdateStyleAndLayout();
@@ -266,13 +279,47 @@ public interface ILayoutProvider : IDisposable
     bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline);
 
     /// <summary>
-    /// <c>scrollIntoViewIfNeeded()</c>: as <see cref="ScrollIntoView"/>, but on each axis of each scrolling box an element wholly in sight stays, one partly
+    /// <c>scrollIntoViewIfNeeded()</c>: as <see cref="ScrollIntoView(MutableNode, ScrollAlignment, ScrollAlignment)"/>, but on each axis of each scrolling box an element wholly in sight stays, one partly
     /// in sight moves the least that shows it, and only one out of sight is aligned as asked. A provider that does not override it moves the least.
     /// </summary>
     /// <param name="element">The element.</param>
     /// <param name="alignment">The alignment of an element that is out of sight, on both axes.</param>
     /// <returns>True when any position changed.</returns>
     bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment) => ScrollIntoView(element, ScrollAlignment.Nearest, ScrollAlignment.Nearest);
+
+    // What script asks for says how the box is to get there: with Smooth, or with Auto where the box's scroll-behavior is smooth, a provider
+    // that animates moves it over the following frames. The methods without a behavior, which a host calls for itself, move at once, and so
+    // does a provider that does not override these.
+
+    /// <summary><see cref="ScrollTo(MutableNode, double, double)"/> as script asks for it, with its <c>behavior</c>.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="left">The horizontal offset.</param>
+    /// <param name="top">The vertical offset.</param>
+    /// <param name="behavior">Instant, smooth, or what the element's <c>scroll-behavior</c> says.</param>
+    /// <returns>True when a position changed or a smooth scroll started.</returns>
+    bool ScrollTo(MutableNode element, double left, double top, ScrollBehavior behavior) => ScrollTo(element, left, top);
+
+    /// <summary><see cref="ScrollViewportTo(double, double)"/> as script asks for it.</summary>
+    /// <param name="left">The horizontal offset.</param>
+    /// <param name="top">The vertical offset.</param>
+    /// <param name="behavior">Instant, smooth, or what the root element's <c>scroll-behavior</c> says.</param>
+    /// <returns>True when the position changed or a smooth scroll started.</returns>
+    bool ScrollViewportTo(double left, double top, ScrollBehavior behavior) => ScrollViewportTo(left, top);
+
+    /// <summary><see cref="ScrollIntoView(MutableNode, ScrollAlignment, ScrollAlignment)"/> as script asks for it.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="block">Alignment along the block axis.</param>
+    /// <param name="inline">Alignment along the inline axis.</param>
+    /// <param name="behavior">Instant, smooth, or what each scrolling box's <c>scroll-behavior</c> says.</param>
+    /// <returns>True when any position changed or a smooth scroll started.</returns>
+    bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline, ScrollBehavior behavior) => ScrollIntoView(element, block, inline);
+
+    /// <summary><see cref="ScrollIntoViewIfNeeded(MutableNode, ScrollAlignment)"/> as script asks for it.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="alignment">The alignment of an element that is out of sight.</param>
+    /// <param name="behavior">Instant, smooth, or what each scrolling box's <c>scroll-behavior</c> says.</param>
+    /// <returns>True when any position changed or a smooth scroll started.</returns>
+    bool ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment, ScrollBehavior behavior) => ScrollIntoViewIfNeeded(element, alignment);
 
     /// <summary>The border box size and the border and padding widths of the element's first box, or false when it has no such box (not rendered, or an inline box that is not replaced). <c>getBoxQuads</c> uses it for the padding and content boxes.</summary>
     /// <param name="element">The element.</param>

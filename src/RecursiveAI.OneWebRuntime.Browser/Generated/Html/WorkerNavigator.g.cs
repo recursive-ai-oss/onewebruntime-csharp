@@ -26,6 +26,10 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Permissions.Permissions>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "permissions"));
 
+    /// <summary>The IDL attribute <c>deviceMemory</c> (read-only).</summary>
+    public virtual partial double DeviceMemory { get; }
+    public virtual partial double DeviceMemory => (double)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "deviceMemory"));
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
     public virtual partial string AppCodeName => global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.Get(this, "appCodeName"));
@@ -82,9 +86,21 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial ulong HardwareConcurrency { get; }
     public virtual partial ulong HardwareConcurrency => (ulong)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "hardwareConcurrency"));
 
+    /// <summary>The IDL attribute <c>connection</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Device.NetworkInformation Connection { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Device.NetworkInformation Connection => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Device.NetworkInformation>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "connection"));
+
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Storage.StorageManager>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "storage"));
+
+    /// <summary>The IDL attribute <c>userAgentData</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData UserAgentData { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData UserAgentData => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "userAgentData"));
+
+    /// <summary>The IDL attribute <c>locks</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Locks.LockManager Locks { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Locks.LockManager Locks => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Locks.LockManager>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "locks"));
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();

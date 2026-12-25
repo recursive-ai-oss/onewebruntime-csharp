@@ -97,6 +97,8 @@ internal sealed class DocumentStorage
 
     internal static string NewSessionId() => "session-" + Interlocked.Increment(ref s_sessions).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    public bool HasDatabaseWork => _idb?.Backend.HasWork(_idb.Client) == true;
+
     // The writes a document still has queued, when its loop is about to drop them; the areas outlive it and must not hold on to it.
     internal void Release()
     {
@@ -131,6 +133,16 @@ internal sealed class DocumentStorage
                 {
                     var backend = IdbBackend.For(_host.Storage, Origin);
                     _idb = new IdbContext(_context.Loop, backend, new LoopHooks(_context.Loop), _context.Environment.IdbValueModel);
+                    _idb.Client.GiveUp = () =>
+                    {
+                        if (_context.GiveUp is not { } giveUp)
+                        {
+                            return false;
+                        }
+
+                        giveUp();
+                        return true;
+                    };
                     _indexedDb = new IDBFactory(_idb);
                 }
                 catch (DomError e)

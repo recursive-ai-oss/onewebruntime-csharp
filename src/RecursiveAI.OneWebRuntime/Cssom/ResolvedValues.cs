@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Linq;
 using System.Text;
 using ElementNamespace = RecursiveAI.OneHtml.ElementNamespace;
@@ -29,8 +30,25 @@ internal sealed partial class StyleHost
         return value.Length == 0 ? reader.Prefixed(name) : value;
     }
 
+    // Writing a computed value out looks its name up and allocates, and one read of a resolved value asks for several. A ComputedStyle
+    // never changes, so what it said once it says again; the entry goes when the style does.
+    private readonly ConditionalWeakTable<ComputedStyle, Dictionary<string, string>> _written = [];
+
+    internal string Written(ComputedStyle style, string name)
+    {
+        Dictionary<string, string> values = _written.GetValue(style, static _ => new(StringComparer.Ordinal));
+        if (!values.TryGetValue(name, out string? value))
+        {
+            values[name] = value = style.GetComputedValue(name);
+        }
+
+        return value;
+    }
+
     private readonly struct Reader(StyleHost host, Element element, string? pseudo, ComputedStyle style, bool computedOnly)
     {
+        private string Computed(string name) => host.Written(style, name);
+
         public string Prefixed(string name)
         {
             if (BrowserProperties.Constants.TryGetValue(name, out string? constant))
@@ -71,14 +89,14 @@ internal sealed partial class StyleHost
             bool unsettled = false;
             if (!computedOnly && element.MNode.IsConnected && host._host.Services.Provider is IAnimationLayout animated
                 // A value that takes a layout anyway is asked for as it stands: finding out whether it may be animated would cost more.
-                && (unsettled = animated is not IStyleLayout kept || (IsUsedSize(name) && NeedsBox(name, style.GetComputedValue(name))) || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
+                && (unsettled = animated is not IStyleLayout kept || (IsUsedSize(name) && NeedsBox(name, Computed(name))) || host.MayBeAnimated(kept, element.MNode, pseudo, style, name))
                 && animated.GetAnimatedValue(element.MNode, pseudo, name) is { } driven)
             {
                 return driven;
             }
 
             // The renderer knows the used sizes, its own style sheet's defaults and the serialization of what it computes.
-            string value = FromRenderer(name, unsettled) ?? style.GetComputedValue(name);
+            string value = FromRenderer(name, unsettled) ?? Computed(name);
             if (value.Length == 0)
             {
                 value = Used(name) ?? string.Empty;
@@ -98,7 +116,7 @@ internal sealed partial class StyleHost
             value = Canonical(info, value);
             value = computedOnly ? value : Spelled(name, value);
 
-            return name is "min-width" or "min-height" && !computedOnly && style.GetComputedValue(name) == "auto" ? MinimumAuto() : value;
+            return name is "min-width" or "min-height" && !computedOnly && Computed(name) == "auto" ? MinimumAuto() : value;
         }
 
         // The forms Chrome reports where they differ from the value as written or computed (observed).
@@ -214,14 +232,14 @@ internal sealed partial class StyleHost
                 return "0px";
             }
 
-            return style.GetComputedValue("aspect-ratio") is not ("auto" or "") || IsFlexOrGridItem() ? "auto" : "0px";
+            return Computed("aspect-ratio") is not ("auto" or "") || IsFlexOrGridItem() ? "auto" : "0px";
         }
 
         private static bool IsBorderWidthOrStyle(string name) => name.StartsWith("border-", StringComparison.Ordinal)
             && !name.StartsWith("border-image-", StringComparison.Ordinal)
             && (name.EndsWith("-width", StringComparison.Ordinal) || name.EndsWith("-style", StringComparison.Ordinal));
 
-        private static readonly string[] s_math = ["calc(", "calc-mix(", "min(", "max(", "clamp(", "sign(", "abs(", "round(", "mod(", "rem(", "pow(", "sqrt(", "hypot(", "exp(", "log(", "sin(", "cos(", "tan(", "progress("];
+        private static readonly System.Buffers.SearchValues<string> s_anyMath = System.Buffers.SearchValues.Create(["calc(", "calc-mix(", "min(", "max(", "clamp(", "sign(", "abs(", "round(", "mod(", "rem(", "pow(", "sqrt(", "hypot(", "exp(", "log(", "sin(", "cos(", "tan(", "progress("], StringComparison.Ordinal);
 
         // The properties whose resolved value is the used one (CSSOM §9), and those the renderer serializes as browsers do or computes from
         // its own default style sheet. Every other property is the cascade's computed value, which needs no layout.
@@ -232,7 +250,7 @@ internal sealed partial class StyleHost
 
         private string? FromRenderer(string name, bool unsettled)
         {
-            string computed = style.GetComputedValue(name);
+            string computed = Computed(name);
             bool layout = IsUsedSize(name) || name is "transform" or "min-width" or "min-height" or "line-height";
 
             // Of an image list or a cursor the renderer adds only the absolute form of its addresses.
@@ -249,7 +267,7 @@ internal sealed partial class StyleHost
                     // The border attribute of a table or an image is the renderer's to apply.
                     || IsBorderWidthOrStyle(name));
             // A math function the cascade could not work out: the renderer, which knows the font and the box sizes, does.
-            bool math = Array.Exists(s_math, f => computed.Contains(f, StringComparison.Ordinal));
+            bool math = computed.AsSpan().ContainsAny(s_anyMath);
             // Asking the renderer lays the page out. Where it keeps the styles just read, most of what it would say is already in them.
             // An animation changes what other properties compute to (var(), inheritance).
             if (!math && !unsettled && !layout && other && !RendererAdds(name, computed))
@@ -297,7 +315,7 @@ internal sealed partial class StyleHost
             {
                 "display" => element.LocalName is "noscript" or "audio"
                     || ((computed.StartsWith("inline", StringComparison.Ordinal) || computed.StartsWith("table-", StringComparison.Ordinal))
-                        && (IsOutOfFlow() || style.GetComputedValue("float") != "none" || IsFlexOrGridItem())),
+                        && (IsOutOfFlow() || Computed("float") != "none" || IsFlexOrGridItem())),
                 "float" => computed != "none" && IsOutOfFlow(),
                 "filter" or "backdrop-filter" or "counter-increment" or "counter-reset" or "counter-set" => computed != "none",
                 "text-wrap-mode" or "white-space-collapse" => element.LocalName is "input" or "textarea" or "select",
@@ -325,9 +343,9 @@ internal sealed partial class StyleHost
             return name switch
             {
                 "transform" => computed != "none",
-                "top" or "right" or "bottom" or "left" => style.GetComputedValue("position") != "static",
+                "top" or "right" or "bottom" or "left" => Computed("position") != "static",
                 "width" or "height" => !IsInlineBox(),
-                "grid-template-columns" or "grid-template-rows" => style.GetComputedValue("display").EndsWith("grid", StringComparison.Ordinal),
+                "grid-template-columns" or "grid-template-rows" => Computed("display").EndsWith("grid", StringComparison.Ordinal),
                 _ => true,
             };
         }
@@ -343,12 +361,12 @@ internal sealed partial class StyleHost
             _ => computed is "auto" or "none" or "0px" || computed.EndsWith('%'),
         };
 
-        private bool IsWithoutBox() => style.GetComputedValue("display") is "none" or "contents"
-            || (pseudo is "::before" or "::after" or ":before" or ":after" && style.GetComputedValue("content") is "none" or "normal")
+        private bool IsWithoutBox() => Computed("display") is "none" or "contents"
+            || (pseudo is "::before" or "::after" or ":before" or ":after" && Computed("content") is "none" or "normal")
             || host.IsInHiddenTree(element.MNode);
 
         // A box width and height do not apply to.
-        private bool IsInlineBox() => style.GetComputedValue("display") == "inline" && !IsOutOfFlow() && style.GetComputedValue("float") == "none"
+        private bool IsInlineBox() => Computed("display") == "inline" && !IsOutOfFlow() && Computed("float") == "none"
             && element.MNode.Namespace == ElementNamespace.Html
             && (pseudo is not (null or "") || element.LocalName is not ("img" or "video" or "canvas" or "iframe" or "embed" or "object" or "input" or "textarea" or "select" or "button" or "audio"))
             && !IsFlexOrGridItem();
@@ -361,13 +379,13 @@ internal sealed partial class StyleHost
                 return null;
             }
 
-            string size = style.GetComputedValue("font-size");
+            string size = Computed("font-size");
             return size.EndsWith("px", StringComparison.Ordinal) && double.TryParse(size.AsSpan(0, size.Length - 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double pixels)
                 ? (pixels * (percent ? factor / 100 : factor)).ToString("0.####", CultureInfo.InvariantCulture) + "px"
                 : null;
         }
 
-        private bool IsOutOfFlow() => style.GetComputedValue("position") is "absolute" or "fixed";
+        private bool IsOutOfFlow() => Computed("position") is "absolute" or "fixed";
 
         private bool IsFlexOrGridItem()
         {
@@ -386,7 +404,7 @@ internal sealed partial class StyleHost
                     return true;
                 }
 
-                string display = host._host.Wrap(n) is Element parent ? host.GetComputedStyle(parent, null)?.GetComputedValue("display") ?? "" : "";
+                string display = host._host.Wrap(n) is Element parent && host.GetComputedStyle(parent, null) is { } around ? host.Written(around, "display") : "";
                 if (display != "contents")
                 {
                     return display.EndsWith("flex", StringComparison.Ordinal) || display.EndsWith("grid", StringComparison.Ordinal);
@@ -418,7 +436,7 @@ internal sealed partial class StyleHost
             {
                 // CSS Backgrounds 3 §4.1: a border with style none or hidden has a computed width of 0; keyword widths are thin 1px, medium 3px, thick 5px.
                 string side = name[..^5] + "style";
-                string borderStyle = (Used(side) ?? style.GetComputedValue(side)).Trim();
+                string borderStyle = (Used(side) ?? Computed(side)).Trim();
                 value = borderStyle is "" or "none" or "hidden" ? "0px" : value switch { "thin" => "1px", "medium" => "3px", "thick" => "5px", _ => value };
             }
 
@@ -460,8 +478,8 @@ internal sealed partial class StyleHost
         // CSS Logical Properties 1 §4: the physical property a flow-relative one stands for, from the element's writing-mode and direction.
         private string? Physical(string name)
         {
-            string mode = style.GetComputedValue("writing-mode");
-            bool rtl = style.GetComputedValue("direction") == "rtl";
+            string mode = Computed("writing-mode");
+            bool rtl = Computed("direction") == "rtl";
             bool vertical = mode.StartsWith("vertical", StringComparison.Ordinal) || mode.StartsWith("sideways", StringComparison.Ordinal);
             bool blocksFromRight = mode is "vertical-rl" or "sideways-rl";
             bool inlineDownward = (mode != "sideways-lr") != rtl;
@@ -537,7 +555,7 @@ internal sealed partial class StyleHost
                     return string.Empty;
                 case "animation-delay":
                     // The animation shorthand sets this name itself; its start and end longhands are not filled in by the cascade.
-                    return style.GetComputedValue(name) is { Length: > 0 } delay ? delay : "0s";
+                    return Computed(name) is { Length: > 0 } delay ? delay : "0s";
                 case "background-position":
                     {
                         List<string> x = CssStrings.SplitTopLevel(Get(parts[0]), ',');
@@ -622,7 +640,7 @@ internal sealed partial class StyleHost
                 case "text-align":
                     // The renderer computes this one under the shorthand's name.
                     // The renderer writes the side that match-parent came to.
-                    return style.GetComputedValue("text-align-all") == "match-parent" && Used(name) == "left" ? "start" : Used(name) ?? Get("text-align-all");
+                    return Computed("text-align-all") == "match-parent" && Used(name) == "left" ? "start" : Used(name) ?? Get("text-align-all");
                 case "vertical-align":
                     {
                         if (Used(name) is { } aligned && aligned != "baseline")

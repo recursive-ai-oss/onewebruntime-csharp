@@ -34,7 +34,7 @@ internal sealed class ImageHost : MutationHooks
         public string Key = string.Empty;       // the same without the fragment, the key of the list of available images
         public RequestState State;
         public DecodedImage Image;
-        public bool Opaque;                     // cross-origin without CORS: a canvas it is drawn on can no longer be read
+        public Picture? Picture;                // what this request's own response held, for a canvas to draw
         public string AvailableKey = string.Empty;
         public double Density = 1;
         public CancellationTokenSource? Cancel;
@@ -42,6 +42,39 @@ internal sealed class ImageHost : MutationHooks
         public bool Settled;
         public int ExternalHeld;                // 1 while the loop is told an operation is in flight for this request
         public List<TaskCompletionSource>? Waiters;
+    }
+
+    /// <summary>
+    /// What one response held: its encoded bytes, and whether it came from another origin without CORS, so that a canvas it is drawn on can
+    /// no longer be read. The two belong together. Pixels for a canvas are decoded from these bytes and never taken from a store keyed by
+    /// address, which can hold another response of the same address.
+    /// </summary>
+    internal sealed class Picture(byte[] bytes, bool opaque)
+    {
+        private ICanvasHost? _decodedBy;
+        private WeakReference<ICanvasSurface>? _decoded;
+
+        public bool Opaque { get; } = opaque;
+
+        public int Length => bytes.Length;
+
+        /// <summary>The pixels, which the caller only reads; null when the host cannot decode the bytes.</summary>
+        public ICanvasSurface? Surface(ICanvasHost host)
+        {
+            if (_decodedBy == host && _decoded is not null && _decoded.TryGetTarget(out ICanvasSurface? held))
+            {
+                return held;
+            }
+
+            ICanvasSurface? made = host.DecodeImage(bytes);
+            if (made is not null)
+            {
+                _decodedBy = host;
+                _decoded = new WeakReference<ICanvasSurface>(made);
+            }
+
+            return made;
+        }
     }
 
     private sealed class Entry(MutableNode node)
@@ -71,10 +104,22 @@ internal sealed class ImageHost : MutationHooks
 
     private const int MaxAvailable = 512;
 
+    // The most encoded bytes the list of available images keeps for images no element may hold any more.
+    private const long MaxAvailableBytes = 64 * 1024 * 1024;
+
     private readonly DomHost _host;
     private readonly IImageDecoder _decoder;
     private readonly Dictionary<ulong, Entry> _entries = [];
-    private readonly Dictionary<string, (DecodedImage Image, double Density, bool Opaque)> _available = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DecodedImage Image, double Density, Picture Picture)> _available = new(StringComparer.Ordinal);
+    private long _availableBytes;
+    private long _bytesSincePrune;
+
+    // What canvases drew last, the latest at the end, so that drawing an image again does not decode it again. A Picture holds its pixels
+    // weakly; this is all that holds them, and it is bounded: the latest whatever its size, and others while all come to no more than this.
+    private const long MaxDrawnBytes = 64 * 1024 * 1024;
+    private const int MaxDrawn = 256;
+    private readonly List<ICanvasSurface> _drawn = [];
+    private long _drawnBytes;
     private readonly List<Action> _idleCallbacks = [];
     private int _delays;
     private int _pruneAt = 1024;
@@ -246,6 +291,9 @@ internal sealed class ImageHost : MutationHooks
 
     // ---- queries for the element ----
 
+    // The element is about to be released.
+    internal void Forget(ulong key) => _entries.Remove(key);
+
     internal ImageState Query(MutableNode node)
     {
         bool hasSrc = node.HasAttribute("src"), hasSrcset = node.HasAttribute("srcset");
@@ -329,7 +377,7 @@ internal sealed class ImageHost : MutationHooks
 
         if (!_entries.TryGetValue(img.Key, out Entry? e))
         {
-            if (_entries.Count >= _pruneAt)
+            if (_entries.Count >= _pruneAt || _bytesSincePrune > MaxAvailableBytes)
             {
                 Prune();
             }
@@ -370,6 +418,7 @@ internal sealed class ImageHost : MutationHooks
         }
 
         _pruneAt = Math.Max(1024, _entries.Count * 2);
+        _bytesSincePrune = 0;
     }
 
     private void UpdateTheImageData(Entry e, bool restart)
@@ -443,7 +492,7 @@ internal sealed class ImageHost : MutationHooks
             CancelPending(e);
             CancelRequest(e.Current);
             e.LazyRequest = null;
-            var ready = new Request { Url = url, Key = key, State = RequestState.CompletelyAvailable, Image = known.Image, Opaque = known.Opaque, Density = density };
+            var ready = new Request { Url = url, Key = key, State = RequestState.CompletelyAvailable, Image = known.Image, Picture = known.Picture, Density = density };
             e.Current = ready;
             Announce(e);
             QueueEvent(e, ready, "load", delaying: false);
@@ -621,15 +670,18 @@ internal sealed class ImageHost : MutationHooks
         };
         loop.BeginExternal();
         request.ExternalHeld = 1;
+        // The load ends in events at the element, which may be in no tree and in no script's hands by then.
+        Dom.Node held = _host.Wrap(e.Node)!;
         Task<(Uri Final, byte[]? Bytes, bool Opaque)> fetch = _host.Scripting?.PolicyRefuses(resource) == true
             ? Task.FromResult<(Uri, byte[]?, bool)>((resource.Url, null, false))
-            : FetchAsync(_host.Seams.Resolver, resource, token);
+            : FetchAsync(ResolverFor(resource), resource, token);
         fetch.ContinueWith(
             (t, _) =>
             {
                 try
                 {
                     loop.QueueTask(TaskSource.Networking, () => Fetched(e, request, t));
+                    GC.KeepAlive(held);
                 }
                 finally
                 {
@@ -641,6 +693,14 @@ internal sealed class ImageHost : MutationHooks
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
     }
+
+    // A blob URL is answered from the document's own store, and only for a document of the URL's origin (File API, "blob URL store"): the
+    // bytes then count as the page's own, so another origin's must not be served here.
+    private IResourceResolver ResolverFor(ResourceRequest request) =>
+        request.Url.Scheme == "blob" && _host.Scripting is { } scripting && _host.DocumentUrl is { } document
+        && Uri.TryCreate(request.Url.AbsoluteUri["blob:".Length..], UriKind.Absolute, out Uri? inner) && WebContext.OriginOf(inner) == WebContext.OriginOf(document)
+            ? new Files.BlobUrlResolver(scripting.Environment.BlobUrls, _host.Seams.Resolver)
+            : _host.Seams.Resolver;
 
     // A cancelled request no longer keeps the loop busy, whether or not the resolver ever answers.
     private void ReleaseExternal(Request request)
@@ -685,7 +745,37 @@ internal sealed class ImageHost : MutationHooks
 
     // The networking task of a finished fetch: HTML §4.8.4.3 "update the image data" step "wait for the fetch" through "queue an element task".
     /// <summary>True when the image the element shows came from another origin without CORS.</summary>
-    internal bool IsOpaque(MutableNode element) => _entries.TryGetValue(element.Key, out Entry? e) && e.Current.Opaque;
+    internal bool IsOpaque(MutableNode element) => _entries.TryGetValue(element.Key, out Entry? e) && e.Current.Picture is { Opaque: true };
+
+    /// <summary>The pixels of a picture of this document, held for a while so that the next draw finds them.</summary>
+    internal ICanvasSurface? PixelsOf(Picture picture, ICanvasHost host)
+    {
+        ICanvasSurface? surface = picture.Surface(host);
+        if (surface is null || (_drawn.Count > 0 && _drawn[^1] == surface))
+        {
+            return surface;
+        }
+
+        if (!_drawn.Remove(surface))
+        {
+            _drawnBytes += 4L * surface.Width * surface.Height;
+        }
+
+        _drawn.Add(surface);
+        while (_drawn.Count > 1 && (_drawnBytes > MaxDrawnBytes || _drawn.Count > MaxDrawn))
+        {
+            _drawnBytes -= 4L * _drawn[0].Width * _drawn[0].Height;
+            _drawn.RemoveAt(0);
+        }
+
+        return surface;
+    }
+
+    /// <summary>The picture of the element's current request and its pixel density, or null while it has none to draw.</summary>
+    internal (Picture Picture, double Density)? PictureOf(MutableNode element) =>
+        _entries.TryGetValue(element.Key, out Entry? e) && e.Current is { State: RequestState.CompletelyAvailable, Picture: { } picture } current
+            ? (picture, current.Density > 0 ? current.Density : 1)
+            : null;
 
     private void Fetched(Entry e, Request request, Task<(Uri Final, byte[]? Bytes, bool Opaque)> task)
     {
@@ -705,7 +795,8 @@ internal sealed class ImageHost : MutationHooks
                 if (ok)
                 {
                     request.Image = image;
-                    request.Opaque = task.Result.Opaque;
+                    request.Picture = new Picture(bytes, task.Result.Opaque);
+                    _bytesSincePrune += bytes.Length;
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -724,12 +815,14 @@ internal sealed class ImageHost : MutationHooks
 
         if (ok)
         {
-            if (_available.Count >= MaxAvailable)
+            if (_available.Count >= MaxAvailable || _availableBytes + request.Picture!.Length > MaxAvailableBytes)
             {
                 _available.Clear();
+                _availableBytes = 0;
             }
 
-            _available[request.AvailableKey] = (request.Image, request.Density, request.Opaque);
+            _availableBytes += request.Picture!.Length;
+            _available[request.AvailableKey] = (request.Image, request.Density, request.Picture);
         }
 
         if (request == e.Current)

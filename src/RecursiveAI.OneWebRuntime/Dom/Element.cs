@@ -188,7 +188,9 @@ public partial class Element
     {
         ArgumentNullException.ThrowIfNull(attr);
         var impl = (AttrImpl)attr;
-        return AttrOf(Run(() => MNode.SetAttributeNode(impl.Handle)));
+        Attr? replaced = AttrOf(Run(() => MNode.SetAttributeNode(impl.Handle)));
+        impl.HoldOwner();
+        return replaced;
     }
 
     /// <summary>Implements <c>setAttributeNodeNS(attr)</c>: the same operation as <c>setAttributeNode</c>.</summary>
@@ -421,7 +423,17 @@ public partial class Element
             CustomElementRegistry = init.CustomElementRegistry?.Core,
             CustomElementRegistryIsSet = init.CustomElementRegistry is not null,
         };
-        return Run(() => (ShadowRoot)Ctx.Wrap(MNode.AttachShadow(inner))!);
+        return Run(() =>
+        {
+            // A declarative root that is taken over is emptied without the hooks running.
+            bool hadRoot = !MNode.ShadowRoot.IsNull;
+            var root = (ShadowRoot)Ctx.Wrap(MNode.AttachShadow(inner))!;
+            if (hadRoot)
+            {
+                Ctx.Changes.Reset();
+            }
+            return root;
+        });
     }
 
     /// <summary>Implements <c>shadowRoot</c>: the root of an <i>open</i> shadow tree; null for a closed root and for an element with none.</summary>

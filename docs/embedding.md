@@ -60,7 +60,7 @@ The Fullscreen API works where the host gives it a screen: set `WebHost.Fullscre
 - `Navigable.ExitFullscreen()` takes the screen back from any thread, whatever the page is doing. The host calls it for Escape (the engine does not read that key) and should show which origin took the screen. `Navigable.IsFullscreen` says whether the window is shown full screen.
 - The full-screen button of the built-in video controls works through `PageInput`.
 
-The element goes to the top layer and fills the viewport; the host resizes the viewport to the screen. `::backdrop` applies to it. It does not match `:modal` (it is held in the renderer's top layer as a popover, because OneRender blocks the whole page after an element with its modal state is removed). Selectors do not match `:fullscreen` yet: OneHtml treats it as matching nothing, and needs a form state for it, as it has for `:modal`, that OneRender passes through.
+The element goes to the top layer and fills the viewport. The host resizes the viewport to the screen after `Enter` returns, and back to the window inside `Exit` or before calling `ExitFullscreen`: the element's state is then set in the windowed viewport and cleared in it, and the scroll position comes back where it was. It matches `:fullscreen`, `:-webkit-full-screen` and `:modal`, and OneHtml gives it the standard's default styles and `::backdrop`.
 
 ## Printing
 

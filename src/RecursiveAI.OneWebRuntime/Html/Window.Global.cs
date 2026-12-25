@@ -35,10 +35,10 @@ public partial class Window
     public virtual partial Window Frames => this;
 
     /// <summary>Implements <c>top</c>: this window; a top-level browsing context is its own top.</summary>
-    public virtual partial Window? Top => Scripting.Navigable is { } n ? (n.IsDetached ? null : n.Top.ActiveWindow) : this;
+    public virtual partial Window? Top => Scripting.Navigable is { } n ? (n.IsDetached || Scripting.LeftBehind ? null : n.Top.ActiveWindow) : this;
 
     /// <summary>Implements <c>parent</c>: this window for a top-level browsing context (§7.3.3).</summary>
-    public virtual partial Window? Parent => Scripting.Navigable is { } n ? (n.IsDetached ? null : (n.Parent ?? n).ActiveWindow) : this;
+    public virtual partial Window? Parent => Scripting.Navigable is { } n ? (n.IsDetached || Scripting.LeftBehind ? null : (n.Parent ?? n).ActiveWindow) : this;
 
     /// <summary>Implements <c>length</c>: the number of child browsing contexts, always 0 for now.</summary>
     public virtual partial uint Length => (uint)(Scripting.Navigable is { } n && ReferenceEquals(n.ActiveContext, Scripting) ? n.Children.Count : 0);
@@ -57,10 +57,15 @@ public partial class Window
     /// <summary>Implements <c>name</c>: the browsing context name.</summary>
     public virtual partial string Name
     {
-        get => Context?.Scripting?.Navigable is { } navigable ? navigable.Name : _name;
+        get => Context?.Scripting is { Navigable: { } navigable } scripting ? (scripting.LeftBehind ? scripting.LeftName : navigable.Name) : _name;
         set
         {
             _name = value ?? "";
+            if (Context?.Scripting is { LeftBehind: true } left)
+            {
+                left.LeftName = _name;
+            }
+
             if (Context?.Scripting?.Navigable is { } navigable && ReferenceEquals(navigable.ActiveContext, Context.Scripting))
             {
                 navigable.Name = _name;
@@ -108,11 +113,23 @@ public partial class Window
     /// Implements <c>close()</c>: a window a page opened, or one with a single history entry, closes when the host makes windows
     /// (<see cref="WebHost.Windows"/>); otherwise nothing happens (§7.3.3).
     /// </summary>
-    public virtual partial void Close() => Context?.Scripting?.Navigable?.CloseFromScript();
+    public virtual partial void Close()
+    {
+        if (Context?.Scripting is { LeftBehind: false, Navigable: { } navigable })
+        {
+            navigable.CloseFromScript();
+        }
+    }
 
     /// <summary>Implements <c>stop()</c>: nothing is loading.</summary>
     public virtual partial void Stop()
     {
+        // Loading is not stopped here, except a navigation the page is watching through the navigation API.
+        if (Scripting.NavigationApi is { HasOngoing: true } navigation)
+        {
+            Scripting.Navigable?.CancelNavigation();
+            navigation.AbortAll();
+        }
     }
 
     /// <summary>Implements <c>focus()</c>.</summary>
@@ -246,7 +263,7 @@ public partial class Window
             Element element = (Element)document.Context!.Wrap(named)!;
             return count == 1 && (byId is null || byId == element)
                 ? element
-                : LiveHtmlCollection.ForFilter(document, n => NamedOnWindow(n, name) || (n.Kind == NodeKind.Element && n.GetAttribute("id") == name));
+                : LiveHtmlCollection.ForFilter(document, n => NamedOnWindow(n, name) || (n.Kind == NodeKind.Element && n.GetAttribute("id") == name), "id", "name");
         }
     }
 

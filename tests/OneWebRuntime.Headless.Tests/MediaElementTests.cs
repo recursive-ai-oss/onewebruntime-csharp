@@ -23,14 +23,31 @@ public sealed partial class MediaElementTests
         public long FrameId = 1;
         public bool Green;
         public int ReadyState { get; private set; }
+
+        // While set, a seek leaves the frame at the new position still to come: metadata only, and the last frame still there.
+        public bool SeeksSlowly;
+        private double _time;
         public int NetworkState { get; private set; }
         public bool Paused { get; private set; } = true;
         public bool Seeking => false;
-        public bool Ended => false;
+        public bool Ended { get; private set; }
         public int ErrorCode { get; private set; }
         public string ErrorMessage => string.Empty;
-        public double CurrentTime { get; set; }
-        public double Duration => ReadyState > 0 ? 4 : double.NaN;
+        public double CurrentTime
+        {
+            get => Source is { CanSeek: false } ? PlayedBytes / 16000.0 : _time;
+            set
+            {
+                // A position of a stream of unknown length is clamped into what is held, which starts where playback is.
+                _time = value;
+                if (SeeksSlowly)
+                {
+                    ReadyState = 1;
+                    _events.Enqueue("seeking");
+                }
+            }
+        }
+        public double Duration => ReadyState == 0 ? double.NaN : Source is not { CanSeek: false } ? 4 : SourceEnded ? Consumed / 16000.0 : double.NaN;
         public double PlaybackRate { get; set; } = 1;
         public double DefaultPlaybackRate { get; set; } = 1;
         public double Volume { get; set; } = 1;
@@ -39,7 +56,8 @@ public sealed partial class MediaElementTests
         public bool PreservesPitch { get; set; } = true;
         public int VideoWidth => ReadyState > 0 ? 2 : 0;
         public int VideoHeight => VideoWidth;
-        public IReadOnlyList<MediaRange> Buffered => ReadyState > 0 ? [new(0, 4)] : [];
+        public IReadOnlyList<MediaRange> Buffered => ReadyState == 0 ? [] : Source is not { CanSeek: false } ? [new(0, 4)]
+            : PlayedBytes < Consumed ? [new(PlayedBytes / 16000.0, Consumed / 16000.0)] : [];
         public IReadOnlyList<MediaRange> Seekable => Buffered;
         public IReadOnlyList<MediaRange> Played => [];
         public (long Total, long Dropped, long Corrupted) FrameCounts => default;
@@ -50,6 +68,71 @@ public sealed partial class MediaElementTests
         private Task<string>? _opening;
 
         public bool CanStream => Streams;
+
+        // A stream of unknown length is read on a thread of its own, up to 30 seconds ahead of the position, playing or not; 16,000 bytes
+        // are a second, and each Update plays one. What was played is dropped, so it cannot be gone back to or played again.
+        public bool Unbounded { get; init; }
+        public bool CanStreamUnbounded => Unbounded;
+        public long Consumed;
+        public long PlayedBytes;
+        public bool SourceEnded;
+        public const int ReadAhead = 30 * 16000;
+        public Task? Reading { get; private set; }
+
+        private void Pull()
+        {
+            Stream stream = Source!;
+            Reading = Task.Run(() =>
+            {
+                byte[] buffer = new byte[16000];
+                int read = stream.Read(buffer, 0, buffer.Length);
+                Interlocked.Add(ref Consumed, read);
+                SourceEnded |= read == 0;
+            });
+        }
+
+        private void Advance()
+        {
+            if (Reading is { IsCompleted: true } read)
+            {
+                Reading = null;
+                if (!read.IsCompletedSuccessfully)
+                {
+                    return;
+                }
+
+                if (ReadyState == 0)
+                {
+                    Opened("media");
+                }
+
+                if (SourceEnded)
+                {
+                    _events.Enqueue("durationchange");
+                }
+            }
+
+            if (ReadyState == 0)
+            {
+                return;
+            }
+
+            if (!Paused && !Ended)
+            {
+                PlayedBytes = Math.Min(Interlocked.Read(ref Consumed), PlayedBytes + 16000);
+                if (SourceEnded && Reading is null && PlayedBytes == Consumed)
+                {
+                    Ended = Paused = true;
+                    _events.Enqueue("pause");
+                    _events.Enqueue("ended");
+                }
+            }
+
+            if (Reading is null && !SourceEnded && Interlocked.Read(ref Consumed) - PlayedBytes < ReadAhead)
+            {
+                Pull();
+            }
+        }
 
         // While set, what was opened stays unread, as with a slow network: no event, readyState 0.
         public bool Hold { get; set; }
@@ -73,7 +156,16 @@ public sealed partial class MediaElementTests
         public void Open(Stream stream)
         {
             Source = stream;
-            if (Hold)
+            SourceEnded = false;
+            Reading = null;
+            Consumed = 0;
+            PlayedBytes = 0;
+            if (!stream.CanSeek)
+            {
+                NetworkState = 2;
+                Pull();
+            }
+            else if (Hold)
             {
                 _held = Head(stream);
             }
@@ -117,13 +209,24 @@ public sealed partial class MediaElementTests
         public void Close()
         {
             ReadyState = NetworkState = ErrorCode = 0;
+            _time = 0;
             Paused = true;
+            Ended = false;
             _events.Clear();
             _events.Enqueue("emptied");
         }
 
         public void Play()
         {
+            if (Ended && Source is { CanSeek: false })
+            {
+                // Nothing to play again: it waits, for ever.
+                Paused = false;
+                _events.Enqueue("play");
+                _events.Enqueue("waiting");
+                return;
+            }
+
             if (Paused)
             {
                 Paused = false;
@@ -152,6 +255,11 @@ public sealed partial class MediaElementTests
             {
                 _opening = null;
                 Opened(done.IsCompletedSuccessfully ? done.Result : "");
+            }
+
+            if (Source is { CanSeek: false } && ErrorCode == 0)
+            {
+                Advance();
             }
 
             if (!Hold && _held is { } held)
@@ -213,10 +321,11 @@ public sealed partial class MediaElementTests
         public List<Player> Players { get; } = [];
         public bool Streams { get; init; }
         public bool Holds { get; init; }
+        public bool Unbounded { get; init; }
 
         public IMediaPlayer CreatePlayer(IClock clock)
         {
-            var player = new Player { Streams = Streams, Hold = Holds };
+            var player = new Player { Streams = Streams, Hold = Holds, Unbounded = Unbounded };
             Players.Add(player);
             return player;
         }
@@ -288,6 +397,68 @@ public sealed partial class MediaElementTests
 
         Run(page, "v.pause(); v.removeAttribute('src'); v.load()");
         Assert.Equal((255, 255, 255), Pixel(page, 50, 50));
+    }
+
+    [Fact]
+    public void A_seeking_video_keeps_its_last_picture_and_gives_a_canvas_none()
+    {
+        var files = new MapResolver()
+            .Add("/index.html", "<body style='margin:0'><video muted src=a.webm poster=blue.svg style='display:block;width:100px;height:100px'></video>")
+            .Add("/blue.svg", "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='blue'/></svg>", "image/svg+xml")
+            .Add("/a.webm", "media");
+        var playback = new Playback();
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Playback = playback });
+        page.RunUntilIdle();
+        Assert.Equal((0, 0, 255), Pixel(page, 50, 50));
+        Eval(page, "window.v = document.querySelector('video'); v.play()");
+        page.RunUntilIdle(100);
+        Assert.Equal((255, 0, 0), Pixel(page, 50, 50));
+        Run(page, "v.pause()");
+
+        Assert.Single(playback.Players).SeeksSlowly = true;
+        Run(page, "v.currentTime = 2; v.currentTime = 3");
+        Assert.Equal("1", Eval(page, "v.readyState"));
+        Assert.Equal((255, 0, 0), Pixel(page, 50, 50));
+
+        // HTML "check the usability of the image argument": bad at HAVE_METADATA.
+        Run(page, "const c = document.createElement('canvas'); window.g = c.getContext('2d'); g.drawImage(v, 0, 0); window.pattern = g.createPattern(v, 'repeat');"
+            + "createImageBitmap(v).then(() => window.bitmap = 'made', e => window.bitmap = e.name)");
+        Assert.Equal("0,null,InvalidStateError", Eval(page, "[g.getImageData(0, 0, 1, 1).data[3], String(pattern), bitmap].join()"));
+
+        Run(page, "v.removeAttribute('src'); v.load()");
+        Assert.Equal((0, 0, 255), Pixel(page, 50, 50));
+    }
+
+    [Theory]
+    [InlineData("v.currentTime = 2; v.src = 'a.webm';")]
+    [InlineData("v.src = 'a.webm'; v.currentTime = 2;")]
+    public void A_start_position_set_before_loading_is_used_once(string load)
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open("window.v = document.createElement('video'); v.muted = true; " + load, playback);
+        Player player = Assert.Single(playback.Players);
+        Assert.Equal(2, player.CurrentTime);
+        Assert.Equal("2", Eval(page, "v.currentTime"));
+
+        Run(page, "v.src = 'a.webm?next'");
+        Assert.Equal(0, player.CurrentTime);
+        Assert.Equal("0", Eval(page, "v.currentTime"));
+    }
+
+    [Theory]
+    [InlineData("v.currentTime = 3")]
+    [InlineData("v.fastSeek(3)")]
+    public void A_seek_of_a_loaded_video_does_not_move_where_the_next_source_starts(string seek)
+    {
+        var playback = new Playback();
+        using HeadlessPage page = Open("window.v = document.createElement('video'); v.muted = true; v.src = 'a.webm';", playback);
+        Run(page, seek);
+        Player player = Assert.Single(playback.Players);
+        Assert.Equal(3, player.CurrentTime);
+
+        Run(page, "v.src = 'a.webm?next'");
+        Assert.Equal(0, player.CurrentTime);
+        Assert.Equal("0", Eval(page, "v.currentTime"));
     }
 
     [Fact]

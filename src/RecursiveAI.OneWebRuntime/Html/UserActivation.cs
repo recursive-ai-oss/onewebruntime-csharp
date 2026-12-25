@@ -27,6 +27,8 @@ internal sealed class UserActivationState(Func<double> now)
     /// <summary>HTML "has sticky activation".</summary>
     public bool HasSticky => _sticky;
 
+    public double LastActivation => _last;
+
     /// <summary>HTML "consume user activation": true when there was a transient activation, which is then spent.</summary>
     public bool TryConsume()
     {

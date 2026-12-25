@@ -36,13 +36,14 @@ public partial class Location
         get
         {
             ScriptingContext scripting = _scripting ?? throw new InvalidOperationException("This Location has no document.");
-            return scripting.Navigable is { IsClosed: false } navigable ? navigable.ActiveContext : scripting;
+            return !scripting.LeftBehind && scripting.Navigable is { IsClosed: false } navigable ? navigable.ActiveContext : scripting;
         }
     }
 
     private SessionHistory History => Relevant.SessionHistory;
 
-    private UrlRecord Current => History.Url;
+    // The history of a window that was left has moved on to other documents: such a document answers with its own address.
+    private UrlRecord Current => Relevant is { LeftBehind: true } left ? UrlParser.Parse(left.DocumentUrl.AbsoluteUri, null)! : History.Url;
 
     private UrlRecord Read(string member)
     {

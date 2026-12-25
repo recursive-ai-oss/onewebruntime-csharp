@@ -35,7 +35,7 @@ public partial class Worker
         outsideState.Remote = insideState;
         _outside = new MessagePort(parent.Messaging, outsideState) { DeliveryTarget = this };
         _outside.Start();
-        _agent = WorkerAgent.StartDedicated(parent.Host, spec, preloaded, insideState, parent.Loop, this);
+        _agent = WorkerAgent.StartDedicated(parent.HostForWorkers(), parent.Host.Resolver, spec, preloaded, insideState, parent.Loop, this);
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public partial class SharedWorker
         var workerState = new PortState { Remote = clientState };
         clientState.Remote = workerState;
         _port = new MessagePort(parent.Messaging, clientState);
-        _agent = WorkerAgent.ConnectShared(parent.Host, spec, preloaded, parent.StorageKey, workerState, parent.Loop, this);
+        _agent = WorkerAgent.ConnectShared(parent.HostForWorkers(), parent.Host.Resolver, spec, preloaded, parent.StorageKey, workerState, parent.Loop, this);
     }
 
     /// <summary>Implements <c>port</c>: this client's end of the connection. Like any message port, it delivers nothing until <c>start()</c> or <c>onmessage</c>.</summary>

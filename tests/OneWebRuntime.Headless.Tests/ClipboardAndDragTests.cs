@@ -171,6 +171,37 @@ public sealed class ClipboardAndDragTests
         Assert.Equal("false", Eval(page, "document.execCommand('paste')"));
     }
 
+    private sealed class Refusing(bool later) : IClipboardHost
+    {
+        public ValueTask<IReadOnlyList<ClipboardEntry>> ReadAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<ClipboardEntry>>([]);
+
+        public ValueTask WriteAsync(IReadOnlyList<ClipboardEntry> entries, CancellationToken cancellationToken) =>
+            later ? ValueTask.FromException(new InvalidOperationException()) : throw new InvalidOperationException();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Exec_command_cut_fails_and_removes_nothing_where_the_clipboard_refuses(bool later)
+    {
+        var files = new MapResolver().Add("/index.html", "<body>" + Controls + "<script>const i = document.getElementById('i'); i.focus(); i.select();</script>");
+        using HeadlessPage page = HeadlessPage.Load(new Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, Clipboard = new Refusing(later) });
+        page.Interact(i => i.PressKey("Shift"));
+        Assert.Equal("false", Eval(page, "document.execCommand('cut')"));
+        Assert.Equal("false", Eval(page, "document.execCommand('copy')"));
+        Assert.Equal("hello world", Eval(page, "i.value"));
+    }
+
+    [Fact]
+    public void The_host_is_told_each_time_document_open_erases_the_listeners()
+    {
+        using HeadlessPage page = Open("<body>");
+        int erased = 0; // Once for each open, closed in between or not.
+        page.Script.ListenersErased += () => erased++;
+        Eval(page, "document.open(); document.open(); document.close(); document.open(); document.close()");
+        Assert.Equal(3, erased);
+    }
+
     [Fact]
     public void A_data_transfer_made_by_script_keeps_strings_by_type_and_lists_its_items()
     {

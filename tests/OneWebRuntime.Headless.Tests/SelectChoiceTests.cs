@@ -52,4 +52,24 @@ public sealed class SelectChoiceTests
         page.Interact(i => i.ClickAt(double.Parse(point[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(point[1], System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Equal($"input:two change:two:1 | a=one&{id}=two", Read(page, Sent));
     }
+    // Selectedness script gave an option that was not in the list yet, or before the page was first laid out, is still the option's.
+    [Theory]
+    [InlineData("m.add(new Option('four', 'four', false, true))", false)]
+    [InlineData("m.add(new Option('four', 'four', false, true))", true)]
+    [InlineData("const o = document.createElement('option'); o.text = 'four'; o.selected = true; m.append(o)", true)]
+    [InlineData("const g = document.createElement('optgroup'); g.append(new Option('four', 'four', false, true)); m.append(g)", true)]
+    [InlineData("m.add(new Option('four')); m.options[3].selected = true", false)]
+    public void Ctrl_click_keeps_what_script_selected(string script, bool afterLoad)
+    {
+        using HeadlessPage page = Pages.Open(Body.Replace("size=3><option>one<option>two<option>three</select>\n<select id=z", "size=6><option>one<option>two<option>three</select>\n<select id=z", System.StringComparison.Ordinal)
+            + (afterLoad ? "" : "<script>" + script + "</script>"));
+        if (afterLoad)
+        {
+            Read(page, "(() => { " + script + " })()");
+        }
+
+        string[] point = Read(page, "(() => { const r = m.options[0].parentNode.getBoundingClientRect(); return (r.x + 20) + ' ' + (r.y + 30); })()").Split(' ');
+        page.Interact(i => i.ClickAt(double.Parse(point[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(point[1], System.Globalization.CultureInfo.InvariantCulture), modifiers: InputModifiers.Control));
+        Assert.Equal("two,four", Read(page, "[...m.selectedOptions].map(o => o.text).join()"));
+    }
 }

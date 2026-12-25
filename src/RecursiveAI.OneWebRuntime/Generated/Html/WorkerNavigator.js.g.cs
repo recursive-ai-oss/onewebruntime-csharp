@@ -24,6 +24,7 @@ internal static class WorkerNavigatorJs
         });
         created = iface;
         Binder.Attribute(realm, iface, "mediaCapabilities", self => Out.Platform(realm, ((WorkerNavigator)self.Target).MediaCapabilities), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "deviceMemory", self => Out.Number(((WorkerNavigator)self.Target).DeviceMemory), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appCodeName", self => Out.Str(((WorkerNavigator)self.Target).AppCodeName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appName", self => Out.Str(((WorkerNavigator)self.Target).AppName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appVersion", self => Out.Str(((WorkerNavigator)self.Target).AppVersion), null, JsExtendedAttributes.None);
@@ -38,7 +39,11 @@ internal static class WorkerNavigatorJs
         Binder.Attribute(realm, iface, "languages", self => Out.FrozenArray(realm, self.Target, "languages", ((WorkerNavigator)self.Target).Languages, static (WebRealm r, string x) => Out.Str(x)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onLine", self => Out.Bool(((WorkerNavigator)self.Target).OnLine), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((WorkerNavigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "connection", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Connection), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Storage), null, JsExtendedAttributes.None);
+        if (global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData.IsExposed(realm))
+            Binder.Attribute(realm, iface, "userAgentData", self => Out.Platform(realm, ((WorkerNavigator)self.Target).UserAgentData), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "locks", self => Out.Platform(realm, ((WorkerNavigator)self.Target).Locks), null, JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
     }

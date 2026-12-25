@@ -58,6 +58,17 @@ internal static class PluginJs
         public override bool UnenumerableNamed => true;
         public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)
         {
+            // Web IDL 3.9.7: a name the prototype chain has is not visible, so it is not searched for (a read of "length" asks here).
+            if (Binder.PrototypeHas(realm, self, name))
+            {
+                value = default;
+                return false;
+            }
+            return TryGetSupported(self, name, out value);
+        }
+        public override bool IsSupportedName(JsHostObject self, string name) => TryGetSupported(self, name, out _);
+        private bool TryGetSupported(JsHostObject self, string name, out JsValue value)
+        {
             // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.
             try
             {

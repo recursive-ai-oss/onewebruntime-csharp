@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
@@ -23,12 +24,12 @@ public sealed class WorkerTests
 
     private sealed class Page
     {
-        public Page(TimeSpan scriptTimeout = default, IClock? clock = null, RecursiveAI.OneEcma.EngineLimits? limits = null)
+        public Page(TimeSpan scriptTimeout = default, IClock? clock = null, RecursiveAI.OneEcma.EngineLimits? limits = null, PreparedScriptCache? scripts = null, bool parseAhead = true)
         {
             Sync = new ManualSynchronizationContext();
             Resolver = new TestResolver();
             Console = new RecordingConsole();
-            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout, Clock = clock ?? SystemClock.Instance, ScriptLimits = limits };
+            Host = new WebHost { Resolver = Resolver, Console = Console, SynchronizationContext = Sync, ScriptTimeout = scriptTimeout, Clock = clock ?? SystemClock.Instance, ScriptLimits = limits, PreparedScripts = parseAhead ? scripts ?? new PreparedScriptCache() : null };
             Context = new ScriptingContext(Host, new Uri(PageUrl));
             JsRealm js = Context.Realm.Js;
             js.DefineData(js.Global, "log", JsValue.FromObject(js.NewFunction("log", 1, (_, a) =>
@@ -97,6 +98,200 @@ public sealed class WorkerTests
         }
 
         public void UntilLog(int count, int seconds = 15) => Until(() => Lines.Length >= count, seconds);
+    }
+
+    // Posts to whoever asks what the worker's own code made of the URL it was sent.
+    private const string BlobReader = """
+        self.reader = true;
+        const make = text => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+        const serve = async (data, port) => {
+          const url = data.url ?? make("self.got = 'own'");
+          if (data.revoke) URL.revokeObjectURL(url);
+          const outcome = async run => { try { return await run(); } catch (e) { return e.name; } };
+          const xhr = async => new Promise((done, fail) => {
+            const x = new XMLHttpRequest(); x.open('GET', url, async);
+            x.onload = () => done(x.responseText); x.onerror = () => fail(new DOMException('', 'NetworkError'));
+            x.send(); if (!async) done(x.responseText);
+          });
+          const nested = () => new Promise(done => { const w = new Worker(url); w.onmessage = e => done(e.data); w.onerror = () => done('error'); });
+          port.postMessage({
+            imported: await outcome(() => { self.got = 'nothing'; importScripts(url); return self.got; }),
+            fetched: await outcome(async () => { const r = await fetch(url); return await r.text() ? 'read' : 'empty'; }),
+            xhr: await outcome(async () => await xhr(true) ? 'read' : 'empty'),
+            syncXhr: await outcome(async () => await xhr(false) ? 'read' : 'empty'),
+            nested: data.worker ? await nested() : '-',
+            url: make("self.got = 'from a worker'"),
+          });
+        };
+        if (self.SharedWorkerGlobalScope) onconnect = c => { const port = c.ports[0]; port.onmessage = e => serve(e.data, port); };
+        else onmessage = e => serve(e.data, self);
+        """;
+
+    private static string Ask(bool shared, string name, string message) =>
+        (shared ? $"var {name} = new SharedWorker('r.js', '{name}').port;" : $"var {name} = new Worker('r.js');")
+        + $"{name}.onmessage = e => {{ const d = e.data; self.{name}url = d.url; log([d.imported, d.fetched, d.xhr, d.syncXhr, d.nested].join()); }}; {name}.postMessage({message});";
+
+    private const string PageBlob = "URL.createObjectURL(new Blob([\"self.got = 'from the page'; if (!self.reader && self.postMessage) postMessage('nested ran')\"], { type: 'text/javascript' }))";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_worker_reads_blob_URLs_of_its_origin_whoever_made_them(bool shared)
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("r.js", BlobReader);
+        // A shared worker makes no workers here.
+        string worker = shared ? "false" : "true";
+        string nested = shared ? "-" : "nested ran";
+        p.Script("var blob = " + PageBlob + ";" + Ask(shared, "a", $"{{ url: blob, worker: {worker} }}"));
+        p.UntilLog(1);
+        p.Script(Ask(shared, "b", "{ url: self.aurl }"));
+        p.UntilLog(2);
+        p.Script(Ask(shared, "c", "{}"));
+        p.UntilLog(3);
+        p.Script(Ask(shared, "d", $"{{ url: blob, revoke: true, worker: {worker} }}"));
+        p.UntilLog(4);
+        Assert.Equal(
+            [
+                "from the page,read,read,read," + nested,
+                "from a worker,read,read,read,-",
+                "own,read,read,read,-",
+                "NetworkError,TypeError,NetworkError,NetworkError," + (shared ? "-" : "error"),
+            ],
+            p.Lines);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_worker_does_not_read_blob_URLs_of_another_origin(bool shared)
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("r.js", BlobReader);
+        var other = new ScriptingContext(p.Host, new Uri("https://other.test/"));
+        var made = "";
+        other.Loop.QueueTask(TaskSource.DomManipulation, () =>
+            made = other.Realm.Js.ToDisplayString(other.Realm.Js.Evaluate(PageBlob)));
+        p.Sync.RunUntilEmpty();
+        Assert.StartsWith("blob:https://other.test/", made, StringComparison.Ordinal);
+        p.Script(Ask(shared, "a", $"{{ url: '{made}' }}"));
+        p.UntilLog(1);
+        Assert.Equal(["NetworkError,TypeError,NetworkError,NetworkError,-"], p.Lines);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+        GC.KeepAlive(other);
+    }
+
+    [Theory]
+    [InlineData(false, "script-src 'self'", "NetworkError,read,read,read,error")]
+    [InlineData(false, "script-src 'self'; worker-src blob:", "NetworkError,read,read,read,nested")]
+    [InlineData(true, "script-src 'self'", "NetworkError,read,read,read,-")]
+    [InlineData(false, "script-src 'self' blob:", "from the page,read,read,read,nested")]
+    [InlineData(true, "script-src 'self' blob:", "from the page,read,read,read,-")]
+    [InlineData(false, "worker-src 'self'", "from the page,read,read,read,error")]
+    [InlineData(false, "connect-src 'self'", "from the page,TypeError,NetworkError,NetworkError,nested")]
+    [InlineData(false, "default-src 'self'", "NetworkError,TypeError,NetworkError,NetworkError,error")]
+    public void A_workers_policy_decides_what_it_does_with_a_blob_URL(bool shared, string policy, string expected)
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("r.js", BlobReader);
+        p.Resolver.Headers("https://app.test/dir/r.js", new("Content-Security-Policy", policy));
+        p.Script("var blob = " + PageBlob + ";" + Ask(shared, "a", $"{{ url: blob, worker: {(shared ? "false" : "true")} }}"));
+        p.UntilLog(1);
+        Assert.Equal(expected.Replace("nested", "nested ran", StringComparison.Ordinal), p.Lines[0]);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void A_workers_policy_reports_a_refused_blob_import_once()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page().Worker("v.js", """
+            const seen = [];
+            addEventListener('securitypolicyviolation', e => seen.push(e.violatedDirective + ' ' + e.blockedURI));
+            try { importScripts(URL.createObjectURL(new Blob([''], { type: 'text/javascript' }))); } catch (e) { seen.push(e.name); }
+            setTimeout(() => postMessage(seen.join()), 20);
+            """);
+        p.Resolver.Headers("https://app.test/dir/v.js", new("Content-Security-Policy", "script-src 'self'"));
+        p.Script("new Worker('v.js').onmessage = e => log(e.data);");
+        p.UntilLog(1);
+        Assert.Equal("NetworkError,script-src-elem blob", p.Lines[0]);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void A_workers_script_and_its_imports_are_parsed_once_however_many_workers_run_them()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var cache = new PreparedScriptCache();
+        const string Lib = "self.lib = 'lib';";
+        // As a page that has loaded the library already would have left it.
+        cache.Prepare("https://app.test/dir/lib.js", Lib);
+        Assert.NotNull(cache.Load("https://app.test/dir/lib.js", Lib, isModule: false).Value);
+        var p = new Page(scripts: cache)
+            .Worker("lib.js", Lib)
+            .Worker("w.js", "importScripts('lib.js'); postMessage(lib);")
+            .Worker("s.js", "importScripts('lib.js'); onconnect = e => e.ports[0].postMessage(lib);");
+        p.Script("for (let i = 0; i < 2; i++) new Worker('w.js').onmessage = e => log(e.data); new SharedWorker('s.js').port.onmessage = e => log(e.data);");
+        p.UntilLog(3);
+        Assert.Equal(["lib", "lib", "lib"], p.Lines);
+        Assert.Equal(3, cache.Parses);
+        Assert.Equal(3, cache.Count);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public void A_blob_workers_script_is_not_kept_and_what_it_imports_is()
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var cache = new PreparedScriptCache();
+        var p = new Page(scripts: cache).Worker("lib.js", "self.lib = 'lib';");
+        p.Script("""
+            const text = "importScripts('https://app.test/dir/lib.js'); postMessage(lib);";
+            new Worker(URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))).onmessage = e => log(e.data);
+            """);
+        p.UntilLog(1);
+        Assert.Equal(["lib"], p.Lines);
+        Assert.Equal(2, cache.Parses);
+        Assert.Equal(1, cache.Count);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Syntax_errors_in_a_workers_script_and_in_an_import_are_reported_where_they_were(bool parseAhead)
+    {
+        int baseline = WorkerAgent.LiveCount;
+        var p = new Page(parseAhead: parseAhead)
+            .Worker("bad.js", "let = ;")
+            .Worker("badlib.js", "self.ran = true;\nlet = ;")
+            .Worker("w.js", "try { importScripts('badlib.js'); } catch (e) { postMessage(e.name + ' ' + (self.ran === true) + ' ' + e.stack.includes('badlib.js')); }")
+            .Worker("ok.js", "importScripts('lib.js');")
+            .Worker("lib.js", "postMessage(new Error().stack.split('\\n')[1].trim());");
+        // Twice each: the second run finds what the first one left.
+        for (int run = 1; run <= 2; run++)
+        {
+            p.Script("new Worker('bad.js').onerror = e => log('bad', e.type, e instanceof ErrorEvent);");
+            p.UntilLog(run * 3 - 2);
+            p.Script("new Worker('w.js').onmessage = e => log(e.data);");
+            p.UntilLog(run * 3 - 1);
+            p.Script("new Worker('ok.js').onmessage = e => log(e.data);");
+            p.UntilLog(run * 3);
+        }
+
+        Assert.Equal(p.Lines[..3], p.Lines[3..]);
+        Assert.Equal("bad error false", p.Lines[0]);
+        Assert.Equal("SyntaxError false ", p.Lines[1][..18]);
+        Assert.Contains("https://app.test/dir/lib.js:1:", p.Lines[2], StringComparison.Ordinal);
+        p.Context.TerminateWorkers();
+        UntilWorkersGone(baseline);
     }
 
     [Fact]
@@ -575,6 +770,26 @@ public sealed class WorkerTests
         p.Context.Loop.QueueTask(TaskSource.Miscellaneous, () => worker!.Terminate());
         p.Sync.RunUntilEmpty();
         UntilWorkersGone(baseline);
+    }
+
+    [Fact]
+    public async Task An_embedded_asset_says_how_long_it_is()
+    {
+        using var zip = new System.IO.MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach ((string name, string text) in new[] { ("_npm/importmap.json", "{}"), ("_npm/ding.wav", "12345") })
+            {
+                using var writer = new System.IO.StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        }
+
+        zip.Position = 0;
+        using var assets = RecursiveAI.OneWebRuntime.Assets.EmbeddedAssetArchive.FromStream(zip);
+        using ResourceResponse response = await new EmbeddedAssetResolver(assets).FetchAsync(
+            new ResourceRequest(new Uri("https://assets.test/_npm/ding.wav"), ResourceKind.Media), TestContext.Current.CancellationToken);
+        Assert.Contains(new KeyValuePair<string, string>("Content-Length", "5"), response.Headers);
     }
 
     [Fact]

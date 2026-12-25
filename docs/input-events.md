@@ -77,6 +77,8 @@ position. `touch-action`, native touch order and `pointerrawupdate` are the rend
 document. The `ontouch*` handler properties and `createEvent('TouchEvent')` are there only when the host reports a touch screen
 (`NavigatorInfo.MaxTouchPoints` above 0 when the document's scripting starts), as in Chrome.
 
+**Difference from CSSOM View, as Chrome has it.** `pageX`/`pageY` of a mouse or touch event are fixed when the event is made (the standard adds the scroll offset at the time of reading), because pages rely on it and reading them then needs no layout.
+
 **Known differences from Chrome.** The order of `compositionupdate` and `beforeinput` in an IME update is the renderer's
 (UI Events §5.7); it has not been compared with a Chrome trace.
 

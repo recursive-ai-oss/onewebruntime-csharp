@@ -29,6 +29,7 @@ public sealed class DetachedDocumentRequestsTests
     [Theory]
     [InlineData("const d = hd(); d.head.innerHTML = M; d.body.innerHTML = M; d.styleSheets.length")]
     [InlineData("dp().styleSheets.length")]
+    [InlineData("const d = hd(); d.open(); d.write(M); d.close()")]
     [InlineData("const d = hd(), s = d.head.appendChild(d.createElement('style')); s.sheet.insertRule('@import url(/import);'); d.createElement('img').src = '/img'")]
     [InlineData("const t = document.createElement('template'); t.innerHTML = M; put(t)")]
     [InlineData("const t = document.createElement('template'); put(t); const i = t.content.appendChild(document.createElement('img')); i.src = '/img'; t.content.ownerDocument.createElement('img').src = '/img'")]
@@ -51,6 +52,10 @@ public sealed class DetachedDocumentRequestsTests
         Assert.Equal("/img", Requests("window.kept = document.adoptNode(new DOMParser().parseFromString('<img src=/img>', 'text/html').querySelector('img'))"));
 
     [Fact]
+    public void A_track_whose_video_leaves_the_document_at_once_reports_no_error() => Assert.Equal("", Requests(
+        "const v = put(document.createElement('video')); v.innerHTML = '<track src=/track default>'; hd().body.appendChild(v)"));
+
+    [Fact]
     public void An_image_a_script_of_the_page_makes_is_fetched() => Assert.Equal("/img", Requests("new Image().src = '/img'"));
 
     [Fact]
@@ -59,10 +64,6 @@ public sealed class DetachedDocumentRequestsTests
             "const x = new XMLHttpRequest(); x.responseType = 'document'; x.onload = () => { const d = x.response;"
             + " d.body.innerHTML = '<img src=/img><link rel=stylesheet href=/css><video src=/video><track default src=/track></video>';"
             + " const [i, l, v] = d.body.children; put(document.adoptNode(i)); put(document.importNode(l, true)); put(v) }; x.open('GET', '/blank'); x.send()"));
-
-    [Fact]
-    public void A_video_that_leaves_the_page_before_its_track_loads_raises_no_error() =>
-        Assert.Equal("", Requests("const v = put(document.createElement('video')); v.innerHTML = '<track default src=/track>'; hd().body.append(v)"));
 
     [Fact]
     public void A_dropped_response_document_is_collected()

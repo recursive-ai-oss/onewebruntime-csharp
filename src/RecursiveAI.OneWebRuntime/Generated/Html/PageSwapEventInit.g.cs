@@ -10,4 +10,6 @@ public partial class PageSwapEventInit : global::RecursiveAI.OneWebRuntime.Dom.E
 {
     /// <summary>The dictionary member <c>activation</c>.</summary>
     public NavigationActivation? Activation { get; init; } = null;
+    /// <summary>The dictionary member <c>viewTransition</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition { get; init; } = null;
 }

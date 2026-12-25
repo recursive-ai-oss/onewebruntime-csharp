@@ -16,12 +16,13 @@ namespace RecursiveAI.OneWebRuntime;
 /// </remarks>
 public abstract class PlatformObject
 {
-    // The script object in the page's own world, set once by WebRealm.Keep, and the group of realms that may hand it out. Read it only through
-    // WebRealm.TryGetWrapper: any other realm would give its script objects of another origin or of an isolated world.
+    // The script object in the page's own world, set once by WebRealm.Keep, and who may hand it out: the agent whose page realms share it,
+    // or the one realm of no document that made it. Read it only
+    // through WebRealm: any other realm would give its script objects of another origin or of an isolated world.
     //
     // The reference is strong on purpose. Script can link wrappers through objects that hold one another in .NET (an element and its class list),
     // and with the wrappers only in weak tables the collector needs one pass over every table per link, quadratic time with all threads stopped.
-    // It also means a platform object must not be kept in a static field: it would keep the first realm that saw it, and give it to later pages.
+    // It also means a platform object must not be kept in a static field: it would keep the first page that saw it, and give it to later ones.
     internal object? WrapperGroup;
 
     internal RecursiveAI.OneEcma.JsHostObject? Wrapper;

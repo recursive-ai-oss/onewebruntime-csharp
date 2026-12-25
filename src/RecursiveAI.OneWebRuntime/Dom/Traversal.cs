@@ -94,14 +94,21 @@ public sealed class DelegateNodeFilter(Func<Node, ushort> accept) : NodeFilter
 /// <remarks>Threading: event-loop thread only.</remarks>
 internal sealed class TreeWalkerImpl : TreeWalker
 {
-    private MutableNode _current;
+    // The current node may be detached from the root, so its object is held, not only its handle.
+    private Node _held;
+
+    private MutableNode _current
+    {
+        get => _held.MNode;
+        set => _held = Ctx.Wrap(value)!;
+    }
 
     private readonly TraversalCore _t;
 
     internal TreeWalkerImpl(Node root, uint whatToShow, NodeFilter? filter)
     {
         _t = new TraversalCore(root, whatToShow, filter);
-        _current = root.MNode;
+        _held = root;
     }
 
     private DomHost Ctx => _t.Ctx;
@@ -124,7 +131,7 @@ internal sealed class TreeWalkerImpl : TreeWalker
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _current = value.MNode;
+            _held = value;
         }
     }
 

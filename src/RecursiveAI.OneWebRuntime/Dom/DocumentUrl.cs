@@ -9,8 +9,9 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 public partial class Document
 {
     private string? _urlOverride;
-    private long _baseVersion = -1;
-    private readonly List<MutableNode> _baseElements = [];
+    private LocalNameIndex? _baseElements;
+
+    internal LocalNameIndex BaseElements => _baseElements ??= new LocalNameIndex(Ctx.Document, "base");
 
     /// <summary>
     /// Sets the document's URL (HTML §7.4.1 "the document's URL"). A host calls it when it loads a document; until then the URL is
@@ -37,22 +38,9 @@ public partial class Document
     {
         get
         {
-            var doc = Ctx.Document;
-            if (_baseVersion != doc.TreeVersion)
-            {
-                _baseElements.Clear();
-                for (var n = doc.Root; !n.IsNull; n = DomHost.NextInTree(n, doc.Root))
-                {
-                    if (n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "base")
-                    {
-                        _baseElements.Add(n);
-                    }
-                }
-                _baseVersion = doc.TreeVersion;
-            }
             // An about:blank or srcdoc document resolves against its creator's base URL.
             string fallback = Ctx.Scripting is { FallbackBaseUrl: { } inherited } scripting && ReferenceEquals(scripting.DocumentObject, this) ? inherited : _url;
-            foreach (var b in _baseElements)
+            foreach (var b in BaseElements.Elements)
             {
                 var href = b.GetAttribute("href");
                 if (href is not null)

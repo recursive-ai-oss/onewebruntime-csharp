@@ -21,10 +21,10 @@ public partial class UnderlyingSink : global::RecursiveAI.OneWebRuntime.IJsDicti
 
     internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
-        bag.Set("start", global::RecursiveAI.OneWebRuntime.Js.Arg(Start));
-        bag.Set("write", global::RecursiveAI.OneWebRuntime.Js.Arg(Write));
-        bag.Set("close", global::RecursiveAI.OneWebRuntime.Js.Arg(Close));
-        bag.Set("abort", global::RecursiveAI.OneWebRuntime.Js.Arg(Abort));
+        bag.Set("start", (Start is { } __cStart ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aStart => __cStart(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<WritableStreamDefaultController>(global::RecursiveAI.OneWebRuntime.Js.At(__aStart, 0)))) : null));
+        bag.Set("write", (Write is { } __cWrite ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aWrite => __cWrite(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aWrite, 0)), global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<WritableStreamDefaultController>(global::RecursiveAI.OneWebRuntime.Js.At(__aWrite, 1)))) : null));
+        bag.Set("close", (Close is { } __cClose ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aClose => __cClose()) : null));
+        bag.Set("abort", (Abort is { } __cAbort ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aAbort => __cAbort(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aAbort, 0)))) : null));
         bag.Set("type", global::RecursiveAI.OneWebRuntime.Js.Arg(Type));
     }
 

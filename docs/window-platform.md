@@ -8,7 +8,7 @@ History and Location (same document), messaging, Web Crypto, timing and Navigato
 - Fragment navigation (`location.hash`, `location.assign("#x")`): new entry, `popstate` fired synchronously, `hashchange` queued as a DOM-manipulation task. `pushState`/`replaceState` fire nothing. `go/back/forward` queue a history-traversal task that fires `popstate`, then queues `hashchange` when the fragment differs.
 - Anything else (other path/query, other document, `reload()`, `go(0)`, traversal past the ends) is performed by the `Navigable` showing the document (see `navigation.md`; `history.length` then counts the whole session history); a document no navigable shows hands it to `WebHost.Navigation` (`INavigationHost`), whose default ignores it. `RecordingNavigation` is for tests.
 - `pushState` URL rules follow "can have its URL rewritten"; `history.state` is a structured clone, the same object until the entry changes.
-- Not done: `:target` (waits for OneHtml's host-fed target), the Navigation API.
+- Not done: `:target` (waits for OneHtml's host-fed target).
 - Deviation, observed in Chrome 156: a `setTimeout(0)` set right after `history.back()` can run before the traversal; here the traversal task is queued first and runs first.
 
 ## Messaging (HTML §9)
@@ -21,11 +21,27 @@ SHA-1/256/384/512; HMAC; AES-CTR/CBC/GCM/KW; RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAE
 
 ## Timing and idle
 
-`performance.now/timeOrigin` read the host clock; marks, measures and `PerformanceObserver` (mark, measure) follow User Timing and Performance Timeline. `requestIdleCallback` is in `IdleCallbackService`.
+`performance.now/timeOrigin` read the host clock; marks, measures and `PerformanceObserver` (`mark`, `measure`, `navigation`, `resource`, `paint`, `largest-contentful-paint`, `layout-shift`, `longtask`) follow User Timing and Performance Timeline. `requestIdleCallback` is in `IdleCallbackService`.
+
+Navigation Timing and Resource Timing: the engine notes when it asked the host's resolver, when the answer came, when the body ended and how long it was; a resolver adds the network's side with `ResourceResponse.Timing` (offsets from the call, so no clock is shared). A host that had begun before it was asked sets `ResourceTiming.Start`, and reports a fetch the engine never asked for with `ScriptingContext.ReportResourceTiming`; an address makes one such entry. Without it the name lookup and connection times equal `fetchStart`. `Timing-Allow-Origin` decides what a page sees of another origin. The time origin of a navigated document is the start of its navigation; a document the embedder made itself has no fetch times. Requests of workers and the loads of frames' documents make no entries in the page.
+
+Paint, largest paint, layout shift and long task entries: after a rendering update the engine looks for the first paint. Largest paints and layout shifts are only computed while a page has observed them, so a buffered observer that comes late gets the largest thing on screen then, and no earlier shifts. A shift is a box whose offset position moved by 3 pixels or more between two updates with the same scroll position, so transforms and scrolling do not count. A look for either of these two visits the whole document. In a document of 2,000 nodes or more the looks are therefore spaced out (a millisecond for each 20 nodes, at most half a second): a shift is then a move between two looks, so moves of under 3 pixels a frame can add up to one. Background images do not count as contentful. An image of under 0.05 bits for each pixel it covers is not a largest contentful paint (observed in Chrome). On a manual clock no time passes during a fetch, so its times can be equal, and zero for the document. Long tasks are tasks of the loop over 50 ms on the host's clock.
 
 ## Navigator
 
 Values come from `WebHost.Navigator` (`NavigatorInfo`, defaults documented on each member). `ScriptingContext.SetOnLine` fires `online`/`offline`.
+
+## The device, and what there is none of
+
+`navigator.connection`, `deviceMemory`, `doNotTrack` and `getBattery()` answer from `NavigatorInfo`, whose defaults say nothing about the machine: a 4g connection, 8 GB, no preference, a full battery. Change them with `NavigatorInfo.Update` and `HostSettingsChanged` for the `change` events. Camera and microphone, wake lock, voices and recording are refused or empty, as their specifications say for a browser without them; `vibrate()` does nothing.
+
+## Scheduling, locks, transitions and trusted types
+
+- `scheduler.postTask` runs one task per loop task, highest priority first. `scheduler.yield` takes the priority and signal of the running callback only until that callback awaits.
+- Web Locks are shared by the documents and workers of a storage key, between pages that share a storage resolver.
+- `document.startViewTransition` always skips the animation: the update runs in its own task and `ready` rejects with `AbortError`.
+- Trusted Types are not enforced, so CSP's `require-trusted-types-for` and `trusted-types` have no effect; enforcing them needs the default policy run at each string sink, the policy names checked, and a script engine hook for `eval` (HostGetCodeForEval). Without that hook, `createScript` returns the policy's string.
+- `ReportingObserver` is never called: no reports are made, and Content Security Policy violations are not yet delivered to it.
 
 ## Event handler content attributes (HTML §8.1.8.1, §8.1.8.2)
 

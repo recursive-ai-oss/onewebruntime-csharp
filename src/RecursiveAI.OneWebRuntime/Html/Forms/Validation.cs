@@ -39,7 +39,7 @@ internal static class Validation
         return (flags & (ValidationProblems.ValueMissing | ValidationProblems.TypeMismatch | ValidationProblems.PatternMismatch | ValidationProblems.TooLong | ValidationProblems.TooShort | ValidationProblems.RangeUnderflow | ValidationProblems.RangeOverflow | ValidationProblems.StepMismatch | ValidationProblems.BadInput)) switch
         {
             var f when (f & ValidationProblems.ValueMissing) != 0 => "Please fill out this field.",
-            var f when (f & ValidationProblems.TypeMismatch) != 0 => "Please enter a valid value.",
+            var f when (f & ValidationProblems.TypeMismatch) != 0 => TypeMismatchMessage(e),
             var f when (f & ValidationProblems.PatternMismatch) != 0 => "Please match the requested format.",
             var f when (f & ValidationProblems.TooLong) != 0 => "Please shorten this text.",
             var f when (f & ValidationProblems.TooShort) != 0 => "Please lengthen this text.",
@@ -49,6 +49,83 @@ internal static class Validation
             _ => "Please enter a valid value.",
         };
     }
+
+    // The wording is the one pages and their users know from Chrome.
+    private static string TypeMismatchMessage(HTMLElement e)
+    {
+        if (e is not HTMLInputElement input || input.Type is not ("email" or "url"))
+        {
+            return "Please enter a valid value.";
+        }
+        if (input.Type == "url")
+        {
+            return "Please enter a URL.";
+        }
+        string value = input.Value;
+        if (!input.HasAttribute("multiple"))
+        {
+            return EmailMessage(value);
+        }
+        foreach (string address in value.Split(','))
+        {
+            if (address.Length == 0)
+            {
+                return "Please enter a non-empty email address.";
+            }
+            if (!IsValidEmail(address))
+            {
+                return EmailMessage(address);
+            }
+        }
+        return "Please enter an email address.";
+    }
+
+    // What is wrong with an address that is not valid, the first of it.
+    private static string EmailMessage(string address)
+    {
+        int at = address.IndexOf('@', StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return "Please include an '@' in the email address. '" + address + "' is missing an '@'.";
+        }
+        if (at == 0)
+        {
+            return "Please enter a part followed by '@'. '" + address + "' is incomplete.";
+        }
+        if (at == address.Length - 1)
+        {
+            return "Please enter a part following '@'. '" + address + "' is incomplete.";
+        }
+        string local = address[..at], domain = address[(at + 1)..];
+        if (FirstOutside(local, LocalPunctuation) is { } inLocal)
+        {
+            return "A part followed by '@' should not contain the symbol '" + inLocal + "'.";
+        }
+        if (FirstOutside(domain, ".-") is { } inDomain)
+        {
+            return "A part following '@' should not contain the symbol '" + inDomain + "'.";
+        }
+        if (domain[0] == '.' || domain[^1] == '.' || domain.Contains("..", StringComparison.Ordinal))
+        {
+            return "'.' is used at a wrong position in '" + domain + "'.";
+        }
+        return "Please enter an email address.";
+    }
+
+    // The first character that is neither an ASCII letter or digit nor one of those allowed, whole if it takes two code units.
+    private static string? FirstOutside(string text, string allowed)
+    {
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (!char.IsAsciiLetterOrDigit(text[i]) && !allowed.Contains(text[i], StringComparison.Ordinal))
+            {
+                return text.Substring(i, char.IsSurrogatePair(text, i) ? 2 : 1);
+            }
+        }
+        return null;
+    }
+
+    private const string LocalPunctuation = ".!#$%&'*+/=?^_`{|}~-";
 
     /// <summary>
     /// <c>checkValidity()</c> (HTML §4.10.20.3 "statically validate the constraints" for one element): true for a barred or valid control;
@@ -93,7 +170,7 @@ internal static class Validation
         for (int i = 0; i < at; i++)
         {
             char c = value[i];
-            if (!(char.IsAsciiLetterOrDigit(c) || ".!#$%&'*+/=?^_`{|}~-".Contains(c, StringComparison.Ordinal)))
+            if (!(char.IsAsciiLetterOrDigit(c) || LocalPunctuation.Contains(c, StringComparison.Ordinal)))
             {
                 return false;
             }

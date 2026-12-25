@@ -818,10 +818,17 @@ public partial class XMLHttpRequest
         WebContext context = WebContext.Current;
         string text = WebEncoding.DecodeWithSniffing(_received.WrittenSpan, FinalEncoding() ?? WebEncoding.Utf8);
         RecursiveAI.OneHtml.Mutation.MutableDocument parsed = RecursiveAI.OneHtml.Mutation.MutableDocument.Parse(text);
-        // HTML: a response document has no browsing context, so no script of it runs and it fetches nothing. Its nodes can be adopted into
-        // the page that asked. It is not attached to the page's event loop, which would keep it as long as the page.
-        DomHost host = new(parsed, context.Seams);
-        host.MakeWindowless();
+        // HTML: a response document has no browsing context, like one DOMParser made. Its nodes can be adopted into the page that asked.
+        DomHost host;
+        if (DomHost.Ambient is { } page)
+        {
+            host = page.CreateSibling(parsed);
+        }
+        else
+        {
+            host = new(parsed, context.Seams);
+            host.MakeWindowless();
+        }
 
         // XHR "document response": the document's URL is the response's.
         if (Uri.TryCreate(ResponseURL, UriKind.Absolute, out Uri? url))

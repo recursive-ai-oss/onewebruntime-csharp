@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
@@ -18,6 +19,10 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <para><b>Tasks.</b> <see cref="Feed(ReadOnlyMemory{byte})"/> and <see cref="End"/> queue one networking task each, as arriving chunks of the
 /// document do (HTML §13.2.? "the networking task source"); a parser-blocking script that is still being fetched makes the parser wait without
 /// holding the loop, and it resumes in the task that delivers the script.</para>
+/// <para><b>Pauses.</b> A parser that has worked for a tenth of a second on the page's clock stops after the next script it runs and goes on in a
+/// later task, as if the rest of the document had not arrived yet: input, timers and the host's drawing take their turn in between, so a long page
+/// shows its beginning while it loads. It never stops while a script is on the stack, while a style sheet blocks, inside <c>document.write</c> or
+/// in a document that <c>document.open</c> reopened. A host on virtual time, whose clock stands still while scripts run, sees no pause.</para>
 /// <para><b>Nesting.</b> A script that calls <c>document.write</c> may write another script. That script runs inside the write, as the
 /// standard's insertion point rules say; a nested script that has to be fetched first leaves the parser paused, and the outermost
 /// waiting step resumes every level in turn.</para>
@@ -25,13 +30,20 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// (HTML §4.2.4); the parser resumes in the task that delivers the sheet. Links with other media queries do not block.</para>
 /// <para>Event-loop thread only.</para>
 /// </remarks>
-public sealed class DocumentParser
+public sealed class DocumentParser : IDocumentInput
 {
     private readonly ScriptingContext _context;
     private readonly ScriptElements _scripts;
     private readonly DocumentInput _input;
     private int _owed;
     private bool _waiting;
+    // How long the parser works before it lets other tasks run.
+    private const double PauseAfterMilliseconds = 100;
+    // Between two tasks of the parser; input that arrives meanwhile is held, as while it waits for a script.
+    private bool _paused;
+    // document.open took the document over while input of the response was held back or still to come: the rest of it is dropped.
+    private bool _cutOff;
+    private double _runStarted;
     private int _running;
 
     internal DocumentParser(ScriptingContext context)
@@ -62,6 +74,7 @@ public sealed class DocumentParser
     {
         ArgumentNullException.ThrowIfNull(parser);
         _input.Attach(parser);
+        _cutOff = false;
         _context.DocumentObject!.BeginLoading();
     }
 
@@ -190,13 +203,14 @@ public sealed class DocumentParser
 
     private void Step(Func<IncrementalParser, ParserResult> call)
     {
-        if (_input.ActiveParser is not { } parser || _waiting)
+        if (_input.ActiveParser is not { } parser || (_cutOff && parser.IsScriptCreated))
         {
-            // Input that arrives while the parser waits for a script is read when it resumes.
-            if (_waiting && _input.ActiveParser is { } held)
-            {
-                _held.Add(call);
-            }
+            return;
+        }
+        if (_waiting || _paused)
+        {
+            // Input that arrives while the parser is stopped is read when it goes on.
+            _held.Add(call);
             return;
         }
         Run(() => call(parser));
@@ -209,6 +223,7 @@ public sealed class DocumentParser
     {
         _running++;
         _scripts.ParserDepth++;
+        _runStarted = _context.Environment.Clock.MonotonicMilliseconds;
         try
         {
             ParserResult r;
@@ -246,11 +261,13 @@ public sealed class DocumentParser
         for (;;)
         {
             IncrementalParser? parser = _input.ActiveParser;
+            bool ranScript = false;
             switch (r.Status)
             {
                 case ParserStatus.ScriptReady:
                     _owed++;
                     RunScript(r.Script);
+                    ranScript = true;
                     break;
                 case ParserStatus.EndOfDocument:
                     _owed = 0;
@@ -272,23 +289,66 @@ public sealed class DocumentParser
             {
                 return;
             }
+            ranScript |= !_scripts.PendingParsingBlockingScript.IsNull;
             if (!AwaitBlockingScript(parser))
             {
                 return;
             }
+            bool pause = ranScript && PauseIsDue(parser);
             if (_owed > 0)
             {
                 _owed--;
             }
             try
             {
-                r = parser.Resume();
+                // To pause, the script is ended without reading on: a cancelled call leaves the parser usable, and the insertion point
+                // is gone, as between two chunks from the network.
+                r = parser.Resume(pause ? new CancellationToken(canceled: true) : default);
+            }
+            catch (OperationCanceledException) when (pause)
+            {
+                Pause();
+                return;
             }
             catch (Exception e) when (IsParserFailure(e))
             {
                 _context.Loop.ReportException(ErrorReport.FromException(e));
                 return;
             }
+        }
+    }
+
+    // Only here, after a script and its microtasks and before the next token.
+    private bool PauseIsDue(IncrementalParser parser) =>
+        parser.ScriptNestingLevel == 1 && _running == 1 && ReferenceEquals(parser, _input.ActiveParser) && !parser.IsScriptCreated
+        && _context.Environment.Clock.MonotonicMilliseconds - _runStarted >= PauseAfterMilliseconds
+        && !(_context.Loop.Microtasks is MicrotaskQueue queue && queue.IsScriptRunning())
+        // Nothing may be drawn before the sheets are here, so there is nothing to make room for.
+        && _context.Dom?.CreatedStyles?.HasRenderBlockingStyleSheet != true;
+
+    private void Pause()
+    {
+        _paused = true;
+        _context.Loop.QueueTask(TaskSource.Networking, () =>
+        {
+            // Not if document.open has taken the document over since.
+            if (_paused)
+            {
+                _paused = false;
+                GoOn(() => _input.ActiveParser?.Resume() ?? default);
+            }
+        });
+    }
+
+    // Takes the parser up again where it stopped, then reads the input that arrived meanwhile.
+    private void GoOn(Func<ParserResult> first)
+    {
+        Run(first);
+        while (!_waiting && !_paused && _held.Count > 0 && _input.ActiveParser is { } parser)
+        {
+            var next = _held[0];
+            _held.RemoveAt(0);
+            Run(() => next(parser));
         }
     }
 
@@ -332,14 +392,7 @@ public sealed class DocumentParser
             return;
         }
         _waiting = false;
-        Run(() => default);
-        // Input that arrived meanwhile.
-        while (!_waiting && _held.Count > 0 && _input.ActiveParser is { } parser)
-        {
-            var next = _held[0];
-            _held.RemoveAt(0);
-            Run(() => next(parser));
-        }
+        GoOn(() => default);
     }
 
     private int _ends;
@@ -394,17 +447,38 @@ public sealed class DocumentParser
                     }
 
                     document.UpdateReadiness(DocumentReadyState.Complete);
+                    _context.LoadFired = true;
                     _context.GlobalEventTarget.DispatchEvent(new DomEvent("load"));
                     _context.LoadEventDispatched?.Invoke();
                     _context.Refresh?.Loaded();
                 }
 
-                // Frames that are loading delay the load event too.
-                void AfterImages()
+                // What the host holds the load event back for (ScriptingContext.DelayLoadEvent) comes last; what began to delay the event
+                // while it was held is waited for again.
+                bool hostTold = false;
+                void AfterFrames()
                 {
-                    if (_context.Navigable is { HasLoadingFrames: true } navigable && ReferenceEquals(navigable.ActiveContext, _context))
+                    if (end != _ends)
                     {
-                        navigable.WhenFramesLoaded(() => _context.Loop.QueueTask(TaskSource.DomManipulation, Complete));
+                        return;
+                    }
+
+                    // A sheet added while the images and frames were waited for.
+                    if (_context.Dom?.CreatedStyles is { HasLoadDelayingStyleSheet: true })
+                    {
+                        AfterScripts();
+                        return;
+                    }
+
+                    if (!hostTold)
+                    {
+                        hostTold = true;
+                        _context.LoadEventNearing?.Invoke();
+                    }
+
+                    if (_context.HasLoadDelays)
+                    {
+                        _context.WhenNoLoadDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
                     }
                     else
                     {
@@ -412,9 +486,33 @@ public sealed class DocumentParser
                     }
                 }
 
+                // Frames that are loading delay the load event too.
+                void AfterImages()
+                {
+                    if (_context.Navigable is { HasLoadingFrames: true } navigable && ReferenceEquals(navigable.ActiveContext, _context))
+                    {
+                        navigable.WhenFramesLoaded(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterFrames));
+                    }
+                    else
+                    {
+                        AfterFrames();
+                    }
+                }
+
                 void AfterScripts()
                 {
-                    if (_context.Dom?.Images is { Delays: > 0 } images)
+                    // A newer end took over (document.open): there is one place to wait for style sheets, and it is the newer one's.
+                    if (end != _ends)
+                    {
+                        return;
+                    }
+
+                    // Style sheets and what they import delay the load event.
+                    if (_context.Dom?.CreatedStyles is { HasLoadDelayingStyleSheet: true } styles)
+                    {
+                        styles.WhenNoLoadDelayingStyleSheet(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterScripts));
+                    }
+                    else if (_context.Dom?.Images is { Delays: > 0 } images)
                     {
                         images.WhenNoDelays(() => _context.Loop.QueueTask(TaskSource.DomManipulation, AfterImages));
                     }
@@ -438,6 +536,12 @@ public sealed class DocumentParser
 
     // ---- document.open / write / close (HTML §8.4) ----
 
+    void IDocumentInput.Open() => Open();
+
+    void IDocumentInput.Write(string text, bool lineFeed) => Write(text, lineFeed);
+
+    void IDocumentInput.Close() => Close();
+
     internal void Write(string text, bool lineFeed)
     {
         // Writing with no insertion point would open the document again and erase it (HTML §8.4.3 document write steps). A script that runs
@@ -446,6 +550,16 @@ public sealed class DocumentParser
         {
             _context.Console.Warn("document.write was ignored: the document was parsed before its scripts ran.");
             return;
+        }
+
+        if (WaitsBetweenScripts)
+        {
+            // A script that runs while the parser waits (an async one) writes nothing; any other write replaces the document.
+            if (_input.IgnoreDestructiveWritesCounter > 0 || _input.IgnoreOpensDuringUnloadCounter > 0)
+            {
+                return;
+            }
+            AbortWaiting();
         }
 
         _scripts.ParserDepth++;
@@ -460,7 +574,36 @@ public sealed class DocumentParser
         }
     }
 
-    internal void Open() => _input.Open();
+    internal void Open()
+    {
+        if (WaitsBetweenScripts && _input.IgnoreOpensDuringUnloadCounter == 0)
+        {
+            AbortWaiting();
+        }
+        _input.Open();
+    }
+
+    // HTML §13.2.6.4.8: while the parser waits for a parsing-blocking script its nesting level is zero, so a task that writes or opens then
+    // finds no insertion point. The parser underneath still counts the script it stopped at, so it is aborted first.
+    private bool WaitsBetweenScripts => _waiting && _running == 0;
+
+    // An aborted parser is no longer the active one, so the open steps do not report it: its state is dropped here.
+    private void AbortWaiting()
+    {
+        _input.ActiveParser?.Abort();
+        DropStopped();
+    }
+
+    // Forgets where the parser stopped and what it held back.
+    private void DropStopped()
+    {
+        _cutOff |= _paused || _waiting;
+        _owed = 0;
+        _waiting = false;
+        _paused = false;
+        _held.Clear();
+        _scripts.DropPendingParsingBlockingScript();
+    }
 
     internal void Close()
     {
@@ -520,22 +663,31 @@ public sealed class DocumentParser
     {
         public override bool IsXmlDocument(MutableDocument document) => document.IsXmlDocument;
 
+        // HTML §8.4.1 document open step 4: a script of another origin may not replace the document.
+        public override void CheckSameOrigin(MutableDocument document)
+        {
+            if (ScriptingContext.Current is { } entry && !OriginAccess.SameOrigin(entry, owner._context))
+            {
+                throw new Dom.DomException("A document of another origin cannot be opened.", "SecurityError");
+            }
+        }
+
         public override void EraseEventListeners(MutableDocument document)
         {
             // HTML §8.4.2 document open, steps 9-10: the document's tree and, as the active document of a window, the window.
             document.EraseAllEventListeners(includeWindow: true);
             owner._context.Dom?.Media?.ListenersErased();
             owner._context.Dom?.InputBridge?.Listen();
+            owner._context.OnListenersErased();
         }
 
-        public override void ParserAborted(MutableDocument document, IncrementalParser aborted)
-        {
-            owner._owed = 0;
-            owner._waiting = false;
-        }
+        public override void ParserAborted(MutableDocument document, IncrementalParser aborted) => owner.DropStopped();
 
         public override void Opened(MutableDocument document, IncrementalParser parser)
         {
+            // What still waited to complete the old document does so no more: the load event comes when this one is closed.
+            owner._ends++;
+            owner._context.LoadFired = false;
             // HTML §8.4.2 step 19: update the current document readiness to "loading".
             owner._context.DocumentObject!.UpdateReadiness(DocumentReadyState.Loading);
             owner.TakeUrlOfEntryDocument();

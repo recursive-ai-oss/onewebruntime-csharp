@@ -178,8 +178,9 @@ public partial class ImageBitmapRenderingContext
         if (bitmap is not null)
         {
             ICanvasBitmapOwner owner = _canvas.Is1 ? _canvas.As1() : _canvas.As2();
-            owner.OriginClean = bitmap.OriginClean;
+            // The flag follows the pixels: a detached bitmap gives none, so it must not change what may be read.
             surface = bitmap.Surface ?? throw WebErrors.Dom("The image bitmap is detached.", "InvalidStateError");
+            owner.OriginClean = bitmap.OriginClean;
             bitmap.Detach();
         }
 
@@ -208,13 +209,16 @@ public partial class OffscreenCanvas
 internal static class CanvasHosts
 {
     // The host's canvas rasterizer of the environment the calling script runs in.
-    internal static ICanvasHost? Of() => WebContext.Current.Seams?.Canvas;
+    internal static ICanvasHost? Of() => WebContext.Current.Canvas;
 }
 
 public partial class ImageBitmap
 {
     /// <summary>Gives the pixels away without disposing them: the bitmap becomes closed.</summary>
     internal void Detach() => Surface = null;
+
+    // Whether the pixels may be sent elsewhere: there are some, and script may read them.
+    internal bool Transferable => Surface is not null && OriginClean;
 }
 
 public partial class Window
@@ -256,8 +260,7 @@ internal static class ImageBitmaps
             switch (image.Index)
             {
                 case 1:
-                    originClean = Canvas2DEngine.IsOriginClean(image.As1());
-                    source = host.GetImage(image.As1()) ?? throw WebErrors.Dom("The image element is not decodable.", "InvalidStateError");
+                    source = Canvas2DEngine.ImageSurface(host, image.As1(), out originClean, out _) ?? throw WebErrors.Dom("The image element is not decodable.", "InvalidStateError");
                     break;
                 case 3:
                     source = image.As3().FrameSurface(host, out originClean) ?? throw WebErrors.Dom("The video has no frame.", "InvalidStateError");

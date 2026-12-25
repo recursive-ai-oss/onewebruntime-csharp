@@ -17,6 +17,10 @@ internal sealed class MicrotaskQueue : IMicrotasks
     private ScriptEngine? _engine;
     private bool _performing;
 
+    // How many callers on this thread are inside work that no script frame shows, such as the insertion of a frame by the parser.
+    [ThreadStatic]
+    private static int s_held;
+
     // The loops that run this queue, the oldest first; its own reports and settings are those of the oldest still there.
     private readonly List<HtmlEventLoop> _loops = [];
 
@@ -47,6 +51,29 @@ internal sealed class MicrotaskQueue : IMicrotasks
     /// <summary>Drops every queued microtask (after the watchdog stopped a runaway chain).</summary>
     public void Clear() => _queue.Clear();
 
+    /// <summary>
+    /// Holds back every checkpoint on this thread until the result is disposed. The host is told of a frame while its element is being
+    /// inserted, inside the parser's or a script's own work: the JavaScript execution context stack is not empty there (HTML "clean up
+    /// after running script"), though the engine shows no script when the parser inserts. What is queued runs at that work's own checkpoint.
+    /// </summary>
+    public CheckpointHold HoldCheckpoints()
+    {
+        s_held++;
+        return new CheckpointHold(this);
+    }
+
+    internal readonly struct CheckpointHold(MicrotaskQueue queue) : IDisposable
+    {
+        public void Dispose()
+        {
+            // Outside a task nothing else may come to run what was held: ask for a checkpoint of its own.
+            if (--s_held == 0 && queue._loops.Count > 0 && !queue.IsEmpty)
+            {
+                queue._loop.RequestCheckpoint();
+            }
+        }
+    }
+
     public void Enqueue(Action steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
@@ -54,7 +81,10 @@ internal sealed class MicrotaskQueue : IMicrotasks
     }
 
     /// <summary>Appends an engine job; it runs as an entry call of the engine.</summary>
-    public void EnqueueJob(HostJob job) => Add(() => job.Run());
+    /// <param name="job">The job.</param>
+    /// <param name="document">The document whose job it is; null for one of no document.</param>
+    public void EnqueueJob(HostJob job, ScriptingContext? document = null) =>
+        Add(document is null ? () => job.Run() : () => document.RunJob(job));
 
     private void Add(Action steps)
     {
@@ -108,7 +138,7 @@ internal sealed class MicrotaskQueue : IMicrotasks
     {
         // HTML "clean up after running script": only when the script stack is empty. Script also runs where no entry is counted (a string timer, an
         // idle callback, a host evaluating on the engine), and the platform can call a listener from there; whoever is outermost checkpoints.
-        if (_performing || IsScriptRunning())
+        if (_performing || s_held > 0 || IsScriptRunning())
         {
             return;
         }

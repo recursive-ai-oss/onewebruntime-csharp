@@ -21,9 +21,11 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// that have objects), so holding any one of them keeps every object of the tree, and with them their script-side expandos. The links
 /// are made by the removing and insertion steps and removed when a node leaves the tree; they are cycles, so an unreferenced tree is
 /// still collectable as a whole.</para>
-/// <para><b>Release.</b> Nodes made by the parser or by <c>innerHTML</c> have no object. <see cref="Sweep"/> frees the slots of every
+/// <para><b>Release.</b> Nodes made by the parser or by <c>innerHTML</c> have no object. The sweep frees the slots of every
 /// detached tree in which no object is alive any more (<c>MutableDocument.Release</c>), so a page that churns nodes does not grow the
-/// tree. Call it from the event loop after a task or microtask checkpoint; it does nothing when no tree was detached since the last call.</para>
+/// tree. The event loop runs it in slices (<see cref="SweepSlice"/>) when it has no task waiting. Only trees the platform detached or
+/// made are looked at: a host that edits the mutable document itself owns the nodes it removes. Anything that will touch a node after
+/// the current task must hold the node's object, not only its handle.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
 internal sealed partial class DomHost : IDisposable
@@ -31,9 +33,12 @@ internal sealed partial class DomHost : IDisposable
     private readonly NodeTable<Node> _table;
     private readonly IDisposable _hookRegistration;
     private readonly IDisposable _htmlHookRegistration;
-    private readonly List<MutableNode> _candidates = [];
-    private readonly HashSet<ulong> _candidateKeys = [];
     private readonly DomEventHooks _eventHooks;
+
+    private Html.FormNameIndex? _formNames;
+
+    /// <summary>The names a form in the document can have properties for, built when a form's property is first read.</summary>
+    internal Html.FormNameIndex FormNames => _formNames ??= new Html.FormNameIndex(Document);
 
     /// <summary>Creates the behaviour for <paramref name="document"/>, installing its mutation hooks and event hooks.</summary>
     /// <param name="document">The mutable document; the caller owns it and the behaviour must be the only user of its hooks slot for events.</param>
@@ -45,6 +50,8 @@ internal sealed partial class DomHost : IDisposable
         s_hosts.AddOrUpdate(document, this);
         Seams = host ?? new WebHost();
         _table = new NodeTable<Node>(document);
+        // First: a list read by another hook's steps must already find the change.
+        document.AddMutationHooks(Changes);
         _hookRegistration = document.AddMutationHooks(new TableHooks(this));
         _htmlHookRegistration = document.AddMutationHooks(new Html.HtmlHooks(this));
         document.AddMutationHooks(new Html.PolicyHooks(this));
@@ -90,7 +97,13 @@ internal sealed partial class DomHost : IDisposable
         {
             return;
         }
-        foreach (MutableAttr a in n.Attributes)
+        // Most elements arrive with no attribute, and enumerating the attributes allocates.
+        MutableAttributes attributes = n.Attributes;
+        if (attributes.Count == 0)
+        {
+            return;
+        }
+        foreach (MutableAttr a in attributes)
         {
             if (a.Namespace == AttributeNamespace.None && a.LocalName.Length > 2 && a.LocalName.StartsWith("on", StringComparison.Ordinal)
                 && EventHandlerNames.IsContentAttribute(a.LocalName, n.LocalName) && Wrap(n) is Element element)
@@ -224,6 +237,12 @@ internal sealed partial class DomHost : IDisposable
     /// <summary>The mutable document.</summary>
     public MutableDocument Document { get; }
 
+    /// <summary>The recent changes, for the live lists of this document.</summary>
+    internal ChangeLog Changes { get; } = new();
+
+    /// <summary>Whether a form-associated custom element has been defined, after which which elements are listed can change on its own.</summary>
+    internal bool FormAssociatedDefined { get; set; }
+
     /// <summary>The host seams.</summary>
     public WebHost Seams { get; }
 
@@ -308,44 +327,6 @@ internal sealed partial class DomHost : IDisposable
         _ => DocumentFragment.NewDocumentFragment(),
     };
 
-    /// <summary>Runs the release sweep (see the class remarks). Returns the number of trees released.</summary>
-    public int Sweep()
-    {
-        SweepAttrs();
-        if (_candidates.Count == 0)
-        {
-            return 0;
-        }
-        // A range or iterator inside a detached tree keeps the tree: make sure the objects it names are alive before looking for dead trees.
-        SweepLive(keep: true);
-        int released = 0;
-        var pending = _candidates.ToArray();
-        _candidates.Clear();
-        _candidateKeys.Clear();
-        foreach (var root in pending)
-        {
-            if (root.IsStale || !root.Parent.IsNull || root.IsConnected || root == Document.Root)
-            {
-                continue;
-            }
-            if (AnyLiveObject(root))
-            {
-                Candidate(root);
-                continue;
-            }
-            try
-            {
-                _table.Release(root);
-                released++;
-            }
-            catch (OneHtmlDomException)
-            {
-                // A tree with an owner (template content) is released with its owner; nothing to do for it here.
-            }
-        }
-        return released;
-    }
-
     /// <summary>Stops the hooks. The document stays usable and its objects stay valid.</summary>
     public void Dispose()
     {
@@ -368,7 +349,7 @@ internal sealed partial class DomHost : IDisposable
         Dispose();
         Images?.Release();
         _services?.StopFollowingPrint();
-        (_services?.CreatedProvider as IDiscardableLayout)?.Discard();
+        (_services?.MadeProvider as IDiscardableLayout)?.Discard();
     }
 
     // Whether the markup of this node may fetch. It may not in a document without a browsing context, and template contents belong to one
@@ -384,14 +365,6 @@ internal sealed partial class DomHost : IDisposable
         : DocumentUrl is { } url && WebContext.OriginOf(url) is var origin && origin != "null" ? origin : null;
 
     internal Document DocumentObject => (Document)Wrap(Document.Root)!;
-
-    internal void Candidate(MutableNode detachedRoot)
-    {
-        if (_candidateKeys.Add(detachedRoot.Key))
-        {
-            _candidates.Add(detachedRoot);
-        }
-    }
 
     internal bool TryGetObject(MutableNode node, out Node? value) => _table.TryGet(node, out value);
 
@@ -415,39 +388,6 @@ internal sealed partial class DomHost : IDisposable
         }
         parent.KeptChildren?.Remove(child);
         child.KeptParent = null;
-    }
-
-    private bool AnyLiveObject(MutableNode root)
-    {
-        // Walks the whole detached tree, including shadow trees of its elements, because an object anywhere in it keeps the tree.
-        var stack = new Stack<MutableNode>();
-        stack.Push(root);
-        while (stack.Count > 0)
-        {
-            var n = stack.Pop();
-            if (_table.TryGet(n, out _))
-            {
-                return true;
-            }
-            for (var c = n.FirstChild; !c.IsNull; c = c.NextSibling)
-            {
-                stack.Push(c);
-            }
-            if (n.Kind == NodeKind.Element)
-            {
-                var shadow = n.ShadowRoot;
-                if (!shadow.IsNull)
-                {
-                    stack.Push(shadow);
-                }
-                var content = n.TemplateContent;
-                if (!content.IsNull)
-                {
-                    stack.Push(content);
-                }
-            }
-        }
-        return false;
     }
 
     internal static MutableNode NextInTree(MutableNode n, MutableNode scope)
@@ -507,6 +447,7 @@ internal sealed partial class DomHost : IDisposable
             {
                 return;
             }
+            owner.FormAssociatedDefined |= oldHost.FormAssociatedDefined;
             owner.MoveObjectFrom(oldHost, oldNode, newNode);
         }
 
@@ -527,19 +468,35 @@ internal sealed partial class DomHost : IDisposable
                 owner.MarkOutside(removed);
             }
 
+            // Removed by the platform (script, or C# through the node objects) and not by a host editing the mutable document, which
+            // keeps the handle and owns what becomes of the node.
+            bool platform = Html.HtmlHooks.ScriptWriteDepth > 0;
             if (!owner._table.TryGet(removed, out var obj) || obj is null)
             {
-                if (!oldParent.IsNull)
+                if (!oldParent.IsNull && platform)
                 {
                     owner.Candidate(removed);
                 }
                 return;
             }
             owner._table.NodeDisconnected(removed);
+            if (obj is Html.HTMLElement { PastNameOf: { } forms } element)
+            {
+                foreach (var reference in forms)
+                {
+                    if (reference.TryGetTarget(out var form) && form.MNode.GetRootNode() != removed.GetRootNode())
+                    {
+                        form.ForgetPastNames(element);
+                    }
+                }
+            }
             if (!oldParent.IsNull)
             {
                 Unlink(obj);
-                owner.Candidate(removed);
+                if (platform)
+                {
+                    owner.Candidate(removed);
+                }
             }
             else if (!removed.Parent.IsNull)
             {
@@ -559,7 +516,13 @@ internal sealed partial class DomHost : IDisposable
         // HTML §4.10.21.3 "submit" is all the form's: it validates, fires submit and submits, so the mutable layer is told to do neither.
         public override bool BeforeSubmit(MutableNode form, MutableNode submitter)
         {
-            (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitFromButton(owner.Wrap(submitter) as Html.HTMLElement);
+            object? wrapper = owner.Wrap(submitter);
+            // The mutable layer takes every button without type=button or type=reset for a submit button; one that invokes a command is not.
+            // Workaround: OneHtml button activation must not submit for a button with command or commandfor in the Auto state.
+            if (wrapper is not Html.HTMLButtonElement { IsAutoCommandButton: true })
+            {
+                (owner.Wrap(form) as Html.HTMLFormElement)?.SubmitFromButton(wrapper as Html.HTMLElement);
+            }
             return false;
         }
 

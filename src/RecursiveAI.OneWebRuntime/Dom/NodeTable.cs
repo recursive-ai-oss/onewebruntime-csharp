@@ -16,9 +16,6 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 /// <para><b>Seam.</b> The table does not watch the document. The code that applies tree changes calls <see cref="NodeConnected"/> and
 /// <see cref="NodeDisconnected"/> for each node whose connectedness changed, and <see cref="Release"/> when a detached tree is known to
 /// be unreachable. When the mutable layer reports these itself, only the call sites change.</para>
-/// <para><b>Known limit.</b> A detached tree is weak node by node: if script holds only a detached child, its parent's object may be
-/// collected and recreated on the next access, which loses expandos on the parent. Holding a detached tree as a unit (so any
-/// reachable member keeps the others) needs a tree-level owner and is the lifetime work this seam is for.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
 public sealed class NodeTable<T>
@@ -76,12 +73,12 @@ public sealed class NodeTable<T>
         if (node.IsConnected)
         {
             e.Strong = value;
-            e.Weak = null;
+            e.Weak?.SetTarget(null!);
         }
         else
         {
             e.Strong = null;
-            e.Weak = new WeakReference<T>(value);
+            Hold(ref e, value);
         }
     }
 
@@ -101,7 +98,7 @@ public sealed class NodeTable<T>
         {
             ref var e = ref _entries[node.Slot];
             e.Strong = value;
-            e.Weak = null;
+            e.Weak?.SetTarget(null!);
         }
     }
 
@@ -112,7 +109,20 @@ public sealed class NodeTable<T>
         {
             ref var e = ref _entries[node.Slot];
             e.Strong = null;
-            e.Weak = new WeakReference<T>(value!);
+            Hold(ref e, value!);
+        }
+    }
+
+    // A slot keeps its weak reference from one node to the next, so detaching nodes does not make a finalizable object for each.
+    private static void Hold(ref Entry e, T value)
+    {
+        if (e.Weak is { } weak)
+        {
+            weak.SetTarget(value);
+        }
+        else
+        {
+            e.Weak = new WeakReference<T>(value);
         }
     }
 
@@ -131,11 +141,14 @@ public sealed class NodeTable<T>
             var n = stack.Pop();
             if (!n.IsNull && n.Slot < _entries.Length && _entries[n.Slot].Key == n.Key)
             {
-                if (_entries[n.Slot].Strong is not null || _entries[n.Slot].Weak is not null)
+                ref var e = ref _entries[n.Slot];
+                if (e.Strong is not null || e.Weak?.TryGetTarget(out _) == true)
                 {
                     forgotten++;
                 }
-                _entries[n.Slot] = default;
+                e.Key = 0;
+                e.Strong = null;
+                e.Weak?.SetTarget(null!);
             }
             for (var c = n.FirstChild; !c.IsNull; c = c.NextSibling)
             {
@@ -153,7 +166,7 @@ public sealed class NodeTable<T>
         for (int i = 0; i < _entries.Length; i++)
         {
             ref var e = ref _entries[i];
-            if (e.Weak is { } w && !w.TryGetTarget(out _))
+            if (e.Strong is null && e.Key != 0 && e.Weak is { } w && !w.TryGetTarget(out _))
             {
                 e = default;
                 dropped++;

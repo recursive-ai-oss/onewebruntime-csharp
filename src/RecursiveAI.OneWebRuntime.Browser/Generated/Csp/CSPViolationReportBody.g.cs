@@ -6,7 +6,7 @@
 namespace RecursiveAI.OneWebRuntime.Csp;
 
 /// <summary>The Web IDL dictionary <c>CSPViolationReportBody</c>. Members are set when the object is created.</summary>
-public partial class CSPViolationReportBody : global::RecursiveAI.OneWebRuntime.IJsDictionary
+public partial class CSPViolationReportBody : global::RecursiveAI.OneWebRuntime.Reporting.ReportBody
 {
     /// <summary>The dictionary member <c>documentURL</c>.</summary>
     public string? DocumentURL { get; init; }
@@ -31,8 +31,9 @@ public partial class CSPViolationReportBody : global::RecursiveAI.OneWebRuntime.
     /// <summary>The dictionary member <c>columnNumber</c>.</summary>
     public uint? ColumnNumber { get; init; }
 
-    internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
+    internal override void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
+        base.WriteMembers(bag);
         bag.Set("documentURL", global::RecursiveAI.OneWebRuntime.Js.Arg(DocumentURL));
         bag.Set("referrer", global::RecursiveAI.OneWebRuntime.Js.Arg(Referrer));
         bag.Set("blockedURL", global::RecursiveAI.OneWebRuntime.Js.Arg(BlockedURL));
@@ -45,6 +46,4 @@ public partial class CSPViolationReportBody : global::RecursiveAI.OneWebRuntime.
         bag.Set("lineNumber", global::RecursiveAI.OneWebRuntime.Js.Arg(LineNumber));
         bag.Set("columnNumber", global::RecursiveAI.OneWebRuntime.Js.Arg(ColumnNumber));
     }
-
-    void global::RecursiveAI.OneWebRuntime.IJsDictionary.WriteTo(global::RecursiveAI.OneWebRuntime.JsBag bag) => WriteMembers(bag);
 }

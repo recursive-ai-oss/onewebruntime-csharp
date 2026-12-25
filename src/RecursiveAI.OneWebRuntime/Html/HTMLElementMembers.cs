@@ -16,6 +16,9 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>Behaviour of <c>HTMLElement</c> (HTML §3.2.6 and §6): the attributes that need more than reflection, <c>click()</c>, focus and <c>innerText</c>.</summary>
 public partial class HTMLElement
 {
+    /// <summary>The forms that have this element in their past names map (HTML §4.10.3).</summary>
+    internal List<WeakReference<HTMLFormElement>>? PastNameOf { get; set; }
+
     private string? _nonce;
     private string? _nonceAttribute;
 
@@ -240,9 +243,12 @@ public partial class HTMLElement
         HTMLAnchorElement or HTMLAreaElement or HTMLButtonElement or HTMLFrameElement or HTMLIFrameElement or HTMLInputElement or HTMLObjectElement or HTMLSelectElement or HTMLTextAreaElement => 0,
         // HTML 6.6.3: only the summary that is the summary of its parent details is focusable by default; a shadow host that delegates
         // focus is not (its tabIndex is -1).
-        _ when LocalName == "summary" && IsSummaryOfParentDetails() => 0,
+        _ when TogglesDetails => 0,
         _ => -1,
     };
+
+    /// <summary>Whether this is the summary that opens and closes its parent <c>details</c>.</summary>
+    internal bool TogglesDetails => LocalName == "summary" && IsSummaryOfParentDetails();
 
     private bool IsSummaryOfParentDetails()
     {

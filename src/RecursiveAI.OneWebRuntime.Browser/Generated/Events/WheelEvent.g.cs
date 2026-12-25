@@ -47,6 +47,18 @@ public partial class WheelEvent : MouseEvent
     public virtual partial bool Momentum { get; }
     public virtual partial bool Momentum => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "momentum"));
 
+    /// <summary>The IDL attribute <c>wheelDelta</c> (read-only).</summary>
+    public virtual partial int WheelDelta { get; }
+    public virtual partial int WheelDelta => (int)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "wheelDelta"));
+
+    /// <summary>The IDL attribute <c>wheelDeltaX</c> (read-only).</summary>
+    public virtual partial int WheelDeltaX { get; }
+    public virtual partial int WheelDeltaX => (int)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "wheelDeltaX"));
+
+    /// <summary>The IDL attribute <c>wheelDeltaY</c> (read-only).</summary>
+    public virtual partial int WheelDeltaY { get; }
+    public virtual partial int WheelDeltaY => (int)global::RecursiveAI.OneWebRuntime.Js.ToDouble(global::RecursiveAI.OneWebRuntime.Js.Get(this, "wheelDeltaY"));
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public WheelEvent(string type, WheelEventInit? eventInitDict) : this()
     {

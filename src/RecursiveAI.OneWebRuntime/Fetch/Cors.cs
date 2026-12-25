@@ -163,6 +163,11 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
 
         if (request.Redirect == "follow" && request.Url.Scheme is "http" or "https")
         {
+            if (request.TimingRecord is not { Done: false })
+            {
+                request.TimingRecord = new Timing.FetchRecord { FollowsRedirects = true };
+            }
+
             return FollowAsync(request, origin(), cancellationToken);
         }
 
@@ -183,7 +188,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
         }
 
         return upgraded && response.FinalUrl is null
-            ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = request.Url, Headers = response.Headers }
+            ? new ResourceResponse(response.Status, response.Body) { StatusText = response.StatusText, FinalUrl = request.Url, Headers = response.Headers, Timing = response.Timing }
             : response;
     }
 
@@ -344,6 +349,7 @@ internal sealed class PolicyResolver(IResourceResolver inner, Func<string> origi
                     StatusText = response.StatusText,
                     FinalUrl = response.FinalUrl ?? (redirects > 0 || upgraded ? url : null),
                     Headers = response.Headers,
+                    Timing = response.Timing,
                     Opaque = opaque,
                 };
             }

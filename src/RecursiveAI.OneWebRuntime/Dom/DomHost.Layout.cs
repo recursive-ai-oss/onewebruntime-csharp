@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
+using RecursiveAI.OneWebRuntime.Cssom;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Observers;
@@ -103,7 +104,7 @@ internal sealed partial class LayoutServices
             if (!_providerMade && _host.Seams.Layout is not null)
             {
                 _host.StartPendingLinks();
-                if (_host.Styles.HasScriptBlockingStyleSheet)
+                if (_host.Styles.HasRenderBlockingStyleSheet)
                 {
                     if (!_awaitsSheets)
                     {
@@ -148,14 +149,25 @@ internal sealed partial class LayoutServices
 
     internal MutableDocument Doc => _host.Document;
 
-    /// <summary>The provider if it was made already; never makes it.</summary>
-    internal ILayoutProvider? CreatedProvider => _provider;
+    // A document that has ended has no layout: nothing is laid out for it again.
+    private bool Stopped => _host.Scripting is { } scripting && scripting.LayoutStop.IsCancellationRequested;
+
+    /// <summary>The provider if it was made already and the document has not ended; never makes it.</summary>
+    internal ILayoutProvider? CreatedProvider => Stopped ? null : _provider;
+
+    /// <summary>The provider if it was made, ended or not: to let go of it.</summary>
+    internal ILayoutProvider? MadeProvider => _provider;
 
     /// <summary>The provider, made by the host's factory on first use; null when the host has none.</summary>
     internal ILayoutProvider? Provider
     {
         get
         {
+            if (Stopped)
+            {
+                return null;
+            }
+
             _host.StartPendingLinks();
             if (!_providerMade && !_host.IsUnshown)
             {
@@ -169,6 +181,10 @@ internal sealed partial class LayoutServices
                         {
                             _provider = factory.Create(Doc, LayoutBaseUrl());
                         }
+                    }
+                    catch (OperationCanceledException) when (Stopped)
+                    {
+                        return null;
                     }
                     catch
                     {
@@ -269,6 +285,7 @@ internal sealed partial class LayoutServices
         {
             _host.FramesRendered++;
             _host.FontsIfCreated?.AfterFrame();
+            _host.Scripting?.Rendering.Rendered();
         }));
         loop.AddRenderingStep(new Step(RenderingStepKind.StyleAndLayout, _ => RunResizeObserverSteps()));
         loop.AddRenderingStep(new Step(RenderingStepKind.IntersectionObservers, RunIntersectionSteps));
@@ -332,7 +349,7 @@ internal sealed partial class LayoutServices
     // are fired here, in the rendering update, in the order they were queued (a scroll then its scrollend), once per target.
 
     /// <summary>Scrolls an element to the offsets (null keeps the current one); the scroll event follows in the next rendering update.</summary>
-    internal bool ScrollElement(MutableNode element, double? left, double? top)
+    internal bool ScrollElement(MutableNode element, double? left, double? top, ScrollBehavior behavior = ScrollBehavior.Auto)
     {
         if (Provider is not { } p)
         {
@@ -340,7 +357,7 @@ internal sealed partial class LayoutServices
         }
         double x = left ?? p.ScrollLeft(element);
         double y = top ?? p.ScrollTop(element);
-        bool changed = p.ScrollTo(element, x, y);
+        bool changed = p.ScrollTo(element, x, y, behavior);
         if (changed)
         {
             RequestFrame();
@@ -349,13 +366,13 @@ internal sealed partial class LayoutServices
     }
 
     /// <summary>Scrolls the viewport; see <see cref="ScrollElement"/>.</summary>
-    internal bool ScrollViewport(double? left, double? top)
+    internal bool ScrollViewport(double? left, double? top, ScrollBehavior behavior = ScrollBehavior.Auto)
     {
         if (Provider is not { } p)
         {
             return false;
         }
-        bool changed = p.ScrollViewportTo(left ?? p.ViewportScrollX, top ?? p.ViewportScrollY);
+        bool changed = p.ScrollViewportTo(left ?? p.ViewportScrollX, top ?? p.ViewportScrollY, behavior);
         if (changed)
         {
             RequestFrame();
@@ -364,13 +381,13 @@ internal sealed partial class LayoutServices
     }
 
     /// <summary>CSSOM View "scroll an element into view".</summary>
-    internal bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline)
+    internal bool ScrollIntoView(MutableNode element, ScrollAlignment block, ScrollAlignment inline, ScrollBehavior behavior = ScrollBehavior.Auto)
     {
         if (Provider is not { } p)
         {
             return false;
         }
-        bool changed = p.ScrollIntoView(element, block, inline);
+        bool changed = p.ScrollIntoView(element, block, inline, behavior);
         if (changed)
         {
             RequestFrame();
@@ -381,7 +398,7 @@ internal sealed partial class LayoutServices
     /// <summary>"Scroll an element into view" for only what is out of sight.</summary>
     internal void ScrollIntoViewIfNeeded(MutableNode element, ScrollAlignment alignment)
     {
-        if (Provider?.ScrollIntoViewIfNeeded(element, alignment) == true)
+        if (Provider?.ScrollIntoViewIfNeeded(element, alignment, ScrollBehavior.Auto) == true)
         {
             RequestFrame();
         }

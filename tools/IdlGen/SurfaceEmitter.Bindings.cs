@@ -9,6 +9,9 @@ namespace RecursiveAI.OneWebRuntime.IdlGen;
 // C# type; it builds the interface in a realm on the engine's platform-object layer and calls the public C# members.
 internal sealed partial class SurfaceEmitter
 {
+    // Interfaces whose named getter script asks on every property read, with the C# method that answers null for an unsupported name.
+    private static readonly Dictionary<string, string> NonThrowingNamedGetters = new(StringComparer.Ordinal) { ["HTMLFormElement"] = "FindNamed" };
+
     private readonly Dictionary<string, List<IdlDictionaryMember>> _dictMembers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<IdlDictionaryMember, string>> _dictNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<(string Name, string Source, IdlInterface? Iface, string? Parent)>> _groupInterfaces = new(StringComparer.Ordinal);
@@ -91,6 +94,18 @@ internal sealed partial class SurfaceEmitter
     private static readonly Dictionary<string, string> s_firstInstance = new(StringComparer.Ordinal)
     {
         ["CSSStyleProperties"] = "static realm => global::RecursiveAI.OneWebRuntime.Cssom.CssStyleAccessors.Define(realm)",
+    };
+
+    // Interfaces and attributes a realm has only when the host and the document allow them: a hand-written condition on the realm.
+    private static readonly Dictionary<string, string> s_offeredInterfaces = new(StringComparer.Ordinal)
+    {
+        ["NavigatorUAData"] = "global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData.IsOffered",
+    };
+
+    private static readonly Dictionary<string, string> s_offeredAttributes = new(StringComparer.Ordinal)
+    {
+        ["Navigator.userAgentData"] = "global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData.IsExposed",
+        ["WorkerNavigator.userAgentData"] = "global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData.IsExposed",
     };
 
     private (string Kind, string? Brand) KindOf(IdlType t)
@@ -724,7 +739,7 @@ internal sealed partial class SurfaceEmitter
         string parentBrand = parentName is null ? "null" : QualifyJs(parentName) + ".Brand";
         string parentBinding = parentName is null ? "null" : QualifyJs(parentName) + ".Binding";
         sb.Append("    internal static readonly JsBrand Brand = new(").Append(CsString(iface.Name)).Append(", ").Append(parentBrand).Append(");\n\n");
-        sb.Append("    internal static readonly InterfaceBinding Binding = new(typeof(").Append(T).Append("), ").Append(CsString(iface.Name)).Append(", Brand, ").Append(parentBinding).Append(", ").Append(ExposureText(iface)).Append(", Install)").Append(s_firstInstance.TryGetValue(iface.Name, out string? first) ? " { OnFirstInstance = " + first + " }" : "").Append(";\n\n");
+        sb.Append("    internal static readonly InterfaceBinding Binding = new(typeof(").Append(T).Append("), ").Append(CsString(iface.Name)).Append(", Brand, ").Append(parentBinding).Append(", ").Append(ExposureText(iface)).Append(", Install)").Append(s_firstInstance.TryGetValue(iface.Name, out string? first) ? " { OnFirstInstance = " + first + " }" : "").Append(s_offeredInterfaces.TryGetValue(iface.Name, out string? offered) ? " { IsOffered = " + offered + " }" : "").Append(";\n\n");
         sb.Append("    private static JsInterface Install(WebRealm realm, JsInterface? parent)\n    {\n").Append(body).Append("    }\n");
         sb.Append(methods);
         sb.Append("}\n");
@@ -862,6 +877,10 @@ internal sealed partial class SurfaceEmitter
         {
             body.Append("        iface.StaticAttribute(").Append(CsString(a.Name)).Append(", (self, args) => ").Append(get).Append(");\n");
             return;
+        }
+        if (s_offeredAttributes.TryGetValue(c.Iface.Name + "." + a.Name, out string? condition))
+        {
+            body.Append("        if (").Append(condition).Append("(realm))\n    ");
         }
         body.Append("        Binder.Attribute(realm, iface, ").Append(CsString(a.Name)).Append(", self => ").Append(get).Append(", ").Append(setter).Append(", ").Append(flags);
         if (reactions)
@@ -1019,7 +1038,19 @@ internal sealed partial class SurfaceEmitter
             {
                 sb.Append("        public override bool UnenumerableNamed => true;\n");
             }
-            sb.Append("        public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)\n        {\n            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.\n            try\n            {\n                var item = ((").Append(T).Append(")self.Target)[name];\n                value = ").Append(OutExpr(ng.ReturnType, "item", "realm")).Append(";\n            }\n            catch (System.Collections.Generic.KeyNotFoundException)\n            {\n                value = default;\n                return false;\n            }\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
+            // Not the global: its named properties object is itself on the prototype chain.
+            bool shadowable = !c.Iface.HasExtAttr("LegacyOverrideBuiltIns") && !c.Iface.HasExtAttr("Global");
+            if (shadowable)
+            {
+                sb.Append("        public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)\n        {\n            // Web IDL 3.9.7: a name the prototype chain has is not visible, so it is not searched for (a read of \"length\" asks here).\n            if (Binder.PrototypeHas(realm, self, name))\n            {\n                value = default;\n                return false;\n            }\n            return TryGetSupported(self, name, out value);\n        }\n");
+                sb.Append("        public override bool IsSupportedName(JsHostObject self, string name) => TryGetSupported(self, name, out _);\n");
+            }
+            if (NonThrowingNamedGetters.TryGetValue(T, out var find))
+            {
+                sb.Append("        public override bool TryGetNamed(JsHostObject self, string name, out JsValue value)\n        {\n            // Every property read asks here, so a miss answers null instead of throwing.\n            if (((").Append(T).Append(")self.Target).").Append(find).Append("(name) is not { } item)\n            {\n                value = default;\n                return false;\n            }\n            value = ").Append(OutExpr(ng.ReturnType, "item", "realm")).Append(";\n            return !value.IsNull;\n        }\n");
+            }
+            else
+            sb.Append(shadowable ? "        private bool TryGetSupported" : "        public override bool TryGetNamed").Append("(JsHostObject self, string name, out JsValue value)\n        {\n            // A getter with a non-nullable result reports an unsupported name by throwing; script sees no property.\n            try\n            {\n                var item = ((").Append(T).Append(")self.Target)[name];\n                value = ").Append(OutExpr(ng.ReturnType, "item", "realm")).Append(";\n            }\n            catch (System.Collections.Generic.KeyNotFoundException)\n            {\n                value = default;\n                return false;\n            }\n            if (value.IsNull)\n            {\n                value = default;\n                return false;\n            }\n            return true;\n        }\n");
             sb.Append("        public override void GetSupportedNames(JsHostObject self, System.Collections.Generic.List<string> names) => names.AddRange(((").Append(T).Append(")self.Target).SupportedPropertyNames);\n");
             if (nset is not null)
             {
@@ -1198,7 +1229,8 @@ internal sealed partial class SurfaceEmitter
     {
         var inner = _model.ResolveTypedefs(ret.Arguments[0]);
         var sb = new StringBuilder();
-        sb.Append("            try\n            {\n                var result = ").Append(call).Append(";\n");
+        // The scope is held until the result is being followed: its end runs microtasks, which would report a rejection as unhandled.
+        sb.Append("            try\n            {\n                using System.IDisposable? scope = realm.EnterScript?.Invoke();\n                var result = ").Append(call).Append(";\n");
         if (inner.Is("undefined"))
         {
             sb.Append("                return Conv.PromiseTask(realm, result);\n            }\n            catch (System.Exception e) when (e is not System.OutOfMemoryException)\n            {\n                return System.Threading.Tasks.Task.FromException(e);\n            }\n");
@@ -1479,6 +1511,14 @@ internal sealed partial class SurfaceEmitter
             sb.Append("public static class ").Append(group).Append("Bindings\n{\n    private static BindingGroup? s_group;\n\n    /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>\n    public static BindingGroup Group => s_group ??= new BindingGroup(").Append(CsString(group)).Append(",\n        [");
             sb.Append(string.Join(",\n         ", sorted.Select(i => i.Name + "Js.Binding")));
             sb.Append("],\n        [").Append(string.Join(", ", deps)).Append("],\n        InstallGlobals);\n\n    private static void InstallGlobals(WebRealm realm)\n    {\n");
+            // Web IDL, [LegacyWindowAlias]: a Window has the interface object under these names too.
+            foreach (var i in sorted)
+            {
+                foreach (string alias in i.Iface!.GetExtAttr("LegacyWindowAlias")?.Values ?? [])
+                {
+                    sb.Append("        realm.DefineLegacyWindowAlias(").Append(CsString(i.Name)).Append(", ").Append(CsString(alias)).Append(");\n");
+                }
+            }
             if (_groupGlobals.TryGetValue(ns, out var globals))
             {
                 foreach (string g in globals.Order(StringComparer.Ordinal))

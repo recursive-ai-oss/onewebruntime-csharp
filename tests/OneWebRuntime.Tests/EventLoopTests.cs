@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneEcma;
@@ -7,6 +8,7 @@ using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
+using RecursiveAI.OneWebRuntime.Html;
 using Xunit;
 
 namespace RecursiveAI.OneWebRuntime.Tests;
@@ -51,6 +53,81 @@ public sealed class EventLoopTests
             """);
         env.Tick(1);
         Assert.Equal(["m1", "m2", "m3", "task2"], env.Log);
+    }
+
+    [Fact]
+    public void Opportunities_reported_while_an_update_waits_are_one_update_at_the_latest_time()
+    {
+        var loop = new HtmlEventLoop(new CollectingContext());
+        var times = new List<double>();
+        loop.AddRenderingStep(new TimedStep(times.Add));
+        loop.RenderingOpportunity(1);
+        loop.RenderingOpportunity(3);
+        loop.RenderingOpportunity(2);
+        Assert.Equal(1, loop.PendingTasks);
+        while (loop.RunNextTask()) { }
+        // A late report of an earlier time still updates, but time does not go back.
+        loop.RenderingOpportunity(2);
+        while (loop.RunNextTask()) { }
+        Assert.Equal([3.0, 3.0], times);
+    }
+
+    [Fact]
+    public void Timers_and_frame_callbacks_take_turns_when_every_update_takes_longer_than_a_frame()
+    {
+        var clock = new ManualClock(DateTimeOffset.UnixEpoch);
+        var loop = new HtmlEventLoop(new CollectingContext());
+        var frames = new AnimationFrameService(loop, clock);
+        var timers = new TimerService(loop, clock);
+        var log = new List<string>();
+        var times = new List<double>();
+        // The update takes three frames, and the host reports each of them: the one asked for by script and ones of its own.
+        loop.AddRenderingStep(new TimedStep(_ =>
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                clock.Advance(TimeSpan.FromMilliseconds(16));
+                clock.RunFrame();
+                loop.RenderingOpportunity(clock.MonotonicMilliseconds);
+            }
+        }));
+        void Frame(double time)
+        {
+            log.Add("frame");
+            times.Add(time);
+            frames.Request(Frame);
+        }
+        frames.Request(Frame);
+        timers.SetInterval(() => log.Add("timer"), 10);
+        clock.Advance(TimeSpan.FromMilliseconds(10));
+        clock.RunFrame();
+
+        int most = 0;
+        for (int turn = 0; turn < 20; turn++)
+        {
+            Assert.True(loop.RunNextTask());
+            most = Math.Max(most, loop.PendingTasks);
+        }
+
+        // One update and one timer task, never a backlog.
+        Assert.Equal(2, most);
+        Assert.Equal(Enumerable.Range(0, 20).Select(i => i % 2 == 0 ? "timer" : "frame"), log);
+        Assert.Equal(times.Order().Distinct(), times);
+    }
+
+    private sealed class CollectingContext : SynchronizationContext
+    {
+        // The test takes the loop's turns itself.
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+        }
+    }
+
+    private sealed class TimedStep(Action<double> run) : IRenderingStep
+    {
+        public RenderingStepKind Kind => RenderingStepKind.Paint;
+
+        public void Run(double timestamp) => run(timestamp);
     }
 
     [Fact]

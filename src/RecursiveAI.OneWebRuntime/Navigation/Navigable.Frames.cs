@@ -40,7 +40,12 @@ public sealed partial class Navigable
     public long Id { get; } = System.Threading.Interlocked.Increment(ref s_frameIds);
 
     /// <summary>The <c>iframe</c> element that shows the frame, in <see cref="Parent"/>'s document; null at the top level.</summary>
-    public Dom.Element? ContainerElement => Parent is null ? null : (Dom.Element?)Parent._active.Dom!.Wrap(_element);
+    public Dom.Element? ContainerElement => _removedElement
+        // Not an element of a document that was left and kept: the parent shows another by now, whose objects would keep the old one.
+        ?? (Parent?._active.Dom is { } dom && ReferenceEquals(_element.Document, dom.Document) ? (Dom.Element?)dom.Wrap(_element) : null);
+
+    // Held once the frame is gone: its documents can still be asked about it, when the element is no longer anywhere else.
+    private Dom.Element? _removedElement;
 
     /// <summary>True once the frame's element has left its document: the navigable shows nothing any more.</summary>
     public bool IsDetached { get; private set; }
@@ -103,7 +108,11 @@ public sealed partial class Navigable
         top._liveFrames++;
         try
         {
-            top.FrameAttached?.Invoke(child);
+            using (parent.Loop.MicrotaskQueue.HoldCheckpoints())
+            {
+                top.FrameAttached?.Invoke(child);
+            }
+
             // The host may have closed the window, or removed the element, when it heard of the frame.
             if (!child.IsDetached)
             {
@@ -134,8 +143,9 @@ public sealed partial class Navigable
     }
 
     // The content box of the frame element, which is the frame's viewport (HTML §15.4.1); 300 by 150 where the parent has no layout.
+    // Asked at every update of the frame's layout, so only the box is measured, not where it is.
     private (double Width, double Height) ContentSize() =>
-        TryGetContentBox(out _, out _, out double width, out double height) ? (width, height) : (300, 150);
+        Parent?._active.Dom?.Layout is { } layout && layout.TryGetBoxMetrics(_element, out BoxMetrics box) ? (box.ContentWidth, box.ContentHeight) : (300, 150);
 
     // In the parent's viewport.
     private bool TryGetContentBox(out double x, out double y, out double width, out double height)
@@ -194,8 +204,10 @@ public sealed partial class Navigable
         _active = context;
         FullscreenPolicy.ApplyContainer(context, this);
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
-        History.SetInitial(this, new SessionHistoryEntry(UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId));
+        History.SetInitial(this, new SessionHistoryEntry(UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId) { Origin = context.OriginString });
         using IDisposable scope = context.MakeCurrent();
+        // Script the host or an init script runs here is inside the insertion of the frame.
+        using var hold = context.Loop.MicrotaskQueue.HoldCheckpoints();
         DocumentCreated?.Invoke(context);
         DocumentActivated?.Invoke(context);
         RunInitScripts(context);
@@ -403,9 +415,15 @@ public sealed partial class Navigable
         if (_active is not null)
         {
             Stop();
+            _active.NavigationApi?.Destroyed();
         }
 
         _loading = null;
+        if (!_element.IsStale)
+        {
+            _removedElement = ContainerElement;
+        }
+
         IsDetached = true;
         _unloading = true;
         if (_active is not null)
@@ -427,7 +445,11 @@ public sealed partial class Navigable
         top._liveFrames--;
         StopDelaying();
         parent.FramesChanged();
-        top.FrameDetached?.Invoke(this);
+        // Inside the removal of the element, as above.
+        using (parent._active.Loop.MicrotaskQueue.HoldCheckpoints())
+        {
+            top.FrameDetached?.Invoke(this);
+        }
     }
 
     private void DestroyChildren()
@@ -479,10 +501,27 @@ public sealed partial class Navigable
     }
 
     // After a document is committed, every holder of the window of this navigable reaches what it may of the new one.
-    private void Retarget(ScriptingContext context, ScriptAgent previous)
+    // sameWindow: HTML keeps the Window itself for this document, so whatever holds it goes on doing so.
+    private void Retarget(ScriptingContext context, ScriptingContext old, bool sameWindow = false)
     {
         NotifyEmbedder();
-        if (_proxies.TryGetValue(context.Agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) own))
+        ScriptAgent previous = old.Agent;
+        if (sameWindow)
+        {
+            context.ShareWindowWith(old);
+        }
+
+        context.LeftBehind = false;
+        // What a script keys on the WindowProxy (a WeakMap entry, say) stays as long as the object does, and may hold its whole document.
+        // So it is carried to the new document only when something outside the old one can hold it: a frame's embedder, or another window.
+        if (!sameWindow && Parent is null && !_related)
+        {
+            // The old document keeps its own, and nothing done through it reaches this window any more.
+            old.LeftBehind = true;
+            _proxies.Remove(previous);
+            _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
+        }
+        else if (_proxies.TryGetValue(context.Agent, out (JsRealm Realm, JsObject Proxy, bool Foreign) own))
         {
             context.AdoptWindowProxy(own.Proxy);
             _proxies[context.Agent] = (context.Realm.Js, own.Proxy, false);

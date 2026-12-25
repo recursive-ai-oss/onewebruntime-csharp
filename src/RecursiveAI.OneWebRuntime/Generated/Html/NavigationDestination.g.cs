@@ -20,25 +20,19 @@ public partial class NavigationDestination : RecursiveAI.OneWebRuntime.PlatformO
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string Url { get; }
-    public virtual partial string Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.Url");
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial string Key { get; }
-    public virtual partial string Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.Key");
 
     /// <summary>The IDL attribute <c>id</c> (read-only).</summary>
     public virtual partial string Id { get; }
-    public virtual partial string Id => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.Id");
 
     /// <summary>The IDL attribute <c>index</c> (read-only).</summary>
     public virtual partial long Index { get; }
-    public virtual partial long Index => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.Index");
 
     /// <summary>The IDL attribute <c>sameDocument</c> (read-only).</summary>
     public virtual partial bool SameDocument { get; }
-    public virtual partial bool SameDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.SameDocument");
 
     /// <summary>The IDL operation <c>getState</c>.</summary>
     public virtual partial object? GetState();
-    public virtual partial object? GetState() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationDestination.GetState");
 }

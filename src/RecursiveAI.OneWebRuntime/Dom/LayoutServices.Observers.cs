@@ -12,6 +12,17 @@ namespace RecursiveAI.OneWebRuntime.Dom;
 internal sealed partial class LayoutServices
 {
     private bool _notifyQueued;
+    private (ILayoutProvider?, long, long, long) _intersectionsComputed;
+    private long _intersectionsVersion;
+    // The boxes of the targets and of every element around them, to tell whether a frame of transforms moved any; empty until such a frame.
+    private readonly List<(MutableNode Element, LayoutRect Box)> _places = [];
+    private readonly HashSet<MutableNode> _placed = [];
+
+    /// <summary>Grows with each target an observer starts to watch.</summary>
+    internal long IntersectionTargetsAdded { get; set; }
+
+    /// <summary>How many times a target's intersection was computed; tests use it to show that an unchanged page is not computed again.</summary>
+    internal long IntersectionUpdates { get; private set; }
 
     // ---- Resize Observer §3.4 ----
 
@@ -206,6 +217,25 @@ internal sealed partial class LayoutServices
             return;
         }
         p.UpdateStyleAndLayout();
+        // An intersection is a function of layout, scroll positions, the observer's root and margins (fixed when it is made) and the set
+        // of targets: while the first two have the same version and no target was added, every entry would be the one already queued.
+        // Frames that only animate transforms and opacity are set apart: they matter where they moved a target, or something around it that
+        // can clip it.
+        long version = p.Version;
+        var computed = (p, version - p.AnimatedFrames, _host.Document.TreeVersion, IntersectionTargetsAdded);
+        if (computed != _intersectionsComputed)
+        {
+            _places.Clear();
+            _placed.Clear();
+        }
+        bool unchanged = computed == _intersectionsComputed && (version == _intersectionsVersion || !AnyBoxMoved(p));
+        _intersectionsVersion = version;
+        if (unchanged)
+        {
+            RecordVersion();
+            return;
+        }
+        _intersectionsComputed = computed;
         bool queued = false;
         foreach (IntersectionObserver observer in IntersectionObservers.ToArray())
         {
@@ -213,6 +243,7 @@ internal sealed partial class LayoutServices
             {
                 if (ReferenceEquals(obs.Target.Ctx.Services, this))
                 {
+                    IntersectionUpdates++;
                     UpdateIntersection(p, observer, obs, timestamp);
                 }
             }
@@ -224,6 +255,52 @@ internal sealed partial class LayoutServices
             loop.QueueTask(TaskSource.Miscellaneous, NotifyIntersectionObservers);
         }
         RecordVersion();
+    }
+
+    // Whether a transform has moved a box that an intersection depends on: a target, or an element on the way from it to the root, which may
+    // clip it while the target itself stays put. With nothing noted yet the answer is yes, and the boxes are noted as they are now.
+    private bool AnyBoxMoved(ILayoutProvider p)
+    {
+        if (_places.Count == 0)
+        {
+            foreach (IntersectionObserver observer in IntersectionObservers)
+            {
+                foreach (IntersectionObservation obs in observer.Observations)
+                {
+                    if (ReferenceEquals(obs.Target.Ctx.Services, this))
+                    {
+                        NotePlaces(p, obs.Target.MNode);
+                    }
+                }
+            }
+            return true;
+        }
+
+        bool moved = false;
+        for (int i = 0; i < _places.Count; i++)
+        {
+            (MutableNode element, LayoutRect box) = _places[i];
+            LayoutRect now = p.GetBoundingClientRect(element);
+            if (now != box)
+            {
+                _places[i] = (element, now);
+                moved = true;
+            }
+        }
+        return moved;
+    }
+
+    // Up the flat tree, as far as an element already noted: what is above it is noted too.
+    private void NotePlaces(ILayoutProvider p, MutableNode node)
+    {
+        while (!node.IsNull && _placed.Add(node))
+        {
+            if (node.Kind == NodeKind.Element)
+            {
+                _places.Add((node, p.GetBoundingClientRect(node)));
+            }
+            node = node.Kind == NodeKind.Element && node.AssignedSlot is { IsNull: false } slot ? slot : node.IsShadowRoot ? node.Host : node.Parent;
+        }
     }
 
     // Intersection Observer §3.2.8 "notify intersection observers".

@@ -24,7 +24,7 @@ public partial class NavigationPrecommitController : RecursiveAI.OneWebRuntime.P
 
     /// <summary>The IDL operation <c>addHandler</c>.</summary>
     public virtual partial void AddHandler(NavigationInterceptHandler handler);
-    public virtual partial void AddHandler(NavigationInterceptHandler handler) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "addHandler", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(handler) });
+    public virtual partial void AddHandler(NavigationInterceptHandler handler) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "addHandler", new object?[] { (handler is { } __chandler ? global::RecursiveAI.OneWebRuntime.Js.Callback(__ahandler => __chandler()) : null) });
 
     /// <summary>Overload of <c>redirect</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public void Redirect(string url) => Redirect(url, default(NavigationNavigateOptions?));

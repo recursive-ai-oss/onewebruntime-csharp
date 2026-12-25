@@ -50,6 +50,7 @@ internal static class UnderlyingSourcePullCallbackJs
         {
             try
             {
+                using System.IDisposable? scope = realm.EnterScript?.Invoke();
                 var result = realm.InvokeCallback(callback, thisValue, JsUnions.O2(realm, controller));
                 return Conv.PromiseTask(realm, result);
             }

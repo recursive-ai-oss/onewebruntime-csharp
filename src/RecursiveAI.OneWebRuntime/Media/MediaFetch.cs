@@ -9,8 +9,9 @@ using RecursiveAI.OneWebRuntime.Hosting;
 
 namespace RecursiveAI.OneWebRuntime.Media;
 
-// What a fetch for a media element came to: the whole resource, a stream over it that reads by ranges, or neither when it failed.
-internal sealed record MediaContent(byte[]? Bytes, bool OriginClean, RangeStream? Stream = null);
+// What a fetch for a media element came to: the whole resource, a stream over it that reads by ranges, a stream over a body of unknown length,
+// or none of these when it failed. Endless says it failed because it is a live broadcast and the player takes no such stream.
+internal sealed record MediaContent(byte[]? Bytes, bool OriginClean, RangeStream? Stream = null, LiveStream? Live = null, bool Endless = false);
 
 // The requests of media elements and their tracks (HTML "potential-CORS request"). Redirects are followed here so that every address on the
 // way counts: one of another origin makes the bytes unreadable by script, unless the element asked with CORS and every response allowed it.
@@ -26,10 +27,12 @@ internal static class MediaFetch
     private sealed record Answer(ResourceResponse Response, Uri Url, bool OriginClean);
 
     // ranges asks for the first segment only, and makes a stream of the answer when the resource is larger than that and the server serves
-    // ranges. limit bounds a whole resource, remaining what the document may still hold.
+    // ranges. limit bounds a whole resource, remaining what the document may still hold. live, given when the player takes a stream of unknown
+    // length, is the source of token: a LiveStream takes it over to end the request.
     public static async Task<MediaContent> ContentAsync(
         IResourceResolver resolver, Uri url, Uri? document, string? crossOrigin, long limit, long remaining, bool ranges,
-        Action<Action>? onLoop, string? referrerPolicy, CancellationToken token, bool requireSameOrigin = false, string destination = "video")
+        Action<Action>? onLoop, string? referrerPolicy, CancellationToken token, bool requireSameOrigin = false, string destination = "video",
+        CancellationTokenSource? live = null)
     {
         var source = new Source(resolver, document, crossOrigin, requireSameOrigin, referrerPolicy, destination);
         var failed = new MediaContent(null, false);
@@ -59,11 +62,41 @@ internal static class MediaFetch
             return failed;
         }
 
+        if (answer.Response.Status == 200 && UnknownLength(answer))
+        {
+            if (live is not null)
+            {
+                return new MediaContent(null, answer.OriginClean, Live: new LiveStream(answer.Response, live));
+            }
+
+            // A broadcast says so itself, and reading it to the size limit would only put the failure off by hours.
+            if (Broadcast(answer.Response))
+            {
+                answer.Response.Dispose();
+                return failed with { Endless = true };
+            }
+        }
+
         using (answer.Response)
         {
             return answer.Response.Status is < 200 or > 299 ? failed : await WholeAsync(answer, limit, token).ConfigureAwait(false);
         }
     }
+
+    // No Content-Length and no offer of ranges: an HTTP body that may have no end. Other schemes are the host's own files, as is a body that
+    // can seek. A coded body loses its length in being decoded, which says nothing about whether it ends.
+    private static bool UnknownLength(Answer answer) =>
+        answer.Url.Scheme is "http" or "https" && Header(answer.Response, "Content-Length") is null
+        && !string.Equals(Header(answer.Response, "Accept-Ranges"), "bytes", StringComparison.OrdinalIgnoreCase)
+        && !Encoded(answer.Response)
+        && answer.Response.Body is not ({ CanSeek: true } or Timing.TimingResolver.TimedStream { OfKnownLength: true });
+
+    private static bool Encoded(ResourceResponse response) =>
+        Header(response, "Content-Encoding") is { } encoding && !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase);
+
+    // The headers of the SHOUTcast and Icecast protocols, which internet radio servers send.
+    private static bool Broadcast(ResourceResponse response) =>
+        Header(response, "icy-br") is not null || Header(response, "icy-name") is not null || Header(response, "icy-metaint") is not null;
 
     private static async Task<MediaContent> WholeAsync(Answer answer, long limit, CancellationToken token)
     {
@@ -138,6 +171,12 @@ internal static class MediaFetch
                 headers.Add(new("Origin", origin ?? "null"));
             }
 
+            // As browsers ask for audio and video: a coded body has no ranges of the file and no length.
+            if (source.Destination is "video" or "audio")
+            {
+                headers.Add(new("Accept-Encoding", "identity"));
+            }
+
             if (range is (long from, long to))
             {
                 headers.Add(new("Range", string.Create(CultureInfo.InvariantCulture, $"bytes={from}-{to}")));
@@ -202,7 +241,7 @@ internal static class MediaFetch
     // "bytes first-last/total" of an unencoded response.
     private static (long First, long Last, long Total)? Range(ResourceResponse response)
     {
-        if (Header(response, "Content-Encoding") is { } encoding && !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase))
+        if (Encoded(response))
         {
             return null;
         }

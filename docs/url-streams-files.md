@@ -10,7 +10,7 @@ Behaviour behind the generated surface of the `Url`, `Encoding`, `Streams` and `
 - **File API.** `Blob` shares one immutable byte array between slices (`BlobBytes`). `File`, `FileList`, `FileReader` (events fire as tasks on the file reading task source), `Blob.stream()` (a byte stream over the bytes) and `Blob.textStream()` (that stream piped through a UTF-8 `TextDecoderStream`). Blob URLs: `BlobUrlStore` is the settings object's store, `BlobUrlResolver` wraps the host's `IResourceResolver` and answers `blob:` requests from the store, so fetch and script loading reach blob URLs through the same seam as the network.
 - **`atob`/`btoa`** are `Base64.Atob`/`Base64.Btoa` (forgiving-base64 decode); `Window` and `WorkerGlobalScope` expose them.
 - **`FormData`** (XHR Standard §5): entry list, `append`/`set`/`get`/`getAll`/`has`/`delete`, iteration. The `form` constructor argument waits for the HTML forms work and throws `PlatformMemberNotImplementedException`.
-- **`WebContext`** is the per-document state these APIs reach for: the event loop (tasks, microtasks), the blob URL store and the host resolver. Without a loop (plain C# use) stream reactions drain when the outermost public call returns.
+- **`WebContext`** is the per-document state these APIs reach for: the event loop (tasks, microtasks), the blob URL store and the host resolver. The stores of one host see each other's URLs where the storage keys match, so a `blob:` URL belongs to the origin that made it, until the document or worker that made it is gone. Without a loop (plain C# use) stream reactions drain when the outermost public call returns.
 
 ## structuredClone
 

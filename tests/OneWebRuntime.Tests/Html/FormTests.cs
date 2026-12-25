@@ -373,6 +373,99 @@ public sealed class FormTests
     }
 
     [Fact]
+    public void Labels_stay_live_as_labels_for_ids_and_the_tree_change()
+    {
+        var (d, _, _) = HtmlFixture.Make("<div id=box><input id=a></div><label id=far for=b>far</label>");
+        var input = d.Get<HTMLInputElement>("a");
+        var labels = input.Labels!;
+        var box = d.GetElementById("box")!;
+        var far = d.Get<HTMLLabelElement>("far");
+        string Now() => string.Join(" ", Enumerable.Range(0, (int)labels.Length).Select(i => ((Element)labels.Item((uint)i)!).Id));
+
+        Assert.Equal("", Now());
+        far.SetAttribute("for", "a");
+        Assert.Equal("far", Now());
+        input.Id = "b";
+        Assert.Equal("", Now());
+        input.Id = "a";
+
+        // A label around the control, inserted later.
+        var around = d.CreateElement("label");
+        around.Id = "around";
+        d.Body!.InsertBefore(around, box);
+        around.AppendChild(box);
+        Assert.Equal("around far", Now());
+
+        // An earlier element with the same id takes the "for" label.
+        var other = d.CreateElement("input");
+        other.Id = "a";
+        d.Body!.InsertBefore(other, around);
+        Assert.Equal("around", Now());
+        other.Remove();
+        far.Remove();
+        Assert.Equal("around", Now());
+
+        // Detached, with a label at the root of the tree.
+        around.Remove();
+        Assert.Equal("around", Now());
+        box.Remove();
+        Assert.Equal("", Now());
+    }
+
+    [Fact]
+    public void Labels_are_those_of_the_controls_own_shadow_tree()
+    {
+        var (d, _, _) = HtmlFixture.Make("<div id=host></div><label id=outer for=a>outer</label>");
+        var shadow = d.GetElementById("host")!.AttachShadow(new ShadowRootInit { Mode = ShadowRootMode.Open });
+        shadow.InnerHTML = "<input id=a><label id=inner for=a>inner</label>";
+        var input = (HTMLInputElement)shadow.GetElementById("a")!;
+        var labels = input.Labels!;
+        Assert.Equal(1u, labels.Length);
+        Assert.Equal("inner", ((Element)labels.Item(0)!).Id);
+
+        shadow.InnerHTML += "<label for=a>second</label>";
+        input = (HTMLInputElement)shadow.GetElementById("a")!;
+        Assert.Equal(2u, input.Labels!.Length);
+        Assert.Equal(0u, labels.Length);
+    }
+
+    [Fact]
+    public void Labels_follow_a_tree_that_moves_to_another_document()
+    {
+        var (d, _, _) = HtmlFixture.Make("<div></div>");
+        var box = d.Implementation.CreateHTMLDocument().CreateElement("div");
+        box.InnerHTML = "<label for=a>l</label><input id=a>";
+        var input = (HTMLInputElement)box.LastChild!;
+        var labels = input.Labels!;
+        Assert.Equal(1u, labels.Length);
+
+        d.Body!.AppendChild(box);
+        Assert.Equal(1u, labels.Length);
+        box.Remove();
+        Assert.Same(labels, input.Labels);
+        Assert.Equal(1u, labels.Length);
+        ((Element)box.FirstChild!).Remove();
+        Assert.Equal(0u, labels.Length);
+    }
+
+    [Fact]
+    public void Labels_follow_a_shadow_tree_that_is_adopted()
+    {
+        var (d, _, _) = HtmlFixture.Make("<div></div>");
+        var other = d.Implementation.CreateHTMLDocument();
+        var host = other.CreateElement("div");
+        var shadow = host.AttachShadow(new ShadowRootInit { Mode = ShadowRootMode.Open });
+        shadow.InnerHTML = "<input id=a><label for=a>l</label>";
+        var input = (HTMLInputElement)shadow.GetElementById("a")!;
+        var labels = input.Labels!;
+        Assert.Equal(1u, labels.Length);
+
+        d.AdoptNode(host);
+        Assert.Same(labels, input.Labels);
+        Assert.Equal(1u, labels.Length);
+    }
+
+    [Fact]
     public void Output_meter_progress_label_and_legend()
     {
         var (d, _, _) = HtmlFixture.Make("<form id=f><label id=l for=i>L</label><input id=i><label id=l2><input id=j></label><output id=o>x</output><fieldset><legend id=lg>t</legend></fieldset></form><meter id=m value=7 min=0 max=5 low=1 high=3></meter><progress id=p value=3 max=2></progress><progress id=p2></progress>");

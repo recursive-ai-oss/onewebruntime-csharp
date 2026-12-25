@@ -17,7 +17,7 @@ public partial class Window
     private VisualViewport? _visualViewport;
     private static readonly Task<ScrollResult> s_scrolled = Task.FromResult(new ScrollResult { Interrupted = false });
 
-    private DomHost? DocHost => _scripting?.Dom;
+    internal DomHost? DocHost => _scripting?.Dom;
 
     private ILayoutProvider? LayoutProvider => DocHost?.Layout;
 
@@ -88,7 +88,7 @@ public partial class Window
     {
     }
 
-    private Task<ScrollResult> ScrollCore(double? left, double? top, bool relative)
+    private Task<ScrollResult> ScrollCore(double? left, double? top, bool relative, ScrollBehavior behavior = ScrollBehavior.Auto)
     {
         if (DocHost is { } dom && dom.Layout is { } p)
         {
@@ -99,25 +99,25 @@ public partial class Window
                 x = p.ViewportScrollX + (x ?? 0);
                 y = p.ViewportScrollY + (y ?? 0);
             }
-            dom.Services.ScrollViewport(x, y);
+            dom.Services.ScrollViewport(x, y, behavior);
         }
         return s_scrolled;
     }
 
-    /// <summary>Implements <c>scroll(options)</c>: scrolls the viewport; a missing <c>left</c> or <c>top</c> keeps the current offset. Instant; the task is complete when it returns.</summary>
-    public virtual partial Task<ScrollResult> Scroll(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);
+    /// <summary>Implements <c>scroll(options)</c>: scrolls the viewport; a missing <c>left</c> or <c>top</c> keeps the current offset. A smooth scroll has only begun when it returns.</summary>
+    public virtual partial Task<ScrollResult> Scroll(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scroll(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> Scroll(double x, double y) => ScrollCore(x, y, relative: false);
 
     /// <summary>Implements <c>scrollTo(options)</c>.</summary>
-    public virtual partial Task<ScrollResult> ScrollTo(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);
+    public virtual partial Task<ScrollResult> ScrollTo(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scrollTo(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> ScrollTo(double x, double y) => ScrollCore(x, y, relative: false);
 
     /// <summary>Implements <c>scrollBy(options)</c>.</summary>
-    public virtual partial Task<ScrollResult> ScrollBy(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: true);
+    public virtual partial Task<ScrollResult> ScrollBy(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: true, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scrollBy(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> ScrollBy(double x, double y) => ScrollCore(x, y, relative: true);

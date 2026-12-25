@@ -41,7 +41,7 @@ public sealed record ModuleRequest(Uri Url, ModuleType Type, IReadOnlyList<KeyVa
 public sealed class ModuleScript
 {
     // A JavaScript module's parse, under way or done.
-    internal Lazy<PreparedSource?>? Parse { get; init; }
+    internal Host.PreparedScriptCache.Parsing? Parse { get; init; }
 
     /// <summary>Creates a module script record.</summary>
     public ModuleScript(ModuleRequest request, string? source, Exception? error)

@@ -442,13 +442,13 @@ public partial class Node
     internal bool MatchesCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        return Run(() => MNode.Matches(selectors));
+        return Run((MNode, selectors), static s => s.MNode.Matches(s.selectors));
     }
 
     internal Element? ClosestCore(string selectors)
     {
         ArgumentNullException.ThrowIfNull(selectors);
-        return Run(() => (Element?)Ctx.Wrap(MNode.Closest(selectors)));
+        return Run((self: this, selectors), static s => (Element?)s.self.Ctx.Wrap(s.self.MNode.Closest(s.selectors)));
     }
 
     internal Element? GetElementByIdCore(string id)

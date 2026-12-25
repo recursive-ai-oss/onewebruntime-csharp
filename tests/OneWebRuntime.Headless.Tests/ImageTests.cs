@@ -223,6 +223,48 @@ public sealed class ImageTests
         Assert.Equal("window false,near,far", Log(page));
     }
 
+    // Adds an image to an element the way frameworks do, src before loading, and lays the page out before the image loader's microtask.
+    private const string AddAndMeasure = "function add(to, markup, inside) { const i = new Image(); i.width = 10; i.height = 10;"
+        + " if (inside) { const p = document.createElement('picture'); p.innerHTML = inside; p.append(i); document.getElementById(to).append(p); }"
+        + " else { document.getElementById(to).append(i); } for (const [k, v] of markup) i.setAttribute(k, v); document.body.offsetHeight; return i; }";
+
+    private const string TopAndFarBelow = "<div id=top></div><div style='height:9000px'></div><div id=low></div>";
+
+    [Fact]
+    public void A_layout_forced_by_script_does_not_fetch_a_lazy_image_far_away_until_it_turns_eager()
+    {
+        const string html = TopAndFarBelow + "<script>" + AddAndMeasure
+            + "const far = add('low', [['src', 'a.png'], ['loading', 'lazy']]);"
+            + "add('low', [['src', 'a.png?stays'], ['loading', 'lazy']]);"
+            + "add('low', [['srcset', 'b.png 1x, c.png 2x'], ['loading', 'lazy']]);"
+            + "add('low', [['src', 'b.png'], ['loading', 'lazy']], '<source srcset=c.png type=image/png>');"
+            + "onload = () => setTimeout(() => { console.log('loaded', far.complete); far.onload = () => console.log('far', far.naturalWidth);"
+            + " far.loading = 'eager'; }, 100)</script>";
+        MapResolver files = Files();
+        using HeadlessPage page = Open(files, html, waitForImages: false);
+        WaitUntil(page, () => page.Console.Count >= 2);
+
+        Assert.Equal("loaded false,far 4", Log(page));
+        // The host is asked once for the image's bytes and once more for layout's own copy.
+        Assert.Equal(["/a.png"], files.Requests.Where(r => r.Contains(".png", StringComparison.Ordinal)).Distinct());
+    }
+
+    [Fact]
+    public void A_lazy_image_in_view_loads_the_one_source_chosen_when_script_forces_layout()
+    {
+        const string html = TopAndFarBelow + "<script>" + AddAndMeasure
+            + "add('top', [['src', 'a.png'], ['loading', 'lazy']]);"
+            + "add('top', [['src', 'bad.png'], ['srcset', 'b.png 1x, a.png?2x 2x'], ['loading', 'lazy']]);"
+            + "add('top', [['src', 'bad.png?fallback'], ['loading', 'lazy']], '<source srcset=c.png type=image/png>');"
+            + "const made = new Image(); made.src = 'a.png?made'; made.decode().then(() => console.log('decoded', made.naturalWidth));</script>";
+        MapResolver files = Files().AddBytes("/a.png?made", Png(4, 2), "image/png");
+        using HeadlessPage page = Open(files, html, waitForImages: false);
+        WaitUntil(page, () => page.Console.Count >= 1 && ImagesSettled(page));
+
+        Assert.Equal("decoded 4", Log(page));
+        Assert.Equal(["/a.png", "/a.png?made", "/b.png", "/c.png"], files.Requests.Where(r => r.Contains(".png", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void Images_do_not_load_when_the_page_opts_out()
     {

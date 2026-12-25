@@ -42,7 +42,7 @@ public partial class MutationObserver : RecursiveAI.OneWebRuntime.PlatformObject
     private partial void Construct(MutationCallback callback);
     private partial void Construct(MutationCallback callback)
     {
-        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "MutationObserver", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback) });
+        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "MutationObserver", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToObjects<MutationRecord>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)), global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<MutationObserver>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 1)))) : null) });
     }
 
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>

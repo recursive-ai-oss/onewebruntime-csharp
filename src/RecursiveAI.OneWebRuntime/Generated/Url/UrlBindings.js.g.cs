@@ -16,11 +16,13 @@ public static class UrlBindings
     /// <summary>The group's bindings, created on first use; a group nothing refers to is removed by the trimmer.</summary>
     public static BindingGroup Group => s_group ??= new BindingGroup("Url",
         [URLJs.Binding,
+         URLPatternJs.Binding,
          URLSearchParamsJs.Binding],
         [],
         InstallGlobals);
 
     private static void InstallGlobals(WebRealm realm)
     {
+        realm.DefineLegacyWindowAlias("URL", "webkitURL");
     }
 }

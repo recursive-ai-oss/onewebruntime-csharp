@@ -4,6 +4,123 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A renderer's `copy`, `cut` and `paste` are `ClipboardEvent`s with `clipboardData`. `CopySelection` and `execCommand` return `false`, removing nothing, when the host's clipboard refuses the data at once.
+- `ScriptingContext.ListenersErased` tells a host that `document.open()` removed the document's listeners.
+- Workers have `self.fonts` and `FontFace`. A font added there is used for text on the worker's canvases. `ICanvasHost` has `CreateWorkerHost`, `AddFont`, `RemoveFont` and `IsUsableFont` for this, with defaults that keep an existing host as it was.
+- An `ImageBitmap` can be cloned and transferred (`structuredClone`, `postMessage`, `BroadcastChannel`). One with another origin's pixels cannot, and none can be stored.
+- Live media streams: a player that says `IMediaPlayer.CanStreamUnbounded` (new, false by default) is given a response of unknown length as it arrives, so `<audio>` plays internet radio with an infinite `duration`; a finite clip sent without a length plays the same way and is requested again when it is replayed. Audio and video are asked for with `Accept-Encoding: identity`, and the asset resolvers send `Content-Length`. With other players a SHOUTcast or Icecast stream now fails at once instead of after 256 MiB.
+- `ResponseLoadPolicy`: what a response's headers allow of the loads made for its document before the document exists, so that a host can request style sheets and scripts while the HTML is still arriving.
+- `WheelEvent.wheelDelta`, `wheelDeltaX` and `wheelDeltaY`, and the two legacy members of `WheelEventInit`, which old map and slider scripts read.
+- The browser package has the web functions added for scripts that need them (device information, locks, reporting, scheduling, speech, Trusted Types, view transitions and more) and the performance entry types. The seven small specs share one new group, `WebGroups.Platform`; every released value of `WebGroups` is unchanged.
+- In the browser package, callbacks such as those of `MutationObserver`, `IntersectionObserver`, `ResizeObserver`, `PerformanceObserver` and web locks reach the page; passing one threw `NotSupportedException`.
+- `PerformanceObserver` delivers `paint` (first paint and first contentful paint), `largest-contentful-paint`, `layout-shift` and `longtask` entries, with `buffered: true`. The first two need only a rendered page; largest paints and layout shifts are watched from the first observer on.
+- Resource Timing: every HTTP(S) fetch of a document makes a `resource` entry, with its buffer size, `resourcetimingbufferfull` and `Timing-Allow-Origin`; `PerformanceObserver` supports the type.
+- Navigation Timing reports the real times of the document's fetch and redirects, its type and size. The time origin of a navigated document is the start of its navigation.
+- `ResourceResponse.Timing` (`ResourceTiming`): a host's resolver can report name lookup, connection, TLS, request and response times, sizes and protocol. `ResourceTiming.Start` covers a host that fetched ahead, and `ScriptingContext.ReportResourceTiming` adds the entry of a fetch the engine never asked for.
+- `navigator.connection`, `deviceMemory`, `doNotTrack`, `getBattery()` and `vibrate()`, answered from new `NavigatorInfo` settings with neutral defaults (`Connection`, `DeviceMemory`, `DoNotTrack`, `Battery`); nothing is read from the machine. `document.prerendering` and `pictureInPictureEnabled` (false), `HTMLMediaElement.srcObject` (null), `webkitURL` and the other old interface names, `webkitRequestAnimationFrame`.
+- `scheduler.postTask` and `scheduler.yield` with `TaskController` and `TaskSignal`; `navigator.locks` (Web Locks, shared by the documents and workers of a storage key); `document.startViewTransition`, which runs the update and settles its promises without animating; `ReportingObserver`, which has no reports to give.
+- `URLPattern`.
+- The Cookie Store API: `cookieStore` with `get`, `getAll`, `set`, `delete` and the `change` event, over the host's cookie jar with the rules of `document.cookie` (no `HttpOnly` cookies, the same partitioning). The browser package has it too, in `WebGroups.Platform`. A write that the cross-site, third-party or `HttpOnly` rules refuse fails with a `TypeError`.
+- The Storage Access API, as a browser that asks nobody: `document.hasStorageAccess()` and `requestStorageAccess()` answer by the cookie jar's third-party rule, and the sandbox keyword `allow-storage-access-by-user-activation` is known.
+- The Navigation API: `window.navigation` with its entries, `navigate()`, `reload()`, traversal, the `navigate` event with `intercept()`, `transition`, `activation` and the events around them. A page that looks for it now takes its navigation API path. `window.stop()` cancels a navigation the API is following. A document kept for going back to is shown again with its entries and `activation` brought up to date, and `cookieStore` hears of the changes made meanwhile after `pageshow`.
+- Trusted Types: `trustedTypes.createPolicy`, `TrustedHTML`, `TrustedScript` and `TrustedScriptURL`, taken by the DOM sinks. Nothing is enforced. `createScript` returns the policy's string, because `eval` would not run a `TrustedScript`.
+- `navigator.mediaDevices`, `wakeLock`, `mediaSession`, `speechSynthesis` and `MediaRecorder`, answering as a browser without the device: an empty device list, `getUserMedia` and wake lock requests refused, no voices, no recording type supported.
+- `ICanvasHost.DecodeImage`, with `Decode` as its default.
+- For a host that fetches fonts while the page is shown: `ScriptingContext.DelayLoadEvent` holds `load` back, `LoadEventNearing` says when to lay out for it, `OneRenderLayoutProvider.FontSourceState` says which faces are still coming and `ScriptingContext.UpdateFontFaces` has `document.fonts` follow.
+- `navigator.userAgentData` (User-Agent Client Hints), in documents and workers, for hosts that set `NavigatorInfo.UserAgentData`; it is in secure contexts only.
+- `ScriptingContext.FeaturePolicy`: what a document's `Permissions-Policy` headers and frame `allow` attributes say of a feature, for a host that decides what a request may carry.
+- Going back and forward can show a document as it was left, without a request: `WebHost.KeepDocument` chooses the documents to keep, which get `pagehide` and `pageshow` with `persisted` true and no `unload`, and `Navigable.KeptDocuments` and `DiscardKept` bound what is held. A page that still has or waits for a Web Lock, or has an unfinished IndexedDB transaction or request, after its `pagehide` is not kept, and a kept page connected to a database is discarded when another page upgrades or deletes it, so that it holds up no other page. Leaving waits at most about half a second for unfinished transactions; what has not committed then is rolled back.
+- The event loop no longer stands still while a long fetched script is parsed on another thread: the script runs once its parse is done, in the order HTML gives it, and timers, input and drawing go on meanwhile. `HtmlEventLoop.WorkerOperations` counts such a wait, for hosts on virtual time. `load` now waits for scripts inserted with `async` off and for `async` module scripts, as HTML says.
+- With OneRender layout, smooth scrolling: `scroll-behavior`, and `behavior: "smooth"` in `scroll`, `scrollTo`, `scrollBy` and `scrollIntoView`, links to a fragment among them. They moved at once before.
+
+### Changed
+
+- A page with an endless animation costs less while nothing else changes: a frame that changes nothing is not observed again, and a frame that only animates transforms or opacity computes intersections only when a target or an element around it has moved.
+- Pages make much less garbage while they load where script reads `HTMLCollection`s such as `getElementsByClassName` results, and where the renderer asks for many images of a document. `getElementsByClassName` now compares ASCII case-insensitively in quirks-mode documents, as in browsers.
+- A parser that has worked for 100 ms on the page's clock stops after a script and goes on in a later task, so that a long page can be drawn and used while it loads. Timers, events and rendering updates can now run between two scripts of the markup. A host on virtual time sees no change.
+- Loading a page allocates less: element boxes asked for again and again, as layout-shift and largest-contentful-paint observers do, no longer allocate, and the address of an image (a whole picture for a `data:` URL) is no longer copied at every size lookup.
+- Creating elements from script and reading a node from another (`parentNode`, `firstChild`, `ownerDocument`) cost less, and member reads of a document allocate less.
+- The element shown full screen matches `:fullscreen` and `:modal` (needs OneHtml 1.14 and OneRender 1.13).
+- The `validationMessage` of an invalid e-mail or URL field says what is wrong, in the words Chrome uses; it was "Please enter a valid value."
+- A top-level window that has never been related to another gives each new document a `window` object of its own. A script value of `window` that a host holds stays with its document: take it from `Navigable.ActiveContext` again. `Window.Top` and `Window.Parent` of a window left that way are null, and `location` and `close()` through it do nothing.
+
+### Performance
+
+- A live collection (`getElementsByTagName` and the rest, `children`, `childNodes`, `form.elements`, table rows, select options) is searched again only after a change that can alter its members. Changes of text, of styles and other attributes, and of other parts of the tree no longer cost a walk at the next read.
+- A look for layout shifts and largest paints no longer reads every text node into a new string or computes a style object to tell hidden content.
+- A rendering update over unchanged frames makes no garbage, and a frame's size is measured without asking where its element is.
+- A rendering update computes intersections for `IntersectionObserver` only when layout, a scroll position or the set of targets changed. An animation changed from script, and the last step of one, now count as a change of layout.
+- A `select` or `selectionchange` event at a text field no longer brings style and layout up to date to read the selection, so typing on a page whose listeners change the document costs one rendering update less.
+- `getComputedStyle` no longer parses the transition duration and delay of elements that have the initial `0s` to learn whether they can be animating.
+- Reading the DOM from script allocates less: returning an object script already holds, `matches` and `closest`, `classList.contains`, resolved values, and changes to `element.style`.
+- Setting `value` of a text field or textarea from script no longer brings style and layout up to date: the renderer takes the value at its next update, or before the next input. A value set while a key, paste or press is being dispatched still reaches the renderer at once.
+- Reading the viewport scroll position (`scrollX`, `scrollY`, `pageX`, `pageY`) no longer brings style and layout up to date while the page has not scrolled.
+- `element.labels` looks at the document's labels, not at every node of the tree, on each access.
+- Reading properties of `getComputedStyle` costs about a third less: a computed value is written out once for each style, not several times for each read.
+- Reading a URL that the base URL resolves, such as `link.href`, no longer walks the document after every change to it, only after a `base` element was inserted, removed or moved.
+- `document.title` walks the document only after a `title` element was inserted, removed or moved.
+- Looking up names again and again in an unchanged `HTMLCollection`, as a loop over one does, no longer searches its members each time.
+
+### Fixed
+
+- A navigation the host asked for is no longer replaced by one the page starts on its own while it is being fetched, so a page that keeps reloading itself can always be left.
+- Messages posted to a module worker with imports before its modules had run were lost. They are now delivered once the graph has run as far as its first `await`.
+- `new FontFace(family, buffer)` threw `TypeError` for an `ArrayBuffer` or a typed array, in windows too. Data that is not a font now fails with `SyntaxError` rather than `NetworkError`.
+- A C# proxy call for a module that fails to load says which error it was.
+- A kept page with a frame is let go of when it is discarded; the page shown after it held it in memory.
+- A relative URL that script of an `about:blank` or `srcdoc` frame asks for (`fetch`, `Request`, `XMLHttpRequest`, `WebSocket`) resolves against the base URL of the document that made it.
+- Canvas text: right-to-left and mixed text is split into bidi runs and placed by the canvas `direction` (Hebrew and Arabic were reversed, Arabic unjoined, and `direction = "rtl"` reversed Latin letters and digits); colour emoji draw in colour (they drew nothing); a font list without a generic family falls back as the page does; `letterSpacing` and `wordSpacing` move the glyphs and `fontKerning = "none"` turns kerning off; `lang = "inherit"` takes the canvas element's language. `CanvasTextLayout.Pictures` carries glyphs that are not outlines.
+- `document.open`, `write`, `writeln` and `close` work on documents no window shows (`createHTMLDocument`, `DOMParser`, a clone, the document of a removed frame); they threw `InvalidStateError`, or for a removed frame an internal error.
+- Deferred and module scripts wait for style sheets that block scripts, and the `load` event waits for style sheets and what they import, in pages and frames. A script could measure and scroll an unstyled page. As browsers have it, a sheet that script adds or repoints, or for other media, holds no script; a script that `document.write` adds does not wait; a `disabled` link is not fetched until it is enabled. A link that script disables or points elsewhere while its sheet is on its way holds neither scripts nor `load`, and one given other media holds no script.
+- `@import` in a style sheet of a `srcdoc` or `about:blank` frame applies.
+- A mouse or touch event's `pageX`/`pageY` are those of when it was made, as in Chrome, and reading them lays nothing out: in a scrolled page each read after a change laid the page out. An event that script makes without a `view` adds no scroll offset. New on the layout host seam: `ILayoutProvider.ScrollOffsetAsShown`.
+- A `style` element in SVG that script makes, or changes, has its `sheet` and is in `document.styleSheets`; `sheet` was null.
+- Ending a page ends its layout: `ScriptingContext.TerminateScript`, a discarded document and a removed frame stop a layout under way, and nothing is laid out for that document afterwards. A large page that was ended used to keep its thread and memory until its layout was through.
+- `importScripts` of a `blob:` URL failed with `NetworkError` in dedicated and shared workers.
+- A classic worker's script was parsed twice, and what a worker imported with `importScripts` was parsed again although the page or another worker had parsed it. Each is now parsed once, through `WebHost.PreparedScripts`, which no longer keeps scripts with `blob:` URLs.
+- Frames of one origin: a promise job (also the code after `await`) and a member called from a frame's script now work with the frame's own base URL, referrer and Content Security Policy, not those of the first document of the origin, and every request reaches the host's resolver with the asking document as `ScriptingContext.Current`. Script a host runs while it is told of a new or removed frame no longer runs the surrounding document's microtasks in the middle of tree building, which could load an image twice.
+- Reading a property of a `form` no longer searches the whole document; the form's named properties are listed by `Object.getOwnPropertyNames`, a former name keeps returning its control, and `img` elements are returned only when no control matches, as HTML has it.
+- `navigator.sendBeacon` and `fetch` with `keepalive` called while a page is being left (`pagehide`, `visibilitychange`, `unload`) are now sent, with that page's origin, cookie rules, referrer and Content Security Policy, and so are their preflights and redirects. The 64 KiB limit on keepalive bodies is enforced: `sendBeacon` returns false and `fetch` rejects when the bodies under way would pass it.
+- A document or worker that goes away now closes what it has open. WebSockets are closed with 1001 without an event at the page (they stayed open and kept the whole document in memory), event streams and requests under way are cancelled whether or not the resolver observes the cancellation, and message ports are disentangled. A shared worker no longer keeps the document that started it. A page kept for going back to holds no connection: a page with a WebSocket or `EventSource` can now be kept, its socket reports `error` and `close` when it is shown again and its event stream reconnects without an event; a page with a request under way is not kept.
+- A layout that script forces right after adding a `loading=lazy` image no longer fetches the image wherever it is. React effects that measure did this, and every picture of a long list was loaded.
+- A frame of an animation that changes only transforms or opacity no longer makes layout shifts and largest paints walk the whole document. As in Chrome, an element such an animation moves into view is no new largest paint.
+- A page whose rendering updates take longer than a frame no longer builds a backlog of them that holds timers, messages and other tasks back: at most one update waits, with the latest frame time, and frame timestamps never go back.
+- Links take modifiers and the middle button as browsers do: Control-click and middle click open a background tab, Shift adds the front, Shift-click
+  asks for a window, and `WindowOpenRequest.Disposition` tells the host which. `IWindowHost.MetaKeyOpensTabs` is for macOS hosts.
+- A click on a video's or audio's controls no longer follows a link around it.
+- A button with `command` or `commandfor` and no `type` is no submit button: in a form it does nothing.
+- `document.write` or `document.open` from a task while the parser waits for a script or a style sheet replaces the document, as in browsers, instead of
+  writing into the page.
+- Built-in commands fire `command` only on elements they apply to.
+- Resource Timing says nothing of a response that failed the CORS check, and holds a request that was redirected away from its page's origin, also one that came back, to `Timing-Allow-Origin`.
+- A `blob:` URL belongs to the origin that made it: the documents, frames and workers of that origin can read and revoke it, `about:blank` and `srcdoc` frames among them, until the one that made it is gone. Before, only the maker could, and an `about:blank` or sandboxed frame could not paint a picture of its own.
+- A font that the renderer reads needs CORS from another origin also when its address has no font file extension, or when the resolver followed the redirect itself.
+- A `select` that script sets to have nothing selected (`selectedIndex = -1`, an unknown `value`) stays so when it, or something it is in, is appended or moved; it selected its first option again. `option.selected = false` on an option that was not selected leaves such a select alone.
+- A click on a button, input, label or summary inside a link follows the link when the element has nothing of its own to do, as in browsers; before, the click did nothing.
+- `which` of a `keypress` made by script is its `keyCode`, as for `keydown` and `keyup`; it was its `charCode`, so `new KeyboardEvent('keypress', { keyCode: 13 }).which` read 0.
+- An IndexedDB upgrade whose page went away while other connections were still being told of it no longer holds up what is asked of the database next.
+- Setting `currentTime` or calling `fastSeek` on a loaded media element no longer makes every later resource start at that time, and a start position set before loading is used once.
+- A document left by a navigation is freed when its script keyed a `WeakMap` or another weak collection on `window`.
+- A `<video>` that is seeking or waiting for data keeps showing its last picture, instead of turning blank or back to its poster until the new one is there.
+- A document no longer loses its `@font-face` fonts when it is painted while one of its iframes has no document to show yet.
+- A page that keeps making and dropping nodes does not keep them: the event loop releases dropped nodes that nothing refers to. A `MutableNode` handle of a node that script removed can now become stale; keep the node object to keep the node. A OneApp window of OneUI components releases nothing.
+- Documents made by `DOMParser` and `createHTMLDocument` are not kept for the life of the page.
+- A `TreeWalker`, a kept event and an attribute object keep the nodes they name.
+- An option that script had selected before adding it to a list keeps its selection when the user chooses another with it.
+- `document.fonts.load()` no longer rejects with "Collection was modified" for a family with faces in page rules, nor stays pending for a family with a face the text does not use.
+- A document reopened with `document.open()` while it waited for its `load` event no longer gets that event before it is closed.
+- `drawImage`, `createPattern` and `createImageBitmap` take an `img` element, `new Image()` and SVG files among them; before, nothing was
+  drawn with `OneImageCanvasHost`. A canvas that draws another origin's image without CORS cannot be read.
+- An `ImageBitmapRenderingContext` given a closed bitmap no longer counts as readable again while it still shows another origin's pixels.
+- `img` elements load `blob:` URLs of their own origin.
+- A `FrozenArray` attribute of dictionaries, such as `event.changed`, is the same script array on every read.
+- `window.open` and link targets with a URL that differs from the shown one only by its fragment scroll there, as in Chrome; they loaded the page again.
+- Disposing a `HeadlessPage` or a `WebPage`, and closing a window, lets the page's memory go: a disposed page stayed reachable, and an object of the host's that had been handed to script kept the whole script engine.
+- `document.fonts.check()` is false, not true, for a face that is loading, and a face once loaded no longer goes back to `unloaded`.
+- A negative number in a style value read back garbled (`-0.646666666666px` as `-0.6.46667e+11px`). Layout was not affected.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

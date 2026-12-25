@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 
@@ -39,6 +40,25 @@ public partial class HTMLSlotElement
             list[i] = nodes[i].Is1 ? nodes[i].As1().MNode : nodes[i].As2().MNode;
         }
         Run(() => MNode.Assign(list));
+        var kept = new Node[list.Length];
+        for (int i = 0; i < kept.Length; i++)
+        {
+            kept[i] = nodes[i].Is1 ? nodes[i].As1() : nodes[i].As2();
+        }
+
+        HoldAssigned(kept);
+    }
+
+    // The mutable layer remembers manually assigned nodes by place in its store, also after they left the host. A node released from
+    // that list would hand its place, and with it the slot, to whatever is made next, so the assigned nodes are kept. They are held by
+    // the host, which outlives the objects of its shadow tree while the tree is detached.
+    private static readonly ConditionalWeakTable<Node, Dictionary<Node, Node[]>> s_assigned = [];
+
+    private void HoldAssigned(Node[] nodes)
+    {
+        MutableNode root = MNode.ContainingShadowRoot;
+        Node holder = root.IsNull ? this : Ctx.Wrap(root.Host)!;
+        s_assigned.GetOrCreateValue(holder)[this] = nodes;
     }
 
     private List<Node> WrapAll(IReadOnlyList<MutableNode> nodes)

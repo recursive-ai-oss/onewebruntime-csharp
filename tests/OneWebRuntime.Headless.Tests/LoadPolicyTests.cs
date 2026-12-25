@@ -157,4 +157,48 @@ public sealed class LoadPolicyTests
         Assert.Contains("https://other.test/bg.png", server.Requests);
         Assert.DoesNotContain(server.Requests, u => u.StartsWith("http:", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_response_says_what_may_be_asked_for_before_its_document_exists()
+    {
+        var policy = new ResponseLoadPolicy(new Uri("https://app.test/a/page?q=1"),
+        [
+            new("Content-Security-Policy", "script-src 'nonce-abc'; style-src 'self' http://cdn.test https://cdn.test; base-uri 'self'; upgrade-insecure-requests"),
+            new("Referrer-Policy", "origin"),
+        ]);
+
+        Assert.False(policy.IsSandboxed);
+        Assert.Null(policy.CheckLoad(new LoadCheck(ResourceKind.Script, new Uri("https://app.test/s.js")) { ParserInserted = true }).Url);
+        LoadDecision script = policy.CheckLoad(new LoadCheck(ResourceKind.Script, new Uri("http://other.test/s.js")) { Nonce = "abc", ParserInserted = true });
+        Assert.Equal("https://other.test/s.js", script.Url?.AbsoluteUri);
+        Assert.Equal("https://app.test/", script.Referrer?.AbsoluteUri);
+        LoadDecision sheet = policy.CheckLoad(new LoadCheck(ResourceKind.Style, new Uri("https://app.test/s.css")) { ReferrerPolicy = "unsafe-url" });
+        Assert.Equal("https://app.test/a/page?q=1", sheet.Referrer?.AbsoluteUri);
+        Assert.False(policy.CheckLoad(new LoadCheck(ResourceKind.Style, new Uri("https://elsewhere.test/s.css"))).Allowed);
+        Assert.False(policy.AllowsBaseUrl(new Uri("https://elsewhere.test/")));
+        Assert.True(new ResponseLoadPolicy(new Uri("https://app.test/"), [new("Content-Security-Policy", "sandbox allow-scripts")]).IsSandboxed);
+        Assert.False(new ResponseLoadPolicy(new Uri("https://app.test/"), []).CheckLoad(new LoadCheck(ResourceKind.Script, new Uri("http://other.test/s.js"))).Allowed);
+    }
+
+    [Theory]
+    [InlineData("sandbox", false)]
+    [InlineData("sandbox allow-scripts", false)]
+    [InlineData("sandbox allow-same-origin", true)]
+    [InlineData("default-src 'self'", true)]
+    public void The_features_of_a_response_are_those_of_its_document(string csp, bool own)
+    {
+        var server = new Server().On("https://app.test/", "<p>x", "text/html", ("Content-Security-Policy", csp), ("Permissions-Policy", "ch-ua-model=self"));
+        using HeadlessPage page = Open(server);
+        var early = new ResponseLoadPolicy(new Uri("https://app.test/"), [new("Content-Security-Policy", csp), new("Permissions-Policy", "ch-ua-model=self")]);
+
+        foreach (string feature in (string[])["ch-ua-arch", "ch-ua-model"])
+        {
+            foreach (string target in (string[])["https://app.test", "https://other.test"])
+            {
+                Assert.Equal(page.RunOnLoop(() => page.Script.FeaturePolicy.Allows(feature, false, target)), early.FeaturePolicy.Allows(feature, false, target));
+            }
+
+            Assert.Equal(own, early.FeaturePolicy.Allows(feature, false, "https://app.test"));
+        }
+    }
 }

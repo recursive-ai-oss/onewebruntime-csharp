@@ -63,7 +63,7 @@ internal static class URLSearchParamsJs
             case 1:
             {
             var a0 = new Arg(realm, "URLSearchParams constructor", "URLSearchParams(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> init)", "init");
-            return JsValue.FromObject(iface.NewObject(new URLSearchParams((args[0].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string>("") : JsUnions.U2(a0, args[0]))), newTarget));
+            return JsValue.FromObject(iface.NewObject(new URLSearchParams((args[0].IsUndefined ? new RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string>("") : JsUnions.U3(a0, args[0]))), newTarget));
             }
             default:
                 throw Binder.TooFew("URLSearchParams constructor", "URLSearchParams(RecursiveAI.OneWebRuntime.Union<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>, System.Collections.Generic.IReadOnlyDictionary<string, string>, string> init)", 0, n);

@@ -15,6 +15,10 @@ internal sealed class FetchRequestData
 
     internal bool RedirectTainted { get; set; }
 
+    internal Timing.FetchRecord? Timing { get; set; }
+
+    internal string? InitiatorType { get; set; }
+
     // XHR's use-CORS-preflight flag: listeners on the upload object.
     internal bool UseCorsPreflight { get; set; }
 

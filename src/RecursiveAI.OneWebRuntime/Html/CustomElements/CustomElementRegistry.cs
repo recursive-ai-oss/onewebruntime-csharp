@@ -12,6 +12,9 @@ public partial class CustomElementRegistry
 {
     internal override Html.CustomElementsHost? ReactionHost => _host;
 
+    // The script environment of the document this is the global registry of; null for a scoped registry.
+    internal Hosting.ScriptingContext? GlobalOf => _host is { } host && !Core.IsScoped && host.Bridge is Dom.DomHost dom ? dom.Scripting : null;
+
     private CustomElementsHost? _host;
     private Mut.CustomElementRegistry? _core;
 
@@ -90,7 +93,11 @@ public partial class CustomElementRegistry
         Register(new ClrDefinition(Host, name, typeof(T), () => create(), options ?? new CustomElementOptions()));
     }
 
-    private void Register(Mut.CustomElementDefinition definition) => Host.InReactions(() => Core.Define(definition));
+    private void Register(Mut.CustomElementDefinition definition)
+    {
+        Host.NoteDefinition(definition);
+        Host.InReactions(() => Core.Define(definition));
+    }
 
     /// <summary>Implements <c>get</c>: the constructor delegate of the definition for <paramref name="name"/>, or null. Calling it creates a new element (a new object of the class).</summary>
     public virtual partial CustomElementConstructor? Get(string name)

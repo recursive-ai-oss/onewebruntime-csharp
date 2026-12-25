@@ -298,6 +298,12 @@ public partial class MouseEvent
     private double _movementX;
     private double _movementY;
     private EventTarget? _related;
+    // The viewport's scroll offset when the event was made, which its page coordinates keep (observed in Chrome).
+    private double _scrollX, _scrollY;
+
+    internal void TakeScrollOffset(DomHost? host) => (_scrollX, _scrollY) = host?.CreatedLayout?.ScrollOffsetAsShown ?? default;
+
+    internal void TakeScrollOffset(MouseEvent from) => (_scrollX, _scrollY) = (from._scrollX, from._scrollY);
 
     internal H.MouseEvent Mouse => (H.MouseEvent)Payload;
 
@@ -330,6 +336,8 @@ public partial class MouseEvent
         payload.Modifiers = ReadModifiers(init);
         payload.RelatedTarget = RefOf(init.RelatedTarget);
         _related = init.RelatedTarget;
+        // An event with no view has no window whose scroll offset its page coordinates could add.
+        TakeScrollOffset(init.View?.DocHost);
         _movementX = Math.Truncate(init.MovementX);
         _movementY = Math.Truncate(init.MovementY);
     }
@@ -395,11 +403,14 @@ public partial class MouseEvent
     /// <summary>Implements <c>relatedTarget</c>: retargeted for the current listener by the dispatcher.</summary>
     public virtual partial EventTarget? RelatedTarget => Resolve(((H.MouseEvent)Inner).RelatedTarget, Host) ?? (Host is null ? _related : null); // DOM §2.9 dispatch, "clearTargets": once dispatched, only the dispatcher's value stands
 
-    /// <summary>Implements <c>pageX</c> (CSSOM View §9): the client position plus the viewport's scroll offset.</summary>
-    public virtual partial double PageX => Coord(Mouse.ClientX + (Host?.Services.Provider?.ViewportScrollX ?? 0));
+    /// <summary>
+    /// Implements <c>pageX</c> (CSSOM View §9): the client position plus the viewport's scroll offset when the event was made, as observed
+    /// in Chrome: a later scroll does not change it, reading it lays nothing out, and an event script makes without a <c>view</c> adds nothing.
+    /// </summary>
+    public virtual partial double PageX => Coord(Mouse.ClientX + _scrollX);
 
-    /// <summary>Implements <c>pageY</c>.</summary>
-    public virtual partial double PageY => Coord(Mouse.ClientY + (Host?.Services.Provider?.ViewportScrollY ?? 0));
+    /// <summary>Implements <c>pageY</c>; see <see cref="PageX"/>.</summary>
+    public virtual partial double PageY => Coord(Mouse.ClientY + _scrollY);
 
     /// <summary>Implements <c>x</c>: the same as <c>clientX</c>.</summary>
     public virtual partial double X => ClientX;
@@ -473,6 +484,7 @@ public partial class MouseEvent
             return;
         }
         InitUIEvent(typeArg, bubblesArg, cancelableArg, viewArg, detailArg);
+        TakeScrollOffset(viewArg?.DocHost);
         Mouse.ScreenX = screenXArg;
         Mouse.ScreenY = screenYArg;
         Mouse.ClientX = clientXArg;
@@ -634,6 +646,7 @@ public partial class PointerEvent
             _owner = owner;
             Inner = owner.Inner;
             Snapshot = owner.Snapshot;
+            TakeScrollOffset(owner);
             if (owner.Host is { } host)
             {
                 BindHost(host);
@@ -663,6 +676,7 @@ public partial class PointerEvent
 public partial class WheelEvent
 {
     private bool _momentum;
+    private int _initWheelDeltaX, _initWheelDeltaY;
 
     internal H.WheelEvent Wheel => (H.WheelEvent)Payload;
 
@@ -676,8 +690,10 @@ public partial class WheelEvent
         {
             return;
         }
-        payload.DeltaX = eventInitDict.DeltaX;
-        payload.DeltaY = eventInitDict.DeltaY;
+        // A legacy delta given without its modern one stands for it, with the sign turned.
+        (_initWheelDeltaX, _initWheelDeltaY) = (eventInitDict.WheelDeltaX, eventInitDict.WheelDeltaY);
+        payload.DeltaX = eventInitDict.DeltaX != 0 ? eventInitDict.DeltaX : -(double)_initWheelDeltaX;
+        payload.DeltaY = eventInitDict.DeltaY != 0 ? eventInitDict.DeltaY : -(double)_initWheelDeltaY;
         payload.DeltaZ = eventInitDict.DeltaZ;
         payload.DeltaMode = (int)Math.Min(eventInitDict.DeltaMode, int.MaxValue);
         _momentum = eventInitDict.Momentum;
@@ -694,6 +710,21 @@ public partial class WheelEvent
 
     /// <summary>Implements <c>deltaMode</c>: 0 pixels, 1 lines, 2 pages.</summary>
     public virtual partial uint DeltaMode => (uint)Wheel.DeltaMode;
+
+    /// <summary>Implements <c>wheelDelta</c> (legacy): <see cref="WheelDeltaY"/>, or <see cref="WheelDeltaX"/> when that is 0.</summary>
+    public virtual partial int WheelDelta => WheelDeltaY != 0 ? WheelDeltaY : WheelDeltaX;
+
+    /// <summary>Implements <c>wheelDeltaX</c> (legacy), by the rule of <see cref="WheelDeltaY"/>.</summary>
+    public virtual partial int WheelDeltaX => LegacyDelta(Wheel.DeltaX, _initWheelDeltaX);
+
+    /// <summary>
+    /// Implements <c>wheelDeltaY</c> (legacy), as observed in Chrome: for the user's wheel 120 against the direction of <c>deltaY</c>, however
+    /// far it turned; for an event a script made the given <c>wheelDeltaY</c>, or else <c>deltaY</c> without its fraction, sign kept.
+    /// </summary>
+    public virtual partial int WheelDeltaY => LegacyDelta(Wheel.DeltaY, _initWheelDeltaY);
+
+    private int LegacyDelta(double delta, int given) =>
+        Payload.IsTrusted ? delta > 0 ? -120 : delta < 0 ? 120 : 0 : given != 0 ? given : (int)delta;
 
     /// <summary>Implements <c>momentum</c>.</summary>
     public virtual partial bool Momentum => _momentum;
@@ -782,8 +813,12 @@ public partial class KeyboardEvent
         }
     }
 
-    /// <summary>The legacy <c>which</c> of a key event: the character code for <c>keypress</c>, else the key code.</summary>
-    internal override uint LegacyWhich() => Payload.Type == "keypress" ? CharCode : KeyCode;
+    /// <summary>
+    /// The legacy <c>which</c> of a key event: the character code for the user agent's <c>keypress</c>, else the key code. An event made
+    /// by script answers with its <c>keyCode</c> whatever its type, so <c>{ keyCode: 13 }</c> on a <c>keypress</c> reads as Enter
+    /// (observed in Chrome).
+    /// </summary>
+    internal override uint LegacyWhich() => Payload.IsTrusted && Payload.Type == "keypress" ? CharCode : KeyCode;
 
     /// <summary>Implements <c>getModifierState(keyArg)</c>.</summary>
     public virtual partial bool GetModifierState(string keyArg) => ModifierState(keyArg);

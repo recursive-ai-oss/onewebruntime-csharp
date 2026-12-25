@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -25,7 +26,8 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 /// <para><b>What starts a navigation.</b> <c>location</c> assignments, <c>location.replace</c> and <c>reload()</c>, a click on <c>a</c> or <c>area</c>,
 /// <c>history.go</c> and its relatives when the target entry belongs to another document, a <c>javascript:</c> URL, and the C# methods
 /// <see cref="NavigateAsync(Uri, NavigationKind)"/>, <see cref="ReloadAsync"/> and <see cref="TraverseAsync"/>. A navigation that started later replaces one that is still
-/// loading (HTML §7.4.2.2 step "set the ongoing navigation"). <see cref="WebHost.NavigationPolicy"/> may veto or take over any of them first.</para>
+/// loading (HTML §7.4.2.2 step "set the ongoing navigation"), except that one a page starts without a user's act is dropped
+/// (<see cref="NavigationOutcome.Cancelled"/>) while one the C# methods asked for is being fetched. <see cref="WebHost.NavigationPolicy"/> may veto or take over any of them first.</para>
 /// <para><b>Event order</b> when the response arrives: in the old document <c>pagehide</c> then <c>unload</c> (after <c>beforeunload</c>, which fires when the
 /// navigation starts); in the new one <c>DOMContentLoaded</c>, <c>load</c> and <c>pageshow</c>. There is no back/forward cache: going back loads the
 /// entry's URL again and <c>pageshow.persisted</c> is always false.</para>
@@ -64,7 +66,7 @@ public sealed partial class Navigable
         context.Navigable = this;
         _initialBlank = existing is null;
         context.PageShowing = existing is not null;
-        History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse(context.DocumentUrl.AbsoluteUri, null) ?? UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId) { Owner = this });
+        History.Entries.Add(new SessionHistoryEntry(UrlParser.Parse(context.DocumentUrl.AbsoluteUri, null) ?? UrlParser.Parse("about:blank", null)!, null, ScrollRestoration.Auto, context.DocumentId) { Owner = this, Origin = context.OriginString });
         History.SetInitial(this, History.Entries[0]);
         _active = context;
         _proxies[context.Agent] = (context.Realm.Js, context.WindowProxyObject!, false);
@@ -253,11 +255,11 @@ public sealed partial class Navigable
             return Task.FromResult(new NavigationResult(NavigationOutcome.Completed, _active.DocumentUrl));
         }
 
-        return Start(null, request);
+        return Start(null, request, byHost: true);
     }
 
     /// <summary>Loads the active document's URL again (HTML §7.4.2.? "reload"); the history entry and its state stay.</summary>
-    public Task<NavigationResult> ReloadAsync() => Start(null, new NavigationRequest(_active.DocumentUrl, NavigationKind.Reload));
+    public Task<NavigationResult> ReloadAsync() => Start(null, new NavigationRequest(_active.DocumentUrl, NavigationKind.Reload), byHost: true);
 
     // A reload or traversal to a document that came from a POST makes the same request again.
     private NavigationRequest Again(NavigationRequest request, int target)
@@ -334,23 +336,56 @@ public sealed partial class Navigable
         Collect(this);
         var result = Task.FromResult(new NavigationResult(NavigationOutcome.Completed, _active.DocumentUrl));
         bool loads = false;
+        bool intercepted = false;
         foreach ((Navigable n, SessionHistoryEntry previous, SessionHistoryEntry next) in changes)
         {
-            if (previous.DocumentId == next.DocumentId)
+            ScriptingContext document = n._active;
+            bool sameDocument = previous.DocumentId == next.DocumentId;
+            void Apply()
             {
                 History.Index = target;
-                n._active.SessionHistory.TraverseInDocument(target, previous);
+                document.SessionHistory.TraverseInDocument(target, previous);
+            }
+
+            // A traversal to another origin fires no navigate event, and still ends what the page had under way.
+            if (!sameDocument && !next.SameOriginAs(previous))
+            {
+                document.NavigationApi?.AbortAll();
+            }
+
+            NavigateDecision decision = document.NavigationApi is null ? NavigateDecision.Proceed
+                : document.SessionHistory.FireTraversal(previous, next, byScript: initiator is not null, sameDocument ? Apply : static () => { });
+            if (decision == NavigateDecision.Canceled)
+            {
+                if (n.Parent is null)
+                {
+                    // A traversal the top page refuses moves nothing.
+                    return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, _active.DocumentUrl));
+                }
+
+                continue;
+            }
+
+            if (decision == NavigateDecision.Intercepted)
+            {
+                // The event applies it, now or when its precommit handlers are done.
+                intercepted = true;
+                result = Task.FromResult(new NavigationResult(NavigationOutcome.Completed, n._active.DocumentUrl));
+            }
+            else if (sameDocument)
+            {
+                Apply();
                 result = Task.FromResult(new NavigationResult(NavigationOutcome.Completed, n._active.DocumentUrl));
             }
             else
             {
                 loads = true;
-                result = n.Start(null, new NavigationRequest(SessionHistory.AsUri(next.Url), NavigationKind.Traverse), target);
+                result = n.Start(null, new NavigationRequest(SessionHistory.AsUri(next.Url), NavigationKind.Traverse), target, byHost: initiator is null);
             }
         }
 
         // A step the asker may not move any of does not move the history either.
-        if (!loads && !(refused && changes.Count == 0))
+        if (!loads && !intercepted && !(refused && changes.Count == 0))
         {
             History.Index = target;
         }
@@ -358,12 +393,30 @@ public sealed partial class Navigable
         return result;
     }
 
+    // Gives up the navigation that is under way, without stopping the document that is shown.
+    internal void CancelNavigation()
+    {
+        if (_pending is { } pending)
+        {
+            pending.Cancel.Cancel();
+            Finish(pending, NavigationOutcome.Cancelled, _active.DocumentUrl);
+        }
+    }
+
+    internal bool ShowsInitialBlank(ScriptingContext document) => _initialBlank && ReferenceEquals(document, _active);
+
+    // The unload counter is raised: a document is being unloaded, or its beforeunload is being asked.
+    internal bool IsUnloading => _unloading || _askingToUnload;
+
+    private bool _askingToUnload;
+
     /// <summary>
     /// Gives up the navigation that is being fetched, if any (it ends as <see cref="NavigationOutcome.Cancelled"/>); the active document stays.
     /// This is also how a host ends a page that keeps navigating.
     /// </summary>
     public void Stop()
     {
+        _active.NavigationApi?.AbortAll();
         // Scripts of a document that is still loading have not all run; what they ask for is given up too.
         _stopped = _loading is null ? null : _active;
         _active.Refresh?.Cancel();
@@ -392,6 +445,16 @@ public sealed partial class Navigable
                 return;
             }
 
+            // HTML "navigate": a URL that differs only by having a fragment is reached in the document, whoever asks (window.open, a target).
+            if (request.Method == "GET" && request.Download is null && request.Kind is NavigationKind.Push or NavigationKind.Replace
+                && UrlParser.Parse(request.Url.AbsoluteUri, null) is { Fragment: not null } to
+                && to.Serialize(excludeFragment: true) == _active.SessionHistory.Url.Serialize(excludeFragment: true))
+            {
+                _active.SessionHistory.Navigate(to, request.Kind == NavigationKind.Replace,
+                    source: OriginAccess.SameOrigin(initiator, _active) ? request.SourceElement : null, userInitiated: request.UserInitiated);
+                return;
+            }
+
             _ = Start(source, request);
         }
     }
@@ -399,6 +462,9 @@ public sealed partial class Navigable
     private sealed class Pending(long id, ScriptingContext? source, NavigationRequest request, int target, ScriptingContext? initiator)
     {
         internal long Id { get; } = id;
+
+        /// <summary>Whether the host asked for it, through the C# methods.</summary>
+        internal bool ByHost { get; init; }
 
         /// <summary>The document that asked, until the response is committed.</summary>
         internal ScriptingContext? Source { get; set; } = source;
@@ -423,12 +489,21 @@ public sealed partial class Navigable
     }
 
     // HTML §7.4.2.2 "navigate", with the steps that apply to a top-level traversable and no form data.
-    private Task<NavigationResult> Start(ScriptingContext? source, NavigationRequest request, int target = -1, ScriptingContext? initiator = null)
+    private Task<NavigationResult> Start(ScriptingContext? source, NavigationRequest request, int target = -1, ScriptingContext? initiator = null, bool byHost = false)
     {
         ScriptingContext active = _active;
         Uri stay = active.DocumentUrl;
         // HTML "navigate": a document that is being unloaded cannot navigate, and neither can a closed window or a removed frame.
         if (_unloading || IsClosed)
+        {
+            return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
+        }
+
+        // A page that keeps navigating on its own must not take the place of what the host is loading, or the host could never leave it.
+        // Browsers likewise drop a navigation a script starts without a user's act while one of the browser's own is under way; the standard
+        // lets the latest one win.
+        if (_pending is { ByHost: true } && !byHost && !request.UserInitiated && !request.Activated
+            && (initiator ?? ScriptingContext.Current ?? source)?.HasUserActivation != true)
         {
             return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
         }
@@ -462,10 +537,37 @@ public sealed partial class Navigable
             }
         }
 
+        // The page hears of its own navigation first, and can cancel it or take it over; one the host starts just ends what the page had under way.
+        if (request.Kind != NavigationKind.Traverse && active.NavigationApi is { } api)
+        {
+            if (source is null)
+            {
+                api.AbortAll();
+            }
+            else if (!ReferenceEquals(source, active))
+            {
+                if (request.Url.Scheme != "javascript")
+                {
+                    // Another document navigates this one: it hears no navigate event, but what it had under way ends.
+                    api.AbortAll();
+                }
+            }
+            else if (request.Url.Scheme != "javascript")
+            {
+                switch (api.FireRequest(initiator ?? ScriptingContext.Current ?? source, ref request))
+                {
+                    case NavigateDecision.Canceled:
+                        return Task.FromResult(new NavigationResult(NavigationOutcome.Cancelled, stay));
+                    case NavigateDecision.Intercepted:
+                        return Task.FromResult(new NavigationResult(NavigationOutcome.Completed, active.DocumentUrl));
+                }
+            }
+        }
+
         // Step "set navigable's ongoing navigation to navigationId": whatever was loading ends here, so the latest navigation wins.
         _pending?.Cancel.Cancel();
         _pending?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, stay));
-        var pending = new Pending(++_navigationIds, source, request, target, initiator);
+        var pending = new Pending(++_navigationIds, source, request, target, initiator) { ByHost = byHost };
 
         // A navigation no document asked for is the host's own: HTML's browser UI.
         pending.UserActivated = request.Activated || (!request.FromElement && request.Kind != NavigationKind.Traverse
@@ -493,6 +595,12 @@ public sealed partial class Navigable
             return pending.Done.Task;
         }
 
+        if (request.Kind == NavigationKind.Traverse && Parent is null && KeptFor(target) is not null)
+        {
+            active.Loop.QueueTask(TaskSource.HistoryTraversal, () => Restore(pending));
+            return pending.Done.Task;
+        }
+
         _ = LoadAsync(pending);
         return pending.Done.Task;
     }
@@ -501,7 +609,17 @@ public sealed partial class Navigable
     {
         // HTML "checking if unloading is canceled": the document and then those of its frames, every one asked; one prompt for all.
         ScriptingContext? canceler = null;
-        AskBeforeUnload(this, active, ref canceler);
+        bool asking = _askingToUnload;
+        _askingToUnload = true;
+        try
+        {
+            AskBeforeUnload(this, active, ref canceler);
+        }
+        finally
+        {
+            _askingToUnload = asking;
+        }
+
         if (canceler is null)
         {
             return true;
@@ -553,6 +671,11 @@ public sealed partial class Navigable
         if (ReferenceEquals(_pending, pending))
         {
             _pending = null;
+            if (outcome == NavigationOutcome.Cancelled)
+            {
+                // HTML "inform the navigation API about aborting navigation": it was told of this one and it will not happen.
+                _active.NavigationApi?.AbortAll();
+            }
         }
 
         // A frame that could not be loaded stops holding its parent, and fires load as for an error page.
@@ -629,6 +752,9 @@ public sealed partial class Navigable
 
         /// <summary>The response headers, for the document's policies.</summary>
         internal IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
+
+        /// <summary>How the fetch of the document went; null when nothing was fetched over HTTP.</summary>
+        internal Timing.FetchRecord? Timing { get; init; }
 
         /// <summary>The referrer that was sent, which <c>document.referrer</c> reports.</summary>
         internal Uri? Referrer { get; init; }
@@ -815,7 +941,12 @@ public sealed partial class Navigable
         }
 
         string? refused = null;
-        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
+        // Navigation Timing: what goes to the host, redirect by redirect, is timed below the cookie store.
+        request.TimingRecord = new Timing.FetchRecord { FollowsRedirects = true };
+        // A frame's document makes no resource entry in its parent, also when the renderer asks the host for that address as a picture.
+        Parent?._active.AskedFor(requested);
+        var timed = new Timing.TimingResolver(_host.Resolver, _host.Clock, static _ => { });
+        var cookies = new CookieResolver(timed, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
             {
                 string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Judge(to, true) : null;
                 refused ??= refusal;
@@ -907,7 +1038,7 @@ public sealed partial class Navigable
             // After a redirect the last request was a GET (or cannot be told from one), so a reload asks for the final URL.
             NavigationRequest? resource = !redirected && navigation.Method != "GET" ? navigation : null;
             Uri? shownReferrer = redirected ? Referrers.Determine(referrer, final, policy) : referrer;
-            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = shownReferrer, Headers = response.Headers };
+            return new Response(buffer.ToArray(), type, final, response.Status) { ContentType = contentType, Refresh = refresh, Resource = resource, Referrer = shownReferrer, Headers = response.Headers, Timing = request.TimingRecord };
         }
         finally
         {
@@ -1030,10 +1161,18 @@ public sealed partial class Navigable
         // A window that goes to another origin loses its name (HTML "update the session history with the new entry").
         // about:blank takes its creator's origin (HTML §7.1.1); every other URL has its own.
         var context = new ScriptingContext(_host, response.Url, document, inherits ? creator : null, agent, this);
+        context.NavigatedBy(response.Timing, kind switch
+        {
+            NavigationKind.Reload => Timing.NavigationTimingType.Reload,
+            NavigationKind.Traverse => Timing.NavigationTimingType.BackForward,
+            _ => Timing.NavigationTimingType.Navigate,
+        });
         if (response.Url.Scheme == "about" && creator?.DocumentObject is { } creating)
         {
             context.FallbackBaseUrl = creating.BaseUrl;
         }
+
+        old.LeftName = Name;
 
         // A top-level window that goes to another origin loses its name (HTML "update the session history with the new entry").
         if (Parent is null && !_initialBlank && !OriginAccess.SameOrigin(context, old))
@@ -1069,41 +1208,79 @@ public sealed partial class Navigable
         _loading?.Done.TrySetResult(new NavigationResult(NavigationOutcome.Superseded, old.DocumentUrl, _loading.Status));
         _loading = null;
 
+        // HTML "create and initialize a Document object": the initial about:blank gives its Window to a document of its own origin. The markup
+        // a javascript: URL returns keeps the window too.
+        bool sameWindow = pending.Request.Url.Scheme == "javascript" || (_initialBlank && OriginAccess.SameOrigin(old, context));
+
+        // A document that is left for another in a new entry, or by going back or forward, may be kept to come back to.
+        SessionHistoryEntry leaving = History.At(this, History.Index);
+        bool keep = kind is NavigationKind.Push or NavigationKind.Traverse && MayKeep(old);
+
         // Unload the old document (HTML §7.4.? "unload a document"): pagehide, then unload, then its loop and timers end.
         _unloading = true;
         try
         {
-            UnloadDocument(old);
+            if (keep)
+            {
+                keep = Keep(old, leaving, context);
+            }
+            else
+            {
+                UnloadDocument(old);
+            }
         }
         finally
         {
             _unloading = false;
         }
 
+        bool fromInitialBlank = _initialBlank;
         _initialBlank = false;
 
         // The history step (HTML §7.4.6.2 "update the session history with the new entry").
         UrlRecord entryUrl = UrlParser.Parse(response.Url.AbsoluteUri, null) ?? throw new InvalidOperationException("The response URL is not a URL.");
         SessionHistoryEntry current = History.At(this, History.Index);
+        if (old.ReferrerPolicy is "no-referrer" or "origin")
+        {
+            foreach (SessionHistoryEntry entry in History.Of(this))
+            {
+                entry.HidesUrl |= entry.DocumentId == old.DocumentId;
+            }
+        }
+
+        Html.SerializedValue? apiState = pending.Request.NavigationState;
+        string origin = context.OriginString;
         switch (kind)
         {
             case NavigationKind.Replace:
-                History.Replace(this, History.Index, new SessionHistoryEntry(entryUrl, null, current.ScrollRestoration, context.DocumentId));
+                History.Replace(this, History.Index, new SessionHistoryEntry(entryUrl, null, current.ScrollRestoration, context.DocumentId) { Origin = origin, NavigationState = apiState });
                 break;
             case NavigationKind.Reload:
                 History.Repopulate(current.DocumentId, context.DocumentId);
-                History.Replace(this, History.Index, new SessionHistoryEntry(entryUrl, current.State, current.ScrollRestoration, context.DocumentId) { Resource = current.Resource });
+                var reloaded = new SessionHistoryEntry(entryUrl, current.State, current.ScrollRestoration, context.DocumentId) { Resource = current.Resource, Origin = origin, NavigationState = apiState };
+                reloaded.Continue(current);
+                History.Replace(this, History.Index, reloaded);
                 break;
             case NavigationKind.Traverse:
                 History.Index = Math.Min(pending.Target, History.Entries.Count - 1);
                 SessionHistoryEntry target = History.At(this, History.Index);
                 History.Repopulate(target.DocumentId, context.DocumentId);
-                History.Replace(this, History.Index, new SessionHistoryEntry(entryUrl, target.State, target.ScrollRestoration, context.DocumentId) { Resource = target.Resource });
+                var returned = new SessionHistoryEntry(entryUrl, target.State, target.ScrollRestoration, context.DocumentId) { Resource = target.Resource, Origin = origin };
+                returned.Continue(target);
+                History.Replace(this, History.Index, returned);
                 break;
             default:
-                History.Push(this, new SessionHistoryEntry(entryUrl, null, ScrollRestoration.Auto, context.DocumentId));
+                History.Push(this, new SessionHistoryEntry(entryUrl, null, ScrollRestoration.Auto, context.DocumentId) { Origin = origin, NavigationState = apiState });
                 break;
         }
+
+        context.ActivatedBy = (current, fromInitialBlank, kind switch
+        {
+            NavigationKind.Reload => Html.NavigationType.Reload,
+            NavigationKind.Traverse => Html.NavigationType.Traverse,
+            NavigationKind.Replace => Html.NavigationType.Replace,
+            _ => Html.NavigationType.Push,
+        }, History.At(this, History.Index));
 
         // A reload or traversal keeps what its entry had; a new or replaced entry takes this response's request.
         if (response.Resource is { } resource)
@@ -1113,7 +1290,14 @@ public sealed partial class Navigable
         }
 
         _active = context;
-        Retarget(context, old.Agent);
+        Retarget(context, old, sameWindow);
+        if (keep)
+        {
+            DocumentKept?.Invoke(old);
+        }
+
+        PruneKept();
+        context.NoStore = response.Headers.Any(h => h.Key.Equals("Cache-Control", StringComparison.OrdinalIgnoreCase) && h.Value.Contains("no-store", StringComparison.OrdinalIgnoreCase));
 
         _pending = null;
         pending.Status = response.Status;

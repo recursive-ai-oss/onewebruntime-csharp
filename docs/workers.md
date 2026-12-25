@@ -13,7 +13,13 @@ Dedicated and shared workers (HTML §10), module workers, `importScripts`, and t
   the worker is constructed. No MIME check is made on worker scripts (HTML checks the status only).
 - **Messages.** `Worker.postMessage` and the worker's `postMessage` use an implicit `MessagePort` pair; ports live in `PortState`, entangled
   across threads and delivered on the owning loop. Structured clone and transfer (`ArrayBuffer`, `MessagePort`) apply; a transfer list that
-  holds anything else is a `DataCloneError`. `BroadcastChannel` reaches workers of the same storage key.
+  holds anything else (`ImageBitmap` apart, below) is a `DataCloneError`. `BroadcastChannel` reaches workers of the same storage key.
+- **Delivery starts** when the worker's script has run; for a module worker, when its static import graph has been fetched and evaluated as
+  far as the first top-level `await`. What was posted earlier waits. A listener added after that `await` misses it, as the specification says.
+- **Bitmaps.** An `ImageBitmap` is cloned as a copy of its pixels; a transferred one moves and is closed at the sender, so no two threads
+  write one surface. A closed bitmap, or one with another origin's pixels, is a `DataCloneError`, as is storing one.
+- **Fonts.** `self.fonts.delete()` and `clear()` take a font out of the worker's canvas text. `document.fonts` cannot yet: the renderer
+  has no way to unregister a font, so a page's text keeps a face it deleted.
 - **Shared workers** are matched on (storage key, URL, name) per host storage; each connecting client gets its own port and a `connect`
   event (`data` is `""`, `source` and `ports[0]` are the new port). Errors of a shared worker stay in the worker; only a failed load
   fires `error` at the `SharedWorker`.

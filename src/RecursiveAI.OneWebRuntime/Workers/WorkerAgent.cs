@@ -91,7 +91,8 @@ internal sealed class WorkerAgent : IDisposable
     private readonly WebHost _host;
     private readonly WorkerSpec _spec;
     private readonly IResourceResolver _contextResolver;
-    private readonly IResourceResolver _resolver;
+    // The creator's resolver, for the worker's own script only: it is let go once that is asked for, as it holds the creator.
+    private IResourceResolver? _scriptResolver;
     private readonly Thread _thread;
     private readonly WorkerSynchronizationContext _sync = new();
     private readonly CancellationTokenSource _stop = new();
@@ -135,13 +136,12 @@ internal sealed class WorkerAgent : IDisposable
         internal readonly Dictionary<(string StorageKey, string Url, string Name), WorkerAgent> Agents = [];
     }
 
-    private WorkerAgent(WebHost host, WorkerSpec spec, PreloadedBody? preloaded, PortState? insideState)
+    private WorkerAgent(WebHost host, IResourceResolver creator, WorkerSpec spec, PreloadedBody? preloaded, PortState? insideState)
     {
         _host = host;
-        _resolver = preloaded is null ? host.Resolver : new PreloadedResolver(host.Resolver, preloaded);
+        _scriptResolver = preloaded is null ? creator : new PreloadedResolver(creator, preloaded);
         // The worker's own loads are judged by its own policies, not by those of the document that made it.
-        IResourceResolver unwrapped = host.Resolver is Fetch.PolicyResolver shared ? shared.Inner : host.Resolver;
-        _contextResolver = preloaded is null ? unwrapped : new PreloadedResolver(unwrapped, preloaded);
+        _contextResolver = preloaded is null ? host.Resolver : new PreloadedResolver(host.Resolver, preloaded);
         _spec = spec;
         _insideState = insideState;
         _thread = new Thread(Main, StackBytes) { IsBackground = true, Name = "OneWebRuntime worker " + spec.Name };
@@ -181,9 +181,9 @@ internal sealed class WorkerAgent : IDisposable
     }
 
     /// <summary>Starts a dedicated worker. <paramref name="insideState"/> is the worker end of the implicit port pair.</summary>
-    internal static WorkerAgent StartDedicated(WebHost host, WorkerSpec spec, PreloadedBody? preloaded, PortState insideState, HtmlEventLoop ownerLoop, EventTarget workerObject)
+    internal static WorkerAgent StartDedicated(WebHost host, IResourceResolver creator, WorkerSpec spec, PreloadedBody? preloaded, PortState insideState, HtmlEventLoop ownerLoop, EventTarget workerObject)
     {
-        var agent = new WorkerAgent(host, spec, preloaded, insideState);
+        var agent = new WorkerAgent(host, creator, spec, preloaded, insideState);
         agent.AddClient(ownerLoop, workerObject);
         agent.Start();
         return agent;
@@ -193,7 +193,7 @@ internal sealed class WorkerAgent : IDisposable
     /// The shared worker for (<paramref name="storageKey"/>, URL, name) that is still open, or a new one (HTML §10.2.4 SharedWorker constructor steps 10-13),
     /// and a connection from the client whose port end is <paramref name="clientPort"/>.
     /// </summary>
-    internal static WorkerAgent ConnectShared(WebHost host, WorkerSpec spec, PreloadedBody? preloaded, string storageKey, PortState clientPort, HtmlEventLoop ownerLoop, EventTarget sharedWorkerObject)
+    internal static WorkerAgent ConnectShared(WebHost host, IResourceResolver creator, WorkerSpec spec, PreloadedBody? preloaded, string storageKey, PortState clientPort, HtmlEventLoop ownerLoop, EventTarget sharedWorkerObject)
     {
         SharedRegistry registry = Registries.GetValue(host.Storage, static _ => new SharedRegistry());
         (string, string, string) key = (storageKey, spec.Url.AbsoluteUri, spec.Name);
@@ -203,7 +203,7 @@ internal sealed class WorkerAgent : IDisposable
         {
             if (!registry.Agents.TryGetValue(key, out WorkerAgent? existing) || !existing.TryAddClient(ownerLoop, sharedWorkerObject))
             {
-                existing = new WorkerAgent(host, spec, preloaded, null) { _registry = registry, _registryKey = key };
+                existing = new WorkerAgent(host, creator, spec, preloaded, null) { _registry = registry, _registryKey = key };
                 existing.AddClient(ownerLoop, sharedWorkerObject);
                 registry.Agents[key] = existing;
                 created = true;
@@ -483,6 +483,8 @@ internal sealed class WorkerAgent : IDisposable
 
         context?.TerminateWorkers();
         context?.Timers.ClearAll();
+        context?.Disconnect();
+        context?.Lifetime.End();
         _stop.Cancel();
         Dispose();
     }
@@ -502,6 +504,7 @@ internal sealed class WorkerAgent : IDisposable
 
         if (_spec.IsModule && !_spec.Refused)
         {
+            _scriptResolver = null;
             context.Modules.SetEntryOptions(_spec.Url, new ModuleFetchOptions { CrossOrigin = _spec.Credentials == "include" ? "use-credentials" : "anonymous" });
             RunWorker(context, null);
             return;
@@ -517,7 +520,8 @@ internal sealed class WorkerAgent : IDisposable
         };
         Task<FetchedText> fetch = _spec.Refused
             ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the worker."))
-            : ScriptFetcher.FetchTextAsync(_resolver, request, _stop.Token).AsTask();
+            : ScriptFetcher.FetchTextAsync(_scriptResolver!, request, _stop.Token).AsTask();
+        _scriptResolver = null;
         _ = fetch.ContinueWith(
             static (task, state) =>
             {
@@ -583,20 +587,35 @@ internal sealed class WorkerAgent : IDisposable
         {
             // A script that does not parse never runs: the worker object gets a plain event named error, not an ErrorEvent (HTML §10.2.5 step 14.1
             // treats it as a failed fetch of a valid script; observed in Chrome).
-            if (RecursiveAI.OneEcma.Syntax.JsParser.Parse(classicSource, new RecursiveAI.OneEcma.Syntax.ParseOptions { FileName = context.DocumentUrl.AbsoluteUri }).HasErrors)
+            // One parse says whether it does and is what runs. Null when preparing failed: the text is then run as it is.
+            string name = context.DocumentUrl.AbsoluteUri;
+            PreparedSource? prepared = context.PreparedScripts is { } cache
+                ? cache.Load(name, classicSource, isModule: false, ahead: false).Value
+                : PreparedSource.Script(classicSource, name);
+            if (prepared is { HasErrors: true })
             {
                 FailLoad();
                 return;
             }
 
-            context.RunClassicScript(classicSource, context.DocumentUrl.AbsoluteUri);
+            context.RunClassicScript(classicSource, name, prepared);
         }
         else
         {
+            // A module's imports arrive later, and messages and connections wait for them: delivered now they would find no listener. The
+            // queue starts once the graph has run as far as its first await (HTML "run a worker"), not when a top-level await ends.
+            context.Modules.GraphRun += () => Release(context);
             StartModule(context);
+            return;
         }
 
-        dedicated?.InsidePort?.Start();
+        Release(context);
+    }
+
+    // Lets the worker's queue start delivering, on the worker's thread. Calling it again changes nothing.
+    private void Release(ScriptingContext context)
+    {
+        (context.WorkerGlobal as DedicatedWorkerGlobalScope)?.InsidePort?.Start();
         List<PortState> connects;
         lock (_gate)
         {
@@ -619,6 +638,8 @@ internal sealed class WorkerAgent : IDisposable
             JsPromise? tracked = context.Realm.Js.AsPromise(promise);
             tracked?.OnSettled((state, value) =>
             {
+                // A graph that had nothing to fetch, or could not be linked, is settled without GraphRun.
+                Release(context);
                 if (state != JsPromiseState.Rejected)
                 {
                     return;
@@ -639,6 +660,7 @@ internal sealed class WorkerAgent : IDisposable
         catch (Exception e) when (e is JsException or JsLimitException)
         {
             context.Loop.ReportException(ErrorReport.FromException(e));
+            Release(context);
         }
     }
 

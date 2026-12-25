@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -51,7 +52,7 @@ public sealed class EmbeddedAssetResolver : IResourceResolver
                 {
                     StatusText = "OK",
                     FinalUrl = url,
-                    Headers = [new KeyValuePair<string, string>("Content-Type", asset.ContentType)],
+                    Headers = [new("Content-Type", asset.ContentType), new("Content-Length", asset.Content.Length.ToString(CultureInfo.InvariantCulture))],
                 };
                 return ValueTask.FromResult(response);
             }

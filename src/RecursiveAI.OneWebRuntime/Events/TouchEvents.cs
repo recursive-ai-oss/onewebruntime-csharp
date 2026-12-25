@@ -62,15 +62,15 @@ public partial class Touch
             return null;
         }
 
-        ILayoutProvider? layout = host.Services.Provider;
+        (double scrollX, double scrollY) = host.Services.Provider?.ScrollOffsetAsShown ?? default;
         IInputLayout? input = host.InputLayout;
         return new Touch
         {
             _host = host,
             _target = target,
             Point = point,
-            _pageX = point.ClientX + (layout?.ViewportScrollX ?? 0),
-            _pageY = point.ClientY + (layout?.ViewportScrollY ?? 0),
+            _pageX = point.ClientX + scrollX,
+            _pageY = point.ClientY + scrollY,
             _screenX = point.ClientX + (input?.ScreenOffsetX ?? 0),
             _screenY = point.ClientY + (input?.ScreenOffsetY ?? 0),
             // Touch Events: the radius is half the contact's width and height.

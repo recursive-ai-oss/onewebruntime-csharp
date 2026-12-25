@@ -12,6 +12,7 @@ internal static partial class Registry
     internal static void RegisterUrl()
     {
         global::RecursiveAI.OneWebRuntime.Js.Register("URL", global::RecursiveAI.OneWebRuntime.Url.URL.OwrCreateURL);
+        global::RecursiveAI.OneWebRuntime.Js.Register("URLPattern", global::RecursiveAI.OneWebRuntime.Url.URLPattern.OwrCreateURLPattern);
         global::RecursiveAI.OneWebRuntime.Js.Register("URLSearchParams", global::RecursiveAI.OneWebRuntime.Url.URLSearchParams.OwrCreateURLSearchParams);
     }
 }

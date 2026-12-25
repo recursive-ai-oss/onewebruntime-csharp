@@ -25,6 +25,9 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Permissions.Permissions Permissions => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerNavigator.Permissions");
 
+    /// <summary>The IDL attribute <c>deviceMemory</c> (read-only).</summary>
+    public virtual partial double DeviceMemory { get; }
+
     /// <summary>The IDL attribute <c>appCodeName</c> (read-only).</summary>
     public virtual partial string AppCodeName { get; }
 
@@ -67,8 +70,17 @@ public partial class WorkerNavigator : RecursiveAI.OneWebRuntime.PlatformObject
     /// <summary>The IDL attribute <c>hardwareConcurrency</c> (read-only).</summary>
     public virtual partial ulong HardwareConcurrency { get; }
 
+    /// <summary>The IDL attribute <c>connection</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Device.NetworkInformation Connection { get; }
+
     /// <summary>The IDL attribute <c>storage</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Storage.StorageManager Storage { get; }
+
+    /// <summary>The IDL attribute <c>userAgentData</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData UserAgentData { get; }
+
+    /// <summary>The IDL attribute <c>locks</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Locks.LockManager Locks { get; }
 
     /// <summary>The IDL operation <c>taintEnabled</c>.</summary>
     public virtual partial bool TaintEnabled();

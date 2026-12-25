@@ -6,6 +6,12 @@ using RecursiveAI.OneHtml.Mutation;
 namespace RecursiveAI.OneWebRuntime.Host;
 
 // A layout provider whose renderer keeps the document's styles: script reads those, so that the document computes no second set.
+internal interface IMediaControlsLayout
+{
+    /// <summary>Whether a viewport point is on the built-in controls drawn for a video or audio element.</summary>
+    bool IsOnMediaControls(MutableNode media, double x, double y);
+}
+
 internal interface IStyleLayout
 {
     // The styles as of the document's current state (its edits, media and form state), and element's node in the tree they are of.

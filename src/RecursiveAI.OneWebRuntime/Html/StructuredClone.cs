@@ -52,6 +52,13 @@ internal sealed record SerializedFileList(List<SerializedFile> Files) : Serializ
 
 internal sealed record SerializedForeign(object Payload) : SerializedValue;
 
+/// <summary>An <see cref="ImageBitmap"/>'s pixels; <paramref name="Moved"/> when it was transferred, so the one receiver takes the surface itself.</summary>
+internal sealed record SerializedImageBitmap(Host.ICanvasSurface Surface, bool Moved) : SerializedValue
+{
+    // A transferred surface goes to its receiver; a copied message may be read by several, on threads of their own.
+    internal ImageBitmap Receive() => ImageBitmap.Create(Moved ? Surface : Surface.Clone());
+}
+
 /// <summary>A [Serializable] platform object other than the file types: its tag and the bytes of <see cref="PlatformCloneState"/>.</summary>
 internal sealed record SerializedPlatform(string Tag, byte[] Payload) : SerializedValue;
 
@@ -79,7 +86,7 @@ internal sealed class StructuredSerializer
         {
             foreach (object t in transfer)
             {
-                if (t is not (byte[] or Memory<byte>) && host?.IsTransferable(t) != true)
+                if (t is not (byte[] or Memory<byte> or ImageBitmap { Transferable: true }) && host?.IsTransferable(t) != true)
                 {
                     throw Error("Value not transferable");
                 }
@@ -279,6 +286,19 @@ internal sealed class StructuredSerializer
                     return record;
                 }
 
+            case ImageBitmap bitmap:
+                {
+                    // HTML, ImageBitmap serialization and transfer steps: neither a closed bitmap nor one with another origin's pixels may
+                    // leave. One is not stored either.
+                    if (!bitmap.Transferable || ForStorage)
+                    {
+                        throw Error("The ImageBitmap cannot be cloned");
+                    }
+
+                    bool moved = _transfer.Contains(bitmap);
+                    return Remember(value, new SerializedImageBitmap(moved ? bitmap.Surface! : bitmap.Surface!.Clone(), moved));
+                }
+
             case Delegate:
                 throw Error("A function could not be cloned");
         }
@@ -384,6 +404,8 @@ internal sealed class StructuredDeserializer
                     return new Streams.ByteView(buffer, v.ByteOffset, v.ByteLength, v.ElementSize);
                 }
 
+            case SerializedImageBitmap image:
+                return Remember(record, image.Receive());
             case SerializedBlob b:
                 return Remember(record, new Blob(b.Bytes, b.Type));
             case SerializedFile f:
@@ -508,8 +530,21 @@ internal sealed class NullKey
 internal static class StructuredClone
 {
     /// <summary>StructuredSerializeWithTransfer (§2.7.2): serializes and returns the record; the buffers in <paramref name="transfer"/> move instead of copying.</summary>
-    internal static SerializedValue Serialize(object? value, IEnumerable<object>? transfer = null, IForeignCloneHost? host = null) =>
-        new StructuredSerializer(host, transfer).Serialize(value);
+    internal static SerializedValue Serialize(object? value, IEnumerable<object>? transfer = null, IForeignCloneHost? host = null)
+    {
+        var serializer = new StructuredSerializer(host, transfer);
+        SerializedValue record = serializer.Serialize(value);
+        // Transferred bitmaps are detached once the whole value has serialized, whether or not it refers to them (§2.7.2).
+        foreach (object t in serializer.TransferList)
+        {
+            if (t is ImageBitmap bitmap)
+            {
+                bitmap.Detach();
+            }
+        }
+
+        return record;
+    }
 
     /// <summary>StructuredDeserialize.</summary>
     internal static object? Deserialize(SerializedValue record, IForeignCloneHost? host = null, IReadOnlyDictionary<PortState, MessagePort>? ports = null) =>

@@ -14,14 +14,36 @@ public sealed partial class ScriptingContext
     // Never disposed: TerminateScript may be called from any thread at any time.
     private readonly CancellationTokenSource _terminated = new();
 
+    // Cancelled once the document's script has ended for good.
+    internal CancellationToken Terminated => _terminated.Token;
+
+    // Cancelled when the document ends: by TerminateScript, when it is discarded, or with the document that embeds it. The layout
+    // provider gives it to every call into the renderer that can take long. Never disposed, as above.
+    private readonly CancellationTokenSource _layoutStop = new();
+    private CancellationTokenRegistration _embedderStop;
+
+    internal CancellationToken LayoutStop => _layoutStop.Token;
+
+    // A frame's layout also ends with the layout of the document around it.
+    private void StopLayoutWith(ScriptingContext embedder) =>
+        _embedderStop = embedder.LayoutStop.UnsafeRegister(static s => ((CancellationTokenSource)s!).Cancel(), _layoutStop);
+
+    private void StopLayout()
+    {
+        _embedderStop.Dispose();
+        _layoutStop.Cancel();
+    }
+
     /// <summary>
     /// Ends this document's script for good, from any thread: a host closing a page calls it. A pending dialog is abandoned, running script
-    /// stops, and nothing of the document runs again. Workers are not touched (<see cref="TerminateWorkers"/>, on the loop thread).
+    /// stops, and nothing of the document runs again. Its layout, and that of its frames, stops too: one under way is left
+    /// unfinished, and queries answer as for a document without layout. Workers are not touched (<see cref="TerminateWorkers"/>, on the loop thread).
     /// </summary>
     public void TerminateScript()
     {
         // The engine first, so script woken by the cancellation is already stopped.
         Engine.Terminate();
+        _layoutStop.Cancel();
         _terminated.Cancel();
     }
 
@@ -129,7 +151,7 @@ public sealed partial class ScriptingContext
 
     internal ScriptDialogAnswer ShowDialog(ScriptDialogKind kind, string message, string defaultValue)
     {
-        if (_host.Dialogs is not { } handler || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0)
+        if (_host.Dialogs is not { } handler || LeftBehind || _terminated.IsCancellationRequested || DialogsBlocked > 0 || (Sandbox & Navigation.SandboxFlags.Modals) != 0)
         {
             return default;
         }

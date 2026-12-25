@@ -89,9 +89,17 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Timing.Performance>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "performance"));
 
+    /// <summary>The IDL attribute <c>scheduler</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "scheduler"));
+
     /// <summary>The IDL attribute <c>caches</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Workers.CacheStorage>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "caches"));
+
+    /// <summary>The IDL attribute <c>trustedTypes</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "trustedTypes"));
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }

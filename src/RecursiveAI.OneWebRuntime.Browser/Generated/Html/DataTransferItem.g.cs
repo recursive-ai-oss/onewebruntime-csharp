@@ -28,7 +28,7 @@ public partial class DataTransferItem : RecursiveAI.OneWebRuntime.PlatformObject
 
     /// <summary>The IDL operation <c>getAsString</c>.</summary>
     public virtual partial void GetAsString(FunctionStringCallback? callback);
-    public virtual partial void GetAsString(FunctionStringCallback? callback) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "getAsString", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback) });
+    public virtual partial void GetAsString(FunctionStringCallback? callback) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "getAsString", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToStr(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)))) : null) });
 
     /// <summary>The IDL operation <c>getAsFile</c>.</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Files.File? GetAsFile();

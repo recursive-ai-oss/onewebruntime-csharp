@@ -1,0 +1,11 @@
+// Hand-written, kept by fetch-idl.sh (*-stand-in.idl): stands in for the TrustedTypePolicy of trusted-types.idl.
+
+// Trusted Types: the policy, with createScript returning a string. The script engine has no way to let eval run a TrustedScript object
+// (HostGetCodeForEval), so a page's eval(policy.createScript(code)) would silently do nothing. createParserOptions is left out.
+[Exposed=(Window,Worker)]
+interface TrustedTypePolicy {
+    readonly attribute DOMString name;
+    TrustedHTML createHTML(DOMString input, any... arguments);
+    DOMString createScript(DOMString input, any... arguments);
+    TrustedScriptURL createScriptURL(DOMString input, any... arguments);
+};

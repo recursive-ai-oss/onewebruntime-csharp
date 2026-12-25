@@ -37,12 +37,13 @@ internal static class DocumentJs
         Binder.Attribute(realm, iface, "doctype", self => (((Document)self.Target).Doctype is { } x1 ? Out.Platform(realm, x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "documentElement", self => (((Document)self.Target).DocumentElement is { } x2 ? Out.Platform(realm, x2) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "rootElement", self => (((Document)self.Target).RootElement is { } x3 ? Out.Platform(realm, x3) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "scrollingElement", self => (((Document)self.Target).ScrollingElement is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "activeViewTransition", self => (((Document)self.Target).ActiveViewTransition is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "scrollingElement", self => (((Document)self.Target).ScrollingElement is { } x5 ? Out.Platform(realm, x5) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "fullscreenEnabled", self => Out.Bool(((Document)self.Target).FullscreenEnabled), null, JsExtendedAttributes.LenientSetter);
         Binder.Attribute(realm, iface, "fullscreen", self => Out.Bool(((Document)self.Target).Fullscreen), null, JsExtendedAttributes.Unscopable | JsExtendedAttributes.LenientSetter);
         Binder.Attribute(realm, iface, "onfullscreenchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenchange", value));
         Binder.Attribute(realm, iface, "onfullscreenerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenerror"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "fullscreenerror", value));
-        Binder.Attribute(realm, iface, "location", self => (((Document)self.Target).Location is { } x5 ? Out.Platform(realm, x5) : JsValue.Null), (self, value) => { var target = (((Document)self.Target).Location is { } x5 ? Out.Platform(realm, x5) : JsValue.Null); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
+        Binder.Attribute(realm, iface, "location", self => (((Document)self.Target).Location is { } x6 ? Out.Platform(realm, x6) : JsValue.Null), (self, value) => { var target = (((Document)self.Target).Location is { } x6 ? Out.Platform(realm, x6) : JsValue.Null); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
         Binder.Attribute(realm, iface, "domain", self => Out.Str(((Document)self.Target).Domain), (self, value) => ((Document)self.Target).Domain = Conv.UsvString(new Arg(realm, "Document.Domain", "Domain { set; }", "domain"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "referrer", self => Out.Str(((Document)self.Target).Referrer), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "cookie", self => Out.Str(((Document)self.Target).Cookie), (self, value) => ((Document)self.Target).Cookie = Conv.UsvString(new Arg(realm, "Document.Cookie", "Cookie { set; }", "cookie"), value), JsExtendedAttributes.None);
@@ -50,16 +51,16 @@ internal static class DocumentJs
         Binder.Attribute(realm, iface, "readyState", self => Out.Str(global::RecursiveAI.OneWebRuntime.Html.DocumentReadyStateExtensions.ToIdlString(((Document)self.Target).ReadyState)), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "title", self => Out.Str(((Document)self.Target).Title), (self, value) => ((Document)self.Target).Title = Conv.DomString(new Arg(realm, "Document.Title", "Title { set; }", "title"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "dir", self => Out.Str(((Document)self.Target).Dir), (self, value) => ((Document)self.Target).Dir = Conv.DomString(new Arg(realm, "Document.Dir", "Dir { set; }", "dir"), value), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "body", self => (((Document)self.Target).Body is { } x6 ? Out.Platform(realm, x6) : JsValue.Null), (self, value) => ((Document)self.Target).Body = (value.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Html.HTMLElement?) : (global::RecursiveAI.OneWebRuntime.Html.HTMLElement?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Html.HTMLElement>(new Arg(realm, "Document.Body", "Body { set; }", "body"), value, global::RecursiveAI.OneWebRuntime.Html.HTMLElementJs.Brand)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "head", self => (((Document)self.Target).Head is { } x7 ? Out.Platform(realm, x7) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "body", self => (((Document)self.Target).Body is { } x7 ? Out.Platform(realm, x7) : JsValue.Null), (self, value) => ((Document)self.Target).Body = (value.IsNullish ? default(global::RecursiveAI.OneWebRuntime.Html.HTMLElement?) : (global::RecursiveAI.OneWebRuntime.Html.HTMLElement?)Conv.Interface<global::RecursiveAI.OneWebRuntime.Html.HTMLElement>(new Arg(realm, "Document.Body", "Body { set; }", "body"), value, global::RecursiveAI.OneWebRuntime.Html.HTMLElementJs.Brand)), JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "head", self => (((Document)self.Target).Head is { } x8 ? Out.Platform(realm, x8) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "images", self => Out.Platform(realm, ((Document)self.Target).Images), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "embeds", self => Out.Platform(realm, ((Document)self.Target).Embeds), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "plugins", self => Out.Platform(realm, ((Document)self.Target).Plugins), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "links", self => Out.Platform(realm, ((Document)self.Target).Links), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "forms", self => Out.Platform(realm, ((Document)self.Target).Forms), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "scripts", self => Out.Platform(realm, ((Document)self.Target).Scripts), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "currentScript", self => (((Document)self.Target).CurrentScript is { } x8 ? JsUnions.O4(realm, x8) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "defaultView", self => (((Document)self.Target).DefaultView is { } x9 ? Out.Platform(realm, x9) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "currentScript", self => (((Document)self.Target).CurrentScript is { } x9 ? JsUnions.O4(realm, x9) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "defaultView", self => (((Document)self.Target).DefaultView is { } x10 ? Out.Platform(realm, x10) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "designMode", self => Out.Str(((Document)self.Target).DesignMode), (self, value) => ((Document)self.Target).DesignMode = Conv.DomString(new Arg(realm, "Document.DesignMode", "DesignMode { set; }", "designMode"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hidden", self => Out.Bool(((Document)self.Target).Hidden), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "visibilityState", self => Out.Str(global::RecursiveAI.OneWebRuntime.Html.DocumentVisibilityStateExtensions.ToIdlString(((Document)self.Target).VisibilityState)), null, JsExtendedAttributes.None);
@@ -73,18 +74,21 @@ internal static class DocumentJs
         Binder.Attribute(realm, iface, "anchors", self => Out.Platform(realm, ((Document)self.Target).Anchors), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "applets", self => Out.Platform(realm, ((Document)self.Target).Applets), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "all", self => Out.Platform(realm, ((Document)self.Target).All), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "pictureInPictureEnabled", self => Out.Bool(((Document)self.Target).PictureInPictureEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onpointerlockchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockchange", value));
         Binder.Attribute(realm, iface, "onpointerlockerror", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockerror"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "pointerlockerror", value));
+        Binder.Attribute(realm, iface, "prerendering", self => Out.Bool(((Document)self.Target).Prerendering), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "onprerenderingchange", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "prerenderingchange"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "prerenderingchange", value));
         Binder.Attribute(realm, iface, "timeline", self => Out.Platform(realm, ((Document)self.Target).Timeline), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "fonts", self => Out.Platform(realm, ((Document)self.Target).Fonts), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "customElementRegistry", self => (((Document)self.Target).CustomElementRegistry is { } x10 ? Out.Platform(realm, x10) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "customElementRegistry", self => (((Document)self.Target).CustomElementRegistry is { } x11 ? Out.Platform(realm, x11) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "styleSheets", self => Out.Platform(realm, ((Document)self.Target).StyleSheets), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "adoptedStyleSheets", self => ObservableArrays.Get(realm, self.Target, "adoptedStyleSheets", "Document.AdoptedStyleSheets", "AdoptedStyleSheets[]", () => ((Document)self.Target).AdoptedStyleSheets, static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet x) => Out.Platform(r, x), static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), (self, value) => ((Document)self.Target).AdoptedStyleSheets = Conv.Sequence(new Arg(realm, "Document.AdoptedStyleSheets", "AdoptedStyleSheets { set; }", "adoptedStyleSheets"), value, static (Arg ea, JsValue ev) => Conv.Interface<global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheet>(ea, ev, global::RecursiveAI.OneWebRuntime.Cssom.CSSStyleSheetJs.Brand)), JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "fullscreenElement", self => (((Document)self.Target).FullscreenElement is { } x11 ? Out.Platform(realm, x11) : JsValue.Null), null, JsExtendedAttributes.LenientSetter);
-        Binder.Attribute(realm, iface, "activeElement", self => (((Document)self.Target).ActiveElement is { } x12 ? Out.Platform(realm, x12) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "fullscreenElement", self => (((Document)self.Target).FullscreenElement is { } x12 ? Out.Platform(realm, x12) : JsValue.Null), null, JsExtendedAttributes.LenientSetter);
+        Binder.Attribute(realm, iface, "activeElement", self => (((Document)self.Target).ActiveElement is { } x13 ? Out.Platform(realm, x13) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "children", self => Out.Platform(realm, ((Document)self.Target).Children), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "firstElementChild", self => (((Document)self.Target).FirstElementChild is { } x13 ? Out.Platform(realm, x13) : JsValue.Null), null, JsExtendedAttributes.None);
-        Binder.Attribute(realm, iface, "lastElementChild", self => (((Document)self.Target).LastElementChild is { } x14 ? Out.Platform(realm, x14) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "firstElementChild", self => (((Document)self.Target).FirstElementChild is { } x14 ? Out.Platform(realm, x14) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "lastElementChild", self => (((Document)self.Target).LastElementChild is { } x15 ? Out.Platform(realm, x15) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "childElementCount", self => Out.Number(((Document)self.Target).ChildElementCount), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.Attribute(realm, iface, "onauxclick", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick", value));
@@ -205,6 +209,7 @@ internal static class DocumentJs
         Binder.Operation(realm, iface, "createRange", 0, (self, args) => Op_createRange(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createNodeIterator", 1, (self, args) => Op_createNodeIterator(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "createTreeWalker", 1, (self, args) => Op_createTreeWalker(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "startViewTransition", 0, (self, args) => Op_startViewTransition(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "elementFromPoint", 2, (self, args) => Op_elementFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "elementsFromPoint", 2, (self, args) => Op_elementsFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "caretPositionFromPoint", 2, (self, args) => Op_caretPositionFromPoint(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -225,7 +230,10 @@ internal static class DocumentJs
         Binder.Operation(realm, iface, "clear", 0, (self, args) => Op_clear(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "captureEvents", 0, (self, args) => Op_captureEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releaseEvents", 0, (self, args) => Op_releaseEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "exitPictureInPicture", 0, (self, args) => Op_exitPictureInPicture(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "getSelection", 0, (self, args) => Op_getSelection(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "hasStorageAccess", 0, (self, args) => Op_hasStorageAccess(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
+        Binder.Operation(realm, iface, "requestStorageAccess", 0, (self, args) => Op_requestStorageAccess(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "getBoxQuads", 0, (self, args) => Op_getBoxQuads(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getElementById", 1, (self, args) => Op_getElementById(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getAnimations", 0, (self, args) => Op_getAnimations(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -655,6 +663,27 @@ internal static class DocumentJs
         }
     }
 
+    private static JsValue Op_startViewTransition(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Document)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Platform(realm, target.StartViewTransition());
+            }
+            case 1:
+            {
+            var a0 = new Arg(realm, "Document.StartViewTransition", "StartViewTransition(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>? callbackOptions)", "callbackOptions");
+            return Out.Platform(realm, target.StartViewTransition((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>?) : JsUnions.U7(a0, args[0]))));
+            }
+            default:
+                throw Binder.TooFew("Document.StartViewTransition", "StartViewTransition(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>? callbackOptions)", 0, n);
+        }
+    }
+
     private static JsValue Op_elementFromPoint(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Document)self!.Target;
@@ -667,7 +696,7 @@ internal static class DocumentJs
             {
             var a0 = new Arg(realm, "Document.ElementFromPoint", "ElementFromPoint(double x, double y)", "x");
             var a1 = new Arg(realm, "Document.ElementFromPoint", "ElementFromPoint(double x, double y)", "y");
-            return (target.ElementFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x15 ? Out.Platform(realm, x15) : JsValue.Null);
+            return (target.ElementFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x16 ? Out.Platform(realm, x16) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.ElementFromPoint", "ElementFromPoint(double x, double y)", 2, n);
@@ -705,14 +734,14 @@ internal static class DocumentJs
             {
             var a0 = new Arg(realm, "Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", "x");
             var a1 = new Arg(realm, "Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", "y");
-            return (target.CaretPositionFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x16 ? Out.Platform(realm, x16) : JsValue.Null);
+            return (target.CaretPositionFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1])) is { } x17 ? Out.Platform(realm, x17) : JsValue.Null);
             }
             case 3:
             {
             var a0 = new Arg(realm, "Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", "x");
             var a1 = new Arg(realm, "Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", "y");
             var a2 = new Arg(realm, "Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", "options");
-            return (target.CaretPositionFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1]), (args[2].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptionsJs.FromJs(a2, args[2]))) is { } x17 ? Out.Platform(realm, x17) : JsValue.Null);
+            return (target.CaretPositionFromPoint(Conv.Double(a0, args[0]), Conv.Double(a1, args[1]), (args[2].IsUndefined ? default(global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions?) : global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptionsJs.FromJs(a2, args[2]))) is { } x18 ? Out.Platform(realm, x18) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.CaretPositionFromPoint", "CaretPositionFromPoint(double x, double y, global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions? options)", 2, n);
@@ -803,7 +832,7 @@ internal static class DocumentJs
             var a0 = new Arg(realm, "Document.Open", "Open(string url, string name, string features)", "url");
             var a1 = new Arg(realm, "Document.Open", "Open(string url, string name, string features)", "name");
             var a2 = new Arg(realm, "Document.Open", "Open(string url, string name, string features)", "features");
-            return (target.Open(Conv.UsvString(a0, args[0]), Conv.DomString(a1, args[1]), Conv.DomString(a2, args[2])) is { } x18 ? Out.Platform(realm, x18) : JsValue.Null);
+            return (target.Open(Conv.UsvString(a0, args[0]), Conv.DomString(a1, args[1]), Conv.DomString(a2, args[2])) is { } x19 ? Out.Platform(realm, x19) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.Open", "Open(string? unused1, string? unused2)", 0, n);
@@ -1077,6 +1106,22 @@ internal static class DocumentJs
         }
     }
 
+    private static JsValue Op_exitPictureInPicture(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Document)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.ExitPictureInPicture());
+            }
+            default:
+                throw Binder.TooFew("Document.ExitPictureInPicture", "ExitPictureInPicture()", 0, n);
+        }
+    }
+
     private static JsValue Op_getSelection(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Document)self!.Target;
@@ -1086,10 +1131,42 @@ internal static class DocumentJs
         {
             case 0:
             {
-            return (target.GetSelection() is { } x19 ? Out.Platform(realm, x19) : JsValue.Null);
+            return (target.GetSelection() is { } x20 ? Out.Platform(realm, x20) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.GetSelection", "GetSelection()", 0, n);
+        }
+    }
+
+    private static JsValue Op_hasStorageAccess(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Document)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.HasStorageAccess(), static (WebRealm r, bool x) => Out.Bool(x));
+            }
+            default:
+                throw Binder.TooFew("Document.HasStorageAccess", "HasStorageAccess()", 0, n);
+        }
+    }
+
+    private static JsValue Op_requestStorageAccess(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Document)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.RequestStorageAccess());
+            }
+            default:
+                throw Binder.TooFew("Document.RequestStorageAccess", "RequestStorageAccess()", 0, n);
         }
     }
 
@@ -1125,7 +1202,7 @@ internal static class DocumentJs
             case 1:
             {
             var a0 = new Arg(realm, "Document.GetElementById", "GetElementById(string elementId)", "elementId");
-            return (target.GetElementById(Conv.DomString(a0, args[0])) is { } x20 ? Out.Platform(realm, x20) : JsValue.Null);
+            return (target.GetElementById(Conv.DomString(a0, args[0])) is { } x21 ? Out.Platform(realm, x21) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.GetElementById", "GetElementById(string elementId)", 1, n);
@@ -1272,7 +1349,7 @@ internal static class DocumentJs
             case 1:
             {
             var a0 = new Arg(realm, "Document.QuerySelector", "QuerySelector(string selectors)", "selectors");
-            return (target.QuerySelector(Conv.DomString(a0, args[0])) is { } x21 ? Out.Platform(realm, x21) : JsValue.Null);
+            return (target.QuerySelector(Conv.DomString(a0, args[0])) is { } x22 ? Out.Platform(realm, x22) : JsValue.Null);
             }
             default:
                 throw Binder.TooFew("Document.QuerySelector", "QuerySelector(string selectors)", 1, n);

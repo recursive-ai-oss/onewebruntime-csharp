@@ -118,6 +118,8 @@ public sealed partial class ScriptingContext
         string nonce = Html.CspNonce.Of(Dom!, link) ?? string.Empty;
         Task<ModuleScript> fetch = Modules.StartFetch(url, type.Value, Modules.DocumentUrl, out _, nonce);
         Loop.BeginExternal();
+        // The preload ends in an event at the element, which may be in no tree and in no script's hands by then.
+        Dom.Node held = Dom!.Wrap(link)!;
         _ = fetch.ContinueWith(
             (task, _) =>
             {
@@ -132,6 +134,7 @@ public sealed partial class ScriptingContext
                             MakeCssModuleSheet(task.Result.Source!, url);
                         }
                         FireLinkEvent(link, ok ? "load" : "error");
+                        GC.KeepAlive(held);
                     });
                 }
                 finally

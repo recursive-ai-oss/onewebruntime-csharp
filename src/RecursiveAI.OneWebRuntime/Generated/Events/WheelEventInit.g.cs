@@ -18,4 +18,8 @@ public partial class WheelEventInit : MouseEventInit
     public uint DeltaMode { get; init; } = (uint)0;
     /// <summary>The dictionary member <c>momentum</c>.</summary>
     public bool Momentum { get; init; } = false;
+    /// <summary>The dictionary member <c>wheelDeltaX</c>.</summary>
+    public int WheelDeltaX { get; init; } = (int)0;
+    /// <summary>The dictionary member <c>wheelDeltaY</c>.</summary>
+    public int WheelDeltaY { get; init; } = (int)0;
 }

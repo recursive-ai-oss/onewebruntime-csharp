@@ -53,7 +53,8 @@ public partial class CloseEvent
 /// a channel that cannot send an empty close frame sends 1000.</para>
 /// <para>Threading: event-loop thread only.</para>
 /// </remarks>
-public partial class WebSocket
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The source has no timer or wait handle to release, and the document may go away at any time.")]
+public partial class WebSocket : Hosting.IPageConnection
 {
     private ushort _readyState = Connecting;
     private string _url = "";
@@ -62,12 +63,28 @@ public partial class WebSocket
     private ulong _bufferedAmount;
     private BinaryType _binaryType = BinaryType.Blob;
     private IWebSocketChannel? _channel;
-    private Action? _cancelConnect;
     private WebContext _context = null!;
     private readonly Queue<Outgoing> _outgoing = new();
     private bool _pumping;
     private bool _failRequested;
     private bool _closedEventSent;
+
+    // Teardown when the document goes away. _left ends this object's own waits at once, so that nothing under way holds the document;
+    // _io ends the channel's once what was queued has gone out. _gate settles who owns a channel that arrives as the document leaves,
+    // which may be on another thread.
+    private readonly CancellationTokenSource _left = new();
+    private const int GoingAway = 1001;
+    private static readonly TimeSpan s_closeLimit = TimeSpan.FromSeconds(10);
+    private readonly CancellationTokenSource _io = new();
+    private readonly Lock _gate = new();
+    private IWebSocketChannel? _held;
+    private bool _gone;
+    private Task? _sending;
+    private readonly CancellationTokenSource _connect = new();
+    private ushort _closeCode;
+    private string _closeReason = "";
+    private bool _suspended;
+    private IScheduler _timers = null!;
 
     private readonly record struct Outgoing(WebSocketMessage? Message, ulong Size, ushort CloseCode, string CloseReason);
 
@@ -131,6 +148,11 @@ public partial class WebSocket
         _url = parsed.Serialize();
         _origin = _context.Origin;
         Uri target = new(parsed.Serialize(excludeFragment: true), UriKind.Absolute);
+        if ((_context.Loop as Hosting.HtmlEventLoop)?.Owner is Hosting.ScriptingContext scripting)
+        {
+            _timers = scripting.Host.Scheduler ?? new SystemScheduler(scripting.Host.Clock);
+            scripting.TrackConnection(this);
+        }
         _ = RunAsync(target, subprotocols);
     }
 
@@ -183,11 +205,12 @@ public partial class WebSocket
             // WebSockets "fail the WebSocket connection" before the handshake finished.
             _readyState = Closing;
             _failRequested = true;
-            _cancelConnect?.Invoke();
+            _connect.Cancel();
             return;
         }
 
         _readyState = Closing;
+        (_closeCode, _closeReason) = (code ?? 1005, text);
         _outgoing.Enqueue(new Outgoing(null, 0, code ?? 1005, text));
         Pump();
     }
@@ -229,8 +252,6 @@ public partial class WebSocket
 
     private async Task RunAsync(Uri target, IReadOnlyList<string> subprotocols)
     {
-        using CancellationTokenSource connectCts = new();
-        _cancelConnect = connectCts.Cancel;
         IWebSocketChannel channel;
         try
         {
@@ -241,12 +262,48 @@ public partial class WebSocket
                 return;
             }
 
-            channel = await _context.Resolver.ConnectWebSocketAsync(target, subprotocols, _context.Origin == "null" ? null : _context.Origin, connectCts.Token).ConfigureAwait(false);
+            Task<IWebSocketChannel> connecting;
+            // A host that awaits without ConfigureAwait(false) must not be resumed on this loop: it takes nothing once the document is gone,
+            // and the connection would never be handed over to be closed.
+            SynchronizationContext? loop = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            try
+            {
+                connecting = _context.Resolver.ConnectWebSocketAsync(target, subprotocols, _context.Origin == "null" ? null : _context.Origin, _connect.Token).AsTask();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(loop);
+            }
+
+            try
+            {
+                channel = await connecting.WaitAsync(_left.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_left.IsCancellationRequested)
+            {
+                // The document left during the handshake: a connection that still arrives is closed.
+                _ = AbandonAsync(connecting, _timers);
+                return;
+            }
         }
         catch (Exception e) when (e is ResourceResolverException or OperationCanceledException or InvalidOperationException or System.IO.IOException)
         {
             await _context.SwitchToLoopAsync().ConfigureAwait(false);
             FailConnection();
+            return;
+        }
+
+        bool arrivedLate;
+        lock (_gate)
+        {
+            arrivedLate = _gone;
+            _held = arrivedLate ? null : channel;
+        }
+
+        if (arrivedLate)
+        {
+            await FinishAsync(channel, null, [new Outgoing(null, 0, GoingAway, "")], _timers).ConfigureAwait(false);
             return;
         }
 
@@ -275,13 +332,22 @@ public partial class WebSocket
             WebSocketMessage? message;
             try
             {
-                message = await channel.ReceiveAsync(CancellationToken.None).ConfigureAwait(false);
+                message = await channel.ReceiveAsync(_io.Token).AsTask().WaitAsync(_left.Token).ConfigureAwait(false);
+            }
+            catch (Exception) when (_left.IsCancellationRequested)
+            {
+                return;
             }
             catch (Exception e) when (e is ResourceResolverException or OperationCanceledException or InvalidOperationException or System.IO.IOException or ObjectDisposedException)
             {
                 await _context.SwitchToLoopAsync().ConfigureAwait(false);
                 ConnectionClosed(null, "", false);
                 await channel.DisposeAsync().ConfigureAwait(false);
+                return;
+            }
+
+            if (_gone)
+            {
                 return;
             }
 
@@ -334,14 +400,12 @@ public partial class WebSocket
 
             try
             {
-                if (item.Message is { } message)
-                {
-                    await channel.SendAsync(message, CancellationToken.None).ConfigureAwait(false);
-                }
-                else
-                {
-                    await channel.CloseAsync(item.CloseCode, item.CloseReason, CancellationToken.None).ConfigureAwait(false);
-                }
+                _sending = Transmit(channel, item, _io.Token);
+                await _sending.WaitAsync(_left.Token).ConfigureAwait(false);
+            }
+            catch (Exception) when (_left.IsCancellationRequested)
+            {
+                return;
             }
             catch (Exception e) when (e is ResourceResolverException or OperationCanceledException or InvalidOperationException or System.IO.IOException or ObjectDisposedException)
             {
@@ -353,6 +417,156 @@ public partial class WebSocket
 
             await _context.SwitchToLoopAsync().ConfigureAwait(false);
             _bufferedAmount -= Math.Min(_bufferedAmount, item.Size);
+        }
+    }
+
+    private static Task Transmit(IWebSocketChannel channel, Outgoing item, CancellationToken cancellationToken) => item.Message is { } message
+        ? channel.SendAsync(message, cancellationToken).AsTask()
+        : channel.CloseAsync(item.CloseCode, item.CloseReason, cancellationToken).AsTask();
+
+    bool Hosting.IPageConnection.IsOpen => _readyState != Closed;
+
+    // WebSockets "make disappear": no events at the page.
+    void Hosting.IPageConnection.Disappear()
+    {
+        _suspended = false;
+        if (LetGo())
+        {
+            _readyState = Closed;
+            _closedEventSent = true;
+        }
+    }
+
+    // A page kept for going back to holds no connection. As Chrome 156 does, the socket looks as it was left until the page is shown again,
+    // and then reports how it ended.
+    void Hosting.IPageConnection.Suspend()
+    {
+        if (_readyState != Closed)
+        {
+            _suspended = LetGo();
+        }
+    }
+
+    void Hosting.IPageConnection.Resume()
+    {
+        if (!_suspended)
+        {
+            return;
+        }
+
+        _suspended = false;
+        // A close() the page made itself is reported as it asked; anything else as a dropped connection.
+        bool asked = _readyState == Closing && !_failRequested;
+        _context.QueueTask(TaskSource.Networking, () => ConnectionClosed(asked ? _closeCode : (ushort)1006, asked ? _closeReason : "", asked));
+    }
+
+    // Ends the connection: one that never opened is dropped, an open one gets what send() had queued and then a close with 1001, unless
+    // close() already started the closing handshake. False when that was done before.
+    private bool LetGo()
+    {
+        IWebSocketChannel? channel;
+        lock (_gate)
+        {
+            if (_gone)
+            {
+                return false;
+            }
+
+            _gone = true;
+            (channel, _held) = (_held, null);
+        }
+
+        // First: what waits below must see that it was let go, not that the connection failed.
+        _left.Cancel();
+        if (channel is null)
+        {
+            _connect.Cancel();
+            return true;
+        }
+
+        _channel = null;
+        List<Outgoing> rest = [.. _outgoing];
+        _outgoing.Clear();
+        if (_readyState == Open)
+        {
+            rest.Add(new Outgoing(null, 0, GoingAway, ""));
+        }
+
+        // As for connecting: the host's continuations must not wait on a loop that has ended or is held.
+        SynchronizationContext? loop = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
+        {
+            // Nothing below refers to this object, so the document can be collected while a slow server is still being written to.
+            _ = EndAsync(channel, _sending, rest, _io, _timers);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(loop);
+        }
+
+        return true;
+    }
+
+    private static async Task EndAsync(IWebSocketChannel channel, Task? sending, List<Outgoing> rest, CancellationTokenSource io, IScheduler timers)
+    {
+        await FinishAsync(channel, sending, rest, timers).ConfigureAwait(false);
+        await io.CancelAsync().ConfigureAwait(false);
+    }
+
+    private static async Task AbandonAsync(Task<IWebSocketChannel> connecting, IScheduler timers)
+    {
+        IWebSocketChannel channel;
+        try
+        {
+            channel = await connecting.ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return;
+        }
+
+        await FinishAsync(channel, null, [new Outgoing(null, 0, GoingAway, "")], timers).ConfigureAwait(false);
+    }
+
+    // Sends what is left and disposes of the channel. A peer that stops reading is given up on after the limit.
+    private static async Task FinishAsync(IWebSocketChannel channel, Task? sending, List<Outgoing> rest, IScheduler timers)
+    {
+        // Not disposed: the timer may fire as it is being cancelled.
+        CancellationTokenSource limit = new();
+        Task sent = SendRestAsync(channel, sending, rest, limit.Token);
+        using (sent.IsCompleted ? null : timers.Schedule(s_closeLimit, limit.Cancel))
+        {
+            await sent.ConfigureAwait(false);
+        }
+
+        try
+        {
+            await channel.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Nobody is left to tell.
+        }
+    }
+
+    private static async Task SendRestAsync(IWebSocketChannel channel, Task? sending, List<Outgoing> rest, CancellationToken limit)
+    {
+        try
+        {
+            if (sending is not null)
+            {
+                await sending.WaitAsync(limit).ConfigureAwait(false);
+            }
+
+            foreach (Outgoing item in rest)
+            {
+                await Transmit(channel, item, limit).WaitAsync(limit).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // The connection is already broken or too slow; disposing of it is what is left.
         }
     }
 

@@ -22,6 +22,7 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
 {
     /// <summary>The tag of a transferred <c>MessagePort</c>; its live state travels as the native object, not in the bytes.</summary>
     private const string PortTag = "MessagePort";
+    private const string BitmapTag = "ImageBitmap";
 
     // The ports the message being deserialized transferred, by state: the receiving side made the objects before the graph is read.
     private IReadOnlyDictionary<PortState, MessagePort>? _ports;
@@ -32,7 +33,7 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
     public bool IsTransferable(object value) =>
         // HTML §2.7.1 "structured serialize with transfer" step 2.1: an object that is neither an ArrayBuffer nor a [Transferable] platform object
         // is a DataCloneError.
-        value is JsValue { IsObject: true } v && (JsRealm.IsArrayBuffer(v.AsObject!) || (v.AsObject is JsHostObject { Target: MessagePort }));
+        value is JsValue { IsObject: true } v && (JsRealm.IsArrayBuffer(v.AsObject!) || (v.AsObject is JsHostObject { Target: MessagePort or ImageBitmap { Transferable: true } }));
 
     /// <inheritdoc />
     public SerializedValue? Serialize(object value, StructuredSerializer serializer)
@@ -49,6 +50,10 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
             {
                 transfer.Add(v.AsObject!);
             }
+            else if (item is ImageBitmap bitmap)
+            {
+                transfer.Add(Realm.Wrap(bitmap).AsObject!);
+            }
             else if (item is MessagePort port)
             {
                 transfer.Add(Realm.Wrap(port).AsObject!);
@@ -60,7 +65,11 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
         var options = new StructuredCloneOptions { Host = this, Transfer = transfer, AllowSharedMemory = context.CrossOriginIsolated && !serializer.ForStorage };
         try
         {
-            return new SerializedForeign(new ScriptPayload(context.Engine.Serialize(script, options)));
+            EngineValue record = context.Engine.Serialize(script, options);
+            // A value kept for later must be all bytes: a bitmap's pixels are not.
+            return serializer.ForStorage && !record.IsPersistable
+                ? throw new DomException("The value holds a live object that cannot be stored.", "DataCloneError")
+                : new SerializedForeign(new ScriptPayload(record));
         }
         catch (JsException e) when (AsDataCloneError(e) is { } dom)
         {
@@ -98,20 +107,38 @@ internal sealed class ScriptCloneHost(ScriptingContext context) : IForeignCloneH
     // ---- the engine's host hook: platform objects inside a script graph ----
 
     /// <inheritdoc />
-    public HostObjectState? Serialize(JsHostObject platformObject) =>
-        platformObject.Target is PlatformObject target && PlatformCloneState.Serialize(target) is { } state ? new HostObjectState(state.Tag, state.Payload) : null;
+    public HostObjectState? Serialize(JsHostObject platformObject) => platformObject.Target switch
+    {
+        ImageBitmap { Transferable: true } bitmap => new HostObjectState(BitmapTag, default, new SerializedImageBitmap(bitmap.Surface!.Clone(), false)),
+        PlatformObject target when PlatformCloneState.Serialize(target) is { } state => new HostObjectState(state.Tag, state.Payload),
+        _ => null,
+    };
 
     /// <inheritdoc />
-    public HostObjectState? Transfer(JsHostObject platformObject) =>
-        platformObject.Target is MessagePort { State: { } state } ? new HostObjectState(PortTag, default, state) : null;
+    public HostObjectState? Transfer(JsHostObject platformObject)
+    {
+        switch (platformObject.Target)
+        {
+            case MessagePort { State: { } state }:
+                return new HostObjectState(PortTag, default, state);
+            case ImageBitmap { Transferable: true } bitmap:
+                var moved = new SerializedImageBitmap(bitmap.Surface!, true);
+                bitmap.Detach();
+                return new HostObjectState(BitmapTag, default, moved);
+            default:
+                return null;
+        }
+    }
 
     /// <inheritdoc />
     public JsObject? Deserialize(HostObjectState state, JsRealm realm) =>
-        PlatformCloneState.Deserialize(state.Tag, state.Payload.Span) is PlatformObject created ? Realm.Wrap(created).AsObject : null;
+        state.Native is SerializedImageBitmap image ? Realm.Wrap(image.Receive()).AsObject
+        : PlatformCloneState.Deserialize(state.Tag, state.Payload.Span) is PlatformObject created ? Realm.Wrap(created).AsObject : null;
 
     /// <inheritdoc />
     public JsObject? ReceiveTransfer(HostObjectState state, JsRealm realm) =>
-        state is { Tag: PortTag, Native: PortState port } && _ports is not null && _ports.TryGetValue(port, out MessagePort? received) ? Realm.Wrap(received).AsObject : null;
+        state.Native is SerializedImageBitmap image ? Realm.Wrap(image.Receive()).AsObject
+        : state is { Tag: PortTag, Native: PortState port } && _ports is not null && _ports.TryGetValue(port, out MessagePort? received) ? Realm.Wrap(received).AsObject : null;
 
     // The engine's DataCloneError is a plain Error; the platform's is a DOMException (HTML §2.7 "throw a DataCloneError DOMException").
     private DomException? AsDataCloneError(JsException e)

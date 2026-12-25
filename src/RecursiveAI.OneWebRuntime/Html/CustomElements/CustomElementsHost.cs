@@ -61,6 +61,15 @@ internal sealed partial class CustomElementsHost
         document.CustomElementDisablesShadow = name => Core.Get(name)?.DisableShadow ?? false;
     }
 
+    // After a form-associated definition, which elements are listed can change without a change of the tree.
+    internal void NoteDefinition(Mut.CustomElementDefinition definition)
+    {
+        if (definition.FormAssociated && Dom.DomHost.For(Document) is { } dom)
+        {
+            dom.FormAssociatedDefined = true;
+        }
+    }
+
     /// <summary>The mutable document.</summary>
     public MutableDocument Document { get; }
 

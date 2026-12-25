@@ -3,12 +3,34 @@ using RecursiveAI.OneWebRuntime.Navigation;
 
 namespace RecursiveAI.OneWebRuntime.Host;
 
-/// <summary>A page asked for a new top-level window: a link or form with a <c>target</c> that names none, or <c>window.open</c>.</summary>
+/// <summary>Where a new top-level window is wanted, as the person's click or key press said.</summary>
+public enum WindowDisposition
+{
+    /// <summary>The page asked (a <c>target</c> or <c>window.open</c>): the host chooses, as for a new tab in front or a popup.</summary>
+    Default,
+
+    /// <summary>A new tab behind the current one: Control-click or the middle button on a link.</summary>
+    BackgroundTab,
+
+    /// <summary>A new tab in front: a tab gesture with Shift (or Alt) held.</summary>
+    ForegroundTab,
+
+    /// <summary>A new window: Shift-click on a link.</summary>
+    NewWindow,
+}
+
+/// <summary>A page asked for a new top-level window: a link or form with a <c>target</c> that names none, <c>window.open</c>, or a person's modified or middle click on a link.</summary>
 /// <param name="Source">The window or frame whose document asked; the new window's <c>opener</c>. <see cref="Navigable.Top"/> is the tab it is in.</param>
 /// <param name="Url">Where the new window goes first, or null when it stays <c>about:blank</c>.</param>
 /// <param name="Name">The window name it gets; empty for <c>_blank</c>.</param>
 public sealed record WindowOpenRequest(Navigable Source, Uri? Url, string Name)
 {
+    /// <summary>
+    /// Where the person asked for the window to go. Not <see cref="WindowDisposition.Default"/> only for a link clicked or activated with
+    /// modifiers or the middle button; such a window has no name and no opener, whatever the link's <c>target</c> and <c>rel</c> say.
+    /// </summary>
+    public WindowDisposition Disposition { get; init; }
+
     /// <summary>The new window gets no <c>opener</c> (<c>noopener</c>, <c>noreferrer</c> or a <c>_blank</c> link).</summary>
     public bool NoOpener { get; init; }
 
@@ -48,6 +70,11 @@ public interface IWindowHost
 
     /// <summary>The most windows that one first window and those opened from it can have open at once; further requests are blocked.</summary>
     int MaxOpenWindows => 20;
+
+    /// <summary>
+    /// True on a host where the Meta (Command) key, not Control, opens a link in a new tab, as on macOS. Defaults to false.
+    /// </summary>
+    bool MetaKeyOpensTabs => false;
 
     /// <summary>
     /// Makes a window: a new <see cref="Navigable.Create(WebHost)"/> with whatever the host keeps per tab attached to it, on the same event-loop

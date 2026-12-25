@@ -39,6 +39,7 @@ internal sealed partial class CustomElementsHost
         var definition = new ScriptDefinition(this, realm, name, classObject, extends);
         try
         {
+            NoteDefinition(definition);
             registry.Define(definition);
         }
         catch (Mut.DomException e)

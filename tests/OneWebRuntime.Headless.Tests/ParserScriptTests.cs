@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
@@ -69,6 +70,125 @@ public sealed class ParserScriptTests
         Assert.Equal("late,ready set,load", Log(page));
     }
 
+    // A host holds the load event back for what it is still fetching, such as a font the renderer asked for.
+    [Fact]
+    public void The_load_event_waits_for_what_the_host_delays_it_for()
+    {
+        var files = new MapResolver().Add("/index.html", "<script>document.addEventListener('DOMContentLoaded', () => { console.log('ready'); setTimeout(() => { console.log('release'); document.documentElement.click() }, 20) });"
+            + "addEventListener('load', () => console.log('load'));</script>");
+        var options = new HeadlessOptions
+        {
+            Resolver = files,
+            BeforeScripts = page =>
+            {
+                IDisposable delay = page.Script.DelayLoadEvent();
+                page.Script.DocumentObject!.Click += _ =>
+                {
+                    delay.Dispose();
+                    delay.Dispose();
+                };
+            },
+        };
+        using HeadlessPage loaded = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), options);
+        loaded.RunUntilIdle();
+        Assert.Equal("ready,release,load", Log(loaded));
+    }
+
+    [Fact]
+    public void A_delay_that_is_never_ended_leaves_load_unfired_and_the_page_usable()
+    {
+        var files = new MapResolver().Add("/index.html", "<script>addEventListener('load', () => console.log('load')); setTimeout(() => console.log(document.readyState), 20);</script>");
+        IDisposable? delay = null;
+        HeadlessPage loaded = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, BeforeScripts = page => delay = page.Script.DelayLoadEvent() });
+        loaded.RunUntilIdle();
+        Assert.Equal("interactive", Log(loaded));
+        loaded.Dispose();
+        delay!.Dispose();
+    }
+
+    // The old document's wait ends with document.open(); the reopened one is held as the first was.
+    [Theory]
+    [InlineData("document.open()", "")]
+    [InlineData("document.open(); addEventListener('load', () => console.log('load')); document.close()", "load")]
+    public void A_held_load_event_waits_for_a_reopened_document_to_be_closed(string script, string log)
+    {
+        var files = new MapResolver().Add("/index.html", "<script>setTimeout(() => { " + script + " }, 20);</script>");
+        IDisposable? delay = null;
+        using HeadlessPage loaded = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, BeforeScripts = page => delay = page.Script.DelayLoadEvent() });
+        loaded.RunUntilIdle();
+        Assert.Equal("", Log(loaded));
+        loaded.RunOnLoop(delay!.Dispose);
+        loaded.RunUntilIdle();
+        Assert.Equal(log, Log(loaded));
+    }
+
+    [Fact]
+    public void A_delay_taken_as_another_ends_still_holds_load_back()
+    {
+        var files = new MapResolver().Add("/index.html", "<script>addEventListener('load', () => console.log('load'));</script>");
+        IDisposable? delay = null;
+        using HeadlessPage loaded = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files, BeforeScripts = page => delay = page.Script.DelayLoadEvent() });
+        loaded.RunUntilIdle();
+        loaded.RunOnLoop(() =>
+        {
+            delay!.Dispose();
+            delay = loaded.Script.DelayLoadEvent();
+        });
+        loaded.RunUntilIdle();
+        Assert.Equal("", Log(loaded));
+        loaded.RunOnLoop(delay!.Dispose);
+        loaded.RunUntilIdle();
+        Assert.Equal("load", Log(loaded));
+    }
+
+    // A host that lays out only when asked is told when, in time to hold the load event back for what that needs.
+    [Fact]
+    public void The_host_is_told_when_load_is_near_and_can_still_delay_it()
+    {
+        var files = new MapResolver().Add("/index.html", "<script>addEventListener('load', () => console.log('load'));</script>");
+        var options = new HeadlessOptions
+        {
+            Resolver = files,
+            BeforeScripts = page => page.Script.LoadEventNearing = () =>
+            {
+                IDisposable delay = page.Script.DelayLoadEvent();
+                page.Script.Loop.QueueTask(RecursiveAI.OneWebRuntime.Hosting.TaskSource.Networking, () =>
+                {
+                    page.Script.Console.Log("release");
+                    delay.Dispose();
+                });
+            },
+        };
+        using HeadlessPage loaded = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), options);
+        loaded.RunUntilIdle();
+        Assert.Equal("release,load", Log(loaded));
+    }
+
+    // HTML "prepare the script element": a module script and a deferred one are fetched when the parser meets them, although they
+    // run after parsing.
+    [Theory]
+    [InlineData("<script type=module src=early.js></script>")]
+    [InlineData("<script type=module async=false src=early.js></script>")]
+    [InlineData("<script defer src=early.js></script>")]
+    public async Task A_script_that_runs_later_is_fetched_while_the_parser_is_still_blocked(string script)
+    {
+        var files = new MapResolver().Add("/early.js", "console.log('early')", "text/javascript").Add("/slow.js", "console.log('slow')", "text/javascript");
+        TaskCompletionSource gate = files.Hold("/slow.js");
+        files.Add("/index.html", script + "<script src=slow.js></script>");
+        var loading = Task.Run(() => HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files }));
+        for (int i = 0; i < 500 && !files.Requests.Contains("/early.js"); i++)
+        {
+            await Task.Delay(10);
+        }
+
+        bool requested = files.Requests.Contains("/early.js");
+        gate.SetResult();
+        using HeadlessPage page = await loading;
+        Assert.True(requested);
+        Assert.Equal("slow,early", Log(page));
+        Assert.Single(files.Requests, "/early.js");
+    }
+
     [Fact]
     public void Write_inside_an_external_blocking_script_is_tokenized_before_write_returns()
     {
@@ -114,9 +234,73 @@ public sealed class ParserScriptTests
     {
         using HeadlessPage page = Pages.Open("<p>x</p>");
         var xml = page.RunOnLoop(() => page.DomDocument.Implementation.CreateDocument(null, "r", null));
-        // A document with no browsing context has no parser here, and an XML document refuses write in any case (HTML §8.4.3 step 1).
+        // An XML document refuses write (HTML §8.4.3 step 1).
         var e = Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => xml.Write("x"));
         Assert.Equal("InvalidStateError", e.Name);
+    }
+
+    // HTML §8.4 on a document no window shows: the written markup is parsed inside the call, no script in it runs, and close() completes it.
+    [Theory]
+    [InlineData("document.implementation.createHTMLDocument('')")]
+    [InlineData("new DOMParser().parseFromString('<p>before', 'text/html')")]
+    [InlineData("document.implementation.createHTMLDocument('').cloneNode(true)")]
+    [InlineData("(() => { const f = document.body.appendChild(document.createElement('iframe')), d = f.contentDocument; f.remove(); return d; })()")]
+    public void A_document_without_a_browsing_context_is_opened_written_and_closed(string make)
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><script>" +
+            "const d = " + make + ", seen = []; const url = d.URL;" +
+            "console.log(d.open() === d, d.readyState);" +
+            "for (const t of ['readystatechange', 'DOMContentLoaded']) d.addEventListener(t, () => seen.push(d.readyState));" +
+            "d.write('<script>console.log(\"ran\")<\\/script><p'); d.writeln('>ok</p>'); d.close();" +
+            "console.log(d.body.innerHTML.trim(), d.readyState, seen.join(' '), d.URL === url);" +
+            "d.write('<i>again</i>'); console.log(d.body.innerHTML, d.readyState);" +
+            "</script>");
+        page.RunUntilIdle();
+        Assert.Equal("true loading,<p>ok</p> complete interactive interactive complete true,<i>again</i> loading", Log(page));
+    }
+
+    [Fact]
+    public void Write_without_open_replaces_a_created_document_and_a_blank_frame_runs_written_scripts()
+    {
+        using HeadlessPage page = Pages.Open("<!doctype html><body><script>" +
+            "const d = document.implementation.createHTMLDocument('t'); d.write('<p>new</p>'); console.log(d.title === '', d.body.innerHTML);" +
+            "const f = document.body.appendChild(document.createElement('iframe')).contentDocument;" +
+            "f.open(); f.write('<p>ok</p><script>top.console.log(\"in frame\")<\\/script>'); f.close(); console.log(f.querySelector('p').textContent);" +
+            "</script>");
+        page.RunUntilIdle();
+        Assert.Equal("true <p>new</p>,in frame,ok", Log(page));
+    }
+
+    [Theory]
+    [InlineData("new Document()")]
+    [InlineData("document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'html', null)")]
+    [InlineData("new DOMParser().parseFromString('<a/>', 'application/xml')")]
+    public void An_xml_document_refuses_open_write_and_close(string make)
+    {
+        using HeadlessPage page = Pages.Open("<script>for (const m of ['open', 'write', 'writeln', 'close']) { try { " + make + "[m](); console.log(m); } catch (e) { console.log(e.name); } }</script>");
+        Assert.Equal(string.Join(",", Enumerable.Repeat("InvalidStateError", 4)), Log(page));
+    }
+
+    [Fact]
+    public void A_custom_element_constructor_the_parser_runs_may_not_write()
+    {
+        using HeadlessPage page = Pages.Open("<script>customElements.define('x-a', class extends HTMLElement { constructor() { super();" +
+            "for (const m of ['open', 'write', 'close']) { try { document[m](); console.log(m); } catch (e) { console.log(e.name); } } } })</script><x-a></x-a>");
+        Assert.Equal("InvalidStateError,InvalidStateError,InvalidStateError", Log(page));
+    }
+
+    [Fact]
+    public void Open_of_a_document_of_another_origin_is_a_security_error()
+    {
+        // Script cannot reach such a document; a C# host that holds it can, from inside another document.
+        using HeadlessPage page = Pages.Open("<iframe sandbox></iframe>");
+        page.RunUntilIdle();
+        page.RunOnLoop(() =>
+        {
+            var frame = page.Script.Navigable!.Children[0].ActiveContext!.DocumentObject!;
+            var e = Assert.Throws<RecursiveAI.OneWebRuntime.Dom.DomException>(() => { frame.Write("x"); });
+            Assert.Equal("SecurityError", e.Name);
+        });
     }
 
     // HTML §4.12.1 "already started": a script a parser made in markup nobody runs stays inert when the page takes it over, and so do its
@@ -127,11 +311,13 @@ public sealed class ParserScriptTests
     [InlineData("put(dp('<div>' + S + '</div>').querySelector('div'))", false)]
     [InlineData("put(q(dp(S)).cloneNode(true))", false)]
     [InlineData("put(q(Document.parseHTMLUnsafe(S)))", false)]
+    [InlineData("const d = hd(); d.write(S); put(q(d))", false)]
     [InlineData("const d = hd(); d.body.innerHTML = S; put(q(d))", false)]
     [InlineData("const t = document.createElement('template'); t.innerHTML = S; put(document.importNode(t.content, true))", false)]
     [InlineData("put(hd().body.appendChild(mk(document)))", false)]
     [InlineData("const s = put(mk(document)); ran = 0; put(s.cloneNode(true))", false)]
     [InlineData("const s = put(mk(document)); ran = 0; hd().body.appendChild(s); put(s)", false)]
+    [InlineData("const f = document.body.appendChild(document.createElement('iframe')), d = f.contentDocument; f.remove(); d.write(S); d.close(); put(q(d))", false)]
     [InlineData("const d = hd(); d.body.innerHTML = '<template></template>'; d.querySelector('template').innerHTML = S; put(document.importNode(d.cloneNode(true).querySelector('template').content, true))", false)]
     [InlineData("const d = hd(); d.body.appendChild(mk(d)).textContent = ''; const s = d.cloneNode(true).querySelector('script'); s.textContent = 'ran++'; put(s)", false)]
     [InlineData("const d = Document.parseHTMLUnsafe('<div><template shadowrootmode=open>' + S + '</template></div>'); put(document.adoptNode(d.querySelector('div')))", false)]
@@ -165,6 +351,19 @@ public sealed class ParserScriptTests
         using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
         page.RunUntilIdle();
         Assert.Equal("0 true", Log(page));
+    }
+
+    [Fact]
+    public void A_script_of_a_document_its_frame_has_left_is_not_fetched()
+    {
+        var files = new MapResolver().Add("/blank", "<body>");
+        files.Add("/index.html", "<body><iframe id=f src=blank></iframe><script>var ran = 0; onload = () => { const d = f.contentDocument; f.onload = () => {"
+            + "const s = d.createElement('script'); s.src = 'x.js'; d.body.appendChild(s); console.log(0) };"
+            + "f.src = 'blank?2' }</script>");
+        using HeadlessPage page = HeadlessPage.Load(new System.Uri(Pages.Root, "index.html"), new HeadlessOptions { Resolver = files });
+        page.RunUntilIdle();
+        Assert.Equal("0", Log(page));
+        Assert.DoesNotContain("/x.js", files.Requests);
     }
 
     [Fact]

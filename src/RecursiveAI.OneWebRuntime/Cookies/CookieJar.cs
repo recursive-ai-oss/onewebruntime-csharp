@@ -78,6 +78,16 @@ public sealed class CookieJar
     /// <summary>Raised after the contents change (a cookie was stored, replaced, removed or evicted). Raised on the thread that made the change, outside the jar's lock.</summary>
     public event EventHandler? Changed;
 
+    // What the last operation stored or removed, one entry per cookie (a cookie that only replaced another is one "stored").
+    // Raised like Changed: on the changing thread, outside the lock.
+    internal event Action<IReadOnlyList<CookieChange>>? CookiesChanged;
+
+    private void Raise(List<CookieChange> changes)
+    {
+        CookiesChanged?.Invoke(changes);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>The number of cookies in the jar, expired ones included until they are next noticed.</summary>
     public int Count
     {
@@ -472,6 +482,7 @@ public sealed class CookieJar
 
         string? partition = p.Partitioned ? partitionSite : null;
         bool changed;
+        var changes = new List<CookieChange>();
         lock (_gate)
         {
             Cookie? existing = Find(domain, p.Name, path, partition);
@@ -483,7 +494,7 @@ public sealed class CookieJar
             }
 
             // §5.7 step 21: a non-HTTP API cannot overwrite an HttpOnly cookie.
-            if (existing is { HttpOnly: true } && !context.IsHttpApi)
+            if (existing is { HttpOnly: true } && !existing.IsExpiredAt(now) && !context.IsHttpApi)
             {
                 return false;
             }
@@ -496,6 +507,7 @@ public sealed class CookieJar
                 }
 
                 Remove(existing);
+                changes.Add(new CookieChange(existing, Deleted: true));
                 changed = true;
             }
             else
@@ -512,20 +524,26 @@ public sealed class CookieJar
                 }
 
                 Insert(stored);
-                Evict(domain, now);
+                // Writing a cookie as it already is changes nothing a listener could see.
+                if (existing is null || !SameAs(existing, stored))
+                {
+                    changes.Add(new CookieChange(stored, Deleted: false));
+                }
+
+                Evict(domain, now, changes);
                 changed = true;
             }
         }
 
         if (changed)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise(changes);
         }
 
         return changed;
     }
 
-    private static string? NormalizeDomain(string domain)
+    internal static string? NormalizeDomain(string domain)
     {
         string lower = domain.ToLowerInvariant().TrimEnd('.');
         foreach (char c in lower)
@@ -563,6 +581,9 @@ public sealed class CookieJar
         // still decides which SameSite cookies go along.
         return context.IsTopLevelNavigation ? (sameSite, false, urlSite) : (sameSite, urlSite != top, top);
     }
+
+    private static bool SameAs(Cookie a, Cookie b) =>
+        a.Value == b.Value && a.HostOnly == b.HostOnly && a.Expires == b.Expires && a.Secure == b.Secure && a.HttpOnly == b.HttpOnly && a.SameSite == b.SameSite;
 
     private bool ShadowsSecureCookie(string host, bool hostIsIp, string name, string path, DateTimeOffset now)
     {
@@ -627,7 +648,7 @@ public sealed class CookieJar
     }
 
     // §5.7 step 23-24 (eviction): expired cookies go first, then the least recently used, per domain and then overall.
-    private void Evict(string domain, DateTimeOffset now)
+    private void Evict(string domain, DateTimeOffset now, List<CookieChange> changes)
     {
         if (_byDomain.TryGetValue(domain, out List<Cookie>? bucket) && bucket.Count > _options.MaxCookiesPerDomain)
         {
@@ -635,7 +656,9 @@ public sealed class CookieJar
             _count = RecountAll();
             while (_byDomain.TryGetValue(domain, out bucket) && bucket.Count > _options.MaxCookiesPerDomain)
             {
-                Remove(LeastRecentlyUsed(bucket));
+                Cookie evicted = LeastRecentlyUsed(bucket);
+                Remove(evicted);
+                changes.Add(new CookieChange(evicted, Deleted: true));
             }
         }
 
@@ -660,6 +683,7 @@ public sealed class CookieJar
                 }
 
                 Remove(oldest!);
+                changes.Add(new CookieChange(oldest!, Deleted: true));
             }
         }
     }
@@ -722,6 +746,7 @@ public sealed class CookieJar
         }
 
         bool changed = false;
+        var changes = new List<CookieChange>();
         lock (_gate)
         {
             Cookie? existing = Find(cookie.Domain, cookie.Name, cookie.Path, cookie.PartitionKey);
@@ -736,14 +761,19 @@ public sealed class CookieJar
                 Cookie stored = cookie.With(cookie.Created == default ? existing?.Created ?? now : cookie.Created, cookie.LastAccessed == default ? now : cookie.LastAccessed);
                 stored.Sequence = existing?.Sequence ?? 0;
                 Insert(stored);
-                Evict(cookie.Domain, now);
+                changes.Add(new CookieChange(stored, Deleted: false));
+                Evict(cookie.Domain, now, changes);
                 changed = true;
+            }
+            else if (existing is not null)
+            {
+                changes.Add(new CookieChange(existing, Deleted: true));
             }
         }
 
         if (changed)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise(changes);
         }
     }
 
@@ -881,6 +911,50 @@ public sealed class CookieJar
     /// <param name="now">The current time.</param>
     public IReadOnlyList<Cookie> GetCookies(Uri url, CookieContext context, DateTimeOffset now) => Select(url, context, now, touch: false);
 
+    // The cookies script at this address sees, their access time updated (RFC 6265bis §5.8 for a "non-HTTP" API).
+    internal IReadOnlyList<Cookie> ReadForScript(Uri url, CookieContext context, DateTimeOffset now) => Select(url, context, now, touch: true);
+
+    // Whether script at this address is told of a change to the cookie (Cookie Store, "observable changes").
+    internal bool ScriptSees(Cookie c, Uri url, CookieContext context)
+    {
+        if (!Enabled || !IsNetworkUrl(url))
+        {
+            return false;
+        }
+
+        string host = HostOf(url);
+        (bool sameSiteRequest, bool thirdParty, string partitionSite) = Classify(url, context);
+        return (sameSiteRequest || c.SameSite == CookieSameSite.None)
+            && (c.HostOnly ? host == c.Domain : DomainMatches(host, c.Domain, IsIpHost(url)))
+            && PathMatches(url.AbsolutePath.Length == 0 ? "/" : url.AbsolutePath, c.Path)
+            && (!c.Secure || IsSecureUrl(url)) && !c.HttpOnly && !PartitionExcludes(c, thirdParty, partitionSite);
+    }
+
+    // Whether Cookie Store's "set a cookie" must fail here, where a Set-Cookie string would be ignored without a word: a SameSite cookie
+    // from a cross-site context, an unpartitioned one where third-party cookies are blocked, or a write over an HttpOnly cookie.
+    internal bool RefusesScriptWrite(string name, string? domain, string path, bool partitioned, bool sameSiteNone, Uri url, CookieContext context, DateTimeOffset now)
+    {
+        // An address with no cookies of its own, such as about:srcdoc, stores nothing and reports nothing.
+        if (!Enabled || !IsNetworkUrl(url))
+        {
+            return false;
+        }
+
+        (bool sameSiteRequest, bool thirdParty, string partitionSite) = Classify(url, context);
+        if ((!sameSiteRequest && !sameSiteNone) || (thirdParty && !partitioned && _options.ThirdParty == ThirdPartyCookiePolicy.Block))
+        {
+            return true;
+        }
+
+        lock (_gate)
+        {
+            return Find(domain ?? HostOf(url), name, path, partitioned ? partitionSite : null) is { HttpOnly: true } c && !c.IsExpiredAt(now);
+        }
+    }
+
+    private bool PartitionExcludes(Cookie c, bool thirdParty, string partitionSite) =>
+        c.PartitionKey is not null ? c.PartitionKey != partitionSite : thirdParty && _options.ThirdParty == ThirdPartyCookiePolicy.Block;
+
     private List<Cookie> Select(Uri url, CookieContext context, DateTimeOffset now, bool touch)
     {
         ArgumentNullException.ThrowIfNull(url);
@@ -924,7 +998,7 @@ public sealed class CookieJar
                             continue;
                         }
 
-                        if (c.PartitionKey is not null ? c.PartitionKey != partitionSite : thirdParty && _options.ThirdParty == ThirdPartyCookiePolicy.Block)
+                        if (PartitionExcludes(c, thirdParty, partitionSite))
                         {
                             continue;
                         }
@@ -1038,22 +1112,22 @@ public sealed class CookieJar
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(domain);
         ArgumentNullException.ThrowIfNull(path);
-        bool removed = false;
+        Cookie? removed;
         lock (_gate)
         {
-            if (Find(domain, name, path, partitionKey) is { } c)
+            removed = Find(domain, name, path, partitionKey);
+            if (removed is not null)
             {
-                Remove(c);
-                removed = true;
+                Remove(removed);
             }
         }
 
-        if (removed)
+        if (removed is not null)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise([new CookieChange(removed, Deleted: true)]);
         }
 
-        return removed;
+        return removed is not null;
     }
 
     /// <summary>Removes the cookies <paramref name="match"/> selects, for a host that deletes by name and URL, by partition or by any other attribute.</summary>
@@ -1062,10 +1136,9 @@ public sealed class CookieJar
     public int RemoveWhere(Predicate<Cookie> match)
     {
         ArgumentNullException.ThrowIfNull(match);
-        int n;
+        var chosen = new List<Cookie>();
         lock (_gate)
         {
-            var chosen = new List<Cookie>();
             foreach (List<Cookie> bucket in _byDomain.Values)
             {
                 foreach (Cookie c in bucket)
@@ -1081,36 +1154,38 @@ public sealed class CookieJar
             {
                 Remove(c);
             }
-
-            n = chosen.Count;
         }
 
-        if (n > 0)
+        if (chosen.Count > 0)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise(chosen.ConvertAll(c => new CookieChange(c, Deleted: true)));
         }
 
-        return n;
+        return chosen.Count;
     }
 
     /// <summary>Removes every cookie.</summary>
     /// <returns>The number removed.</returns>
     public int Clear()
     {
-        int n;
+        var changes = new List<CookieChange>();
         lock (_gate)
         {
-            n = _count;
+            foreach (List<Cookie> bucket in _byDomain.Values)
+            {
+                changes.AddRange(bucket.ConvertAll(c => new CookieChange(c, Deleted: true)));
+            }
+
             _byDomain.Clear();
             _count = 0;
         }
 
-        if (n > 0)
+        if (changes.Count > 0)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise(changes);
         }
 
-        return n;
+        return changes.Count;
     }
 
     /// <summary>Removes every cookie whose domain is <paramref name="domain"/> or a subdomain of it.</summary>
@@ -1119,26 +1194,29 @@ public sealed class CookieJar
     public int ClearDomain(string domain)
     {
         ArgumentNullException.ThrowIfNull(domain);
-        int n = 0;
+        var changes = new List<CookieChange>();
         lock (_gate)
         {
             foreach (string key in new List<string>(_byDomain.Keys))
             {
                 if (key == domain || key.EndsWith("." + domain, StringComparison.Ordinal))
                 {
-                    n += _byDomain[key].Count;
+                    changes.AddRange(_byDomain[key].ConvertAll(c => new CookieChange(c, Deleted: true)));
                     _byDomain.Remove(key);
                 }
             }
 
-            _count -= n;
+            _count -= changes.Count;
         }
 
-        if (n > 0)
+        if (changes.Count > 0)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Raise(changes);
         }
 
-        return n;
+        return changes.Count;
     }
 }
+
+// A cookie that was stored, or one that was removed or evicted.
+internal readonly record struct CookieChange(Cookie Cookie, bool Deleted);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using RecursiveAI.OneHtml;
 using Element = RecursiveAI.OneWebRuntime.Dom.Element;
 using Node = RecursiveAI.OneWebRuntime.Dom.Node;
@@ -119,14 +120,10 @@ internal static class Forms
         if (forAttr is not null)
         {
             var root = label.MNode.GetRootNode();
-            for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
-            {
-                if (n.Kind == NodeKind.Element && forAttr.Length > 0 && n.GetAttribute("id") == forAttr)
-                {
-                    return label.Ctx.Wrap(n) is HTMLElement h && IsLabelable(h) ? h : null;
-                }
-            }
-            return null;
+            // The first element of the label's tree with that id. A document and a shadow root keep a table of ids; an element at the root of
+            // a detached tree is a candidate itself.
+            var target = root.Kind == NodeKind.Element && root.GetAttribute("id") == forAttr && forAttr.Length > 0 ? root : root.GetElementById(forAttr);
+            return !target.IsNull && label.Ctx.Wrap(target) is HTMLElement found && IsLabelable(found) ? found : null;
         }
         for (var n = DomHost.NextInTree(label.MNode, label.MNode); !n.IsNull; n = DomHost.NextInTree(n, label.MNode))
         {
@@ -139,35 +136,73 @@ internal static class Forms
     }
 
     /// <summary>The <c>labels</c> list of a labelable element: the label elements in its tree whose labeled control it is, in tree order.</summary>
-    public static NodeList Labels(HTMLElement control) => new ComputedNodeList(control.Ctx, () =>
+    public static NodeList Labels(HTMLElement control) => s_labelLists.GetValue(control, static c => LabelsList((HTMLElement)c));
+
+    // HTML gives each element one list, the same object on every read.
+    private static readonly ConditionalWeakTable<Node, NodeList> s_labelLists = [];
+
+    private static ComputedNodeList LabelsList(HTMLElement control) => new(control, () =>
     {
         var list = new List<Node>();
-        var root = control.MNode.GetRootNode();
-        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+        foreach (MutableNode n in LabelElements(control.Ctx, control.MNode.GetRootNode()))
         {
-            if (IsHtml(n) && n.LocalName == "label" && control.Ctx.Wrap(n) is HTMLLabelElement l && ReferenceEquals(LabeledControl(l), control))
+            if (control.Ctx.Wrap(n) is HTMLLabelElement l && ReferenceEquals(LabeledControl(l), control))
             {
                 list.Add(l);
             }
         }
         return list;
     });
+
+    // One live collection for each tree that has been asked about, gone with the tree's root.
+    private static readonly ConditionalWeakTable<Node, LiveElementCollection> s_labels = [];
+
+    /// <summary>
+    /// The HTML <c>label</c> elements of the tree under <paramref name="root"/>, the root included, in tree order. The list is the document's
+    /// live collection, which walks the tree again only after nodes were inserted or removed.
+    /// </summary>
+    public static IEnumerable<MutableNode> LabelElements(DomHost ctx, MutableNode root)
+    {
+        if (IsHtml(root) && root.LocalName == "label")
+        {
+            yield return root;
+        }
+
+        Node key = ctx.Wrap(root)!;
+        // A root that moved to another document keeps its object but is another node there.
+        if (!s_labels.TryGetValue(key, out LiveElementCollection? labels) || !labels.Root.Equals(root))
+        {
+            labels = root.GetElementsByTagNameNS("http://www.w3.org/1999/xhtml", "label");
+            s_labels.AddOrUpdate(key, labels);
+        }
+
+        for (int i = 0; i < labels.Count; i++)
+        {
+            yield return labels[i];
+        }
+    }
 }
 
-/// <summary>A live <c>NodeList</c> computed from the tree, recomputed when the document's tree version changes.</summary>
-internal sealed class ComputedNodeList(DomHost ctx, Func<List<Node>> compute) : NodeList
+/// <summary>
+/// A live <c>NodeList</c> computed from the tree, recomputed when the tree version of the owner's document changes or the owner moves to
+/// another document.
+/// </summary>
+internal sealed class ComputedNodeList(Node owner, Func<List<Node>> compute) : NodeList
 {
     private List<Node> _items = [];
-    private long _version = -1;
+    private MutableDocument? _document;
+    private long _version;
 
     private List<Node> Items
     {
         get
         {
-            if (_version != ctx.Document.TreeVersion)
+            MutableDocument document = owner.Ctx.Document;
+            if (_document != document || _version != document.TreeVersion)
             {
                 _items = compute();
-                _version = ctx.Document.TreeVersion;
+                _document = document;
+                _version = document.TreeVersion;
             }
             return _items;
         }
@@ -190,7 +225,7 @@ internal class ComputedHtmlCollection(DomHost ctx, Func<List<Element>> compute) 
     private long _version = -1;
 
     /// <summary>The current items, recomputed after a tree change.</summary>
-    internal List<Element> Items
+    internal virtual List<Element> Items
     {
         get
         {
@@ -228,17 +263,82 @@ internal class ComputedHtmlCollection(DomHost ctx, Func<List<Element>> compute) 
     }
 }
 
+/// <summary>
+/// Which changes can alter the controls of a form (HTML §4.10.18.3): a listed element or a form coming, leaving or moving, a change of a
+/// <c>form</c> or <c>type</c> attribute of a listed element, and anything that gives or takes the form's id, which <c>form</c> attributes name.
+/// </summary>
+internal sealed class FormMembers(HTMLFormElement form, bool images) : ILiveMembers
+{
+    private Freshness _freshness;
+
+    /// <summary>Whether what was made of the form's controls still holds; if not, it must be made again now.</summary>
+    internal bool IsCurrent()
+    {
+        var ctx = form.Ctx;
+        // In a shadow or detached tree the controls' owners can change with the shadow host, which is outside the tree; and a custom element
+        // can become a listed one without the tree changing. Any change counts then.
+        bool coarse = ctx.FormAssociatedDefined || form.MNode.GetRootNode() != ctx.Document.Root;
+        if (coarse ? _freshness.IsSameTree(ctx) : _freshness.IsCurrent(ctx, this))
+        {
+            return true;
+        }
+        _freshness.Begin(ctx);
+        _freshness.Made(int.MaxValue);
+        return false;
+    }
+
+    bool ILiveMembers.Affects(in Change change)
+    {
+        if (!change.IsElement)
+        {
+            return false;
+        }
+        var self = form.MNode;
+        if (change.Kind == ChangeKind.Attribute)
+        {
+            return change.Attribute switch
+            {
+                "id" => change.Node == self || (self.GetAttribute("id") is { Length: > 0 } own && (change.OldValue == own || change.NewValue == own)),
+                "form" or "type" => Forms.IsListedName(change.LocalName),
+                _ => false,
+            };
+        }
+        return Forms.IsListedName(change.LocalName) || change.LocalName == "form" || (images && change.LocalName == "img")
+            || (self.GetAttribute("id") is { Length: > 0 } id && (change.Node.IsStale || change.Node.GetAttribute("id") == id));
+    }
+}
+
+internal sealed class FormElementList(HTMLFormElement form, Func<List<Element>> compute) : ComputedHtmlCollection(form.Ctx, compute)
+{
+    private readonly Func<List<Element>> _compute = compute;
+    private readonly FormMembers _members = new(form, images: false);
+    private List<Element> _controls = [];
+
+    internal int Walks { get; private set; }
+
+    internal override List<Element> Items
+    {
+        get
+        {
+            if (!_members.IsCurrent())
+            {
+                _controls = _compute();
+                Walks++;
+            }
+            return _controls;
+        }
+    }
+}
+
 /// <summary>The form's <c>elements</c> collection (HTML §4.10.3 <c>HTMLFormControlsCollection</c>).</summary>
 internal sealed class FormControlsCollection : HTMLFormControlsCollection
 {
-    private readonly ComputedHtmlCollection _inner;
-    private readonly DomHost _ctx;
+    private readonly FormElementList _inner;
 
-    internal FormControlsCollection(DomHost ctx, Func<List<Element>> compute)
-    {
-        _ctx = ctx;
-        _inner = new ComputedHtmlCollection(ctx, compute);
-    }
+    internal FormControlsCollection(HTMLFormElement form, Func<List<Element>> compute) => _inner = new FormElementList(form, compute);
+
+    /// <summary>How many times the tree was walked; for tests.</summary>
+    internal int Walks => _inner.Walks;
 
     /// <summary>The current items.</summary>
     internal List<Element> Items => _inner.Items;
@@ -278,27 +378,15 @@ internal sealed class FormControlsCollection : HTMLFormControlsCollection
         {
             0 => default(Union<RadioNodeList, Element>?),
             1 => new Union<RadioNodeList, Element>(first!),
-            _ => new Union<RadioNodeList, Element>(new RadioNodeListImpl(_ctx, this, name)),
+            _ => new Union<RadioNodeList, Element>(new RadioNodeListImpl(() => Items.FindAll(e => e.GetAttribute("id") == name || e.GetAttribute("name") == name))),
         };
     }
 }
 
 /// <summary>A <c>RadioNodeList</c> (HTML §4.10.3): the controls with one name, with a <c>value</c> over the checked radio button.</summary>
-internal sealed class RadioNodeListImpl(DomHost ctx, FormControlsCollection source, string name) : RadioNodeList
+internal sealed class RadioNodeListImpl(Func<List<Element>> matches) : RadioNodeList
 {
-    private List<Node> Matches()
-    {
-        _ = ctx;
-        var list = new List<Node>();
-        foreach (var e in source.Items)
-        {
-            if (e.GetAttribute("id") == name || e.GetAttribute("name") == name)
-            {
-                list.Add(e);
-            }
-        }
-        return list;
-    }
+    private List<Node> Matches() => [.. matches()];
 
     /// <summary>Implements <c>length</c>.</summary>
     public override uint Length => (uint)Matches().Count;

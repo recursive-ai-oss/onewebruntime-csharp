@@ -5,9 +5,9 @@ HTML §7.3 (navigables), §7.4 (navigating, session history), §7.1.1 (origins),
 ## Model
 
 - `Navigable` (`OneWebRuntime.Navigation`) is a top-level traversable: it owns the session history and shows one document at a time. `Navigable.Create(host)` makes an empty one; `Navigable.Adopt(context)` makes an existing `ScriptingContext` its first document. The headless page adopts one by default (`HeadlessPage.Navigable`).
-- One `ScriptingContext` (engine, realm, `Window`, event loop state) per document. The navigable owns one `WindowProxy`: the C# object and the JS object keep their identity across navigations; the JS one is retargeted at each new global.
-- Session history is one list shared by every document of the navigable. Entries remember their document id; a traversal within one document's entries happens in place, any other entry is loaded again through the navigable (there is no back/forward cache, so the URL is refetched and `history.state` restored; `pageshow.persisted` is always false).
-- A navigation started while another is pending supersedes it (`NavigationOutcome.Superseded`), and so does one whose document replaces a document that was still loading.
+- One `ScriptingContext` (engine, realm, `Window`, event loop state) per document. The navigable owns one `WindowProxy`, and the C# object keeps its identity across navigations. The JS object is retargeted at the new global only where something outside the old document can hold it: in a frame, in a window that has ever opened one with an opener or been opened so, from the initial `about:blank` to a document of its origin, and for a `javascript:` URL's markup. Elsewhere each document has its own, because what a script keys on it (a `WeakMap` entry) would otherwise keep every earlier document. Script still run in a document left that way reaches its own window and can do nothing to the tab (`ScriptingContext.LeftBehind`).
+- Session history is one list shared by every document of the navigable. Entries remember their document id; a traversal within one document's entries happens in place, any other entry is loaded again through the navigable (the URL is refetched and `history.state` restored), unless the host kept its document (`WebHost.KeepDocument`), which is then shown as it was left, with `pageshow.persisted` true. A page that after `pagehide` still has or waits for a Web Lock, or has an unfinished IndexedDB transaction or request, is not kept; its transactions run to their end first, for at most about half a second; what has not committed then is rolled back. A kept page connected to a database is discarded when another page upgrades or deletes it.
+- A navigation started while another is pending supersedes it (`NavigationOutcome.Superseded`), and so does one whose document replaces a document that was still loading. One exception, as browsers have it: while a navigation the host asked for (`NavigateAsync`, `ReloadAsync`, `TraverseAsync`) is being fetched, one that a page starts without a user's act (`location`, a meta refresh, `history.go`, a script's click or submit) is dropped, so a page that keeps reloading itself can be left. A user's click or submit still wins.
 
 ## C# API
 
@@ -46,6 +46,20 @@ When a `beforeunload` listener cancels, `WebHost.Dialogs` is asked (`ScriptDialo
 A window asks another to navigate through that window's own loop. A `javascript:` URL runs only when the asker has the target's origin, and no page can take a window to a `data:` URL.
 
 `<meta http-equiv=refresh>` and a `Refresh` header navigate after their delay, counted from the end of the load, and replace the history entry; `Navigable.Stop()` cancels a waiting one.
+
+A person's click on a link with Control (or Meta, on a host that sets `IWindowHost.MetaKeyOpensTabs`), with Shift, or with the middle button leaves the page where it is and asks the window host for a new one, with no name and no opener; `WindowOpenRequest.Disposition` says whether it goes behind, in front or in a window of its own. Canceling `click` stops the modified clicks, canceling `auxclick` the middle one. Alt alone does nothing, and a `download` link downloads whatever is held.
+
+## Navigation API
+
+`window.navigation` is HTML's navigation API over the same session history: entries of the current origin, `navigate`, `reload`, `traverseTo`, `back`, `forward`, `updateCurrentEntry`, `activation`, the `navigate` event with `intercept()` (handlers, precommit handlers, `focusReset`, `scroll`), `transition`, and `currententrychange`, `navigatesuccess`, `navigateerror` and each entry's `dispose`. Nothing is kept for it until a script reads it.
+
+- A document kept for going back to is shown again with its entries and `activation` brought up to date; entries that are gone get `dispose` after `pageshow`. The navigation that took it away is forgotten without events, and its promises stay pending. Kept documents shown at another of their entries change to it in place.
+- A navigation the host starts fires no `navigate` event; a traversal the host starts does, and can be canceled only after the user acted on the page.
+- No scroll position is kept per entry: an intercepted traversal scrolls to the fragment or the top, like a new navigation.
+- `window.stop()` gives up loading only for a navigation the API is following.
+- At most 15 `navigate` events nest; a navigation from the sixteenth is dropped.
+- A `blob:` document has an opaque origin here, so it has no entries.
+- A `null` passed as `state` or `info` counts as not passed to `navigate()` and `reload()`.
 
 ## Bounded
 

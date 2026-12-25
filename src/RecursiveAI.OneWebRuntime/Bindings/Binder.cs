@@ -33,6 +33,10 @@ internal static class Binder
             },
             promise ? flags | JsExtendedAttributes.ReturnsPromise : flags);
 
+    /// <summary>Whether an object on the prototype chain of <paramref name="self"/> has this property.</summary>
+    public static bool PrototypeHas(WebRealm realm, JsObject self, string name) =>
+        realm.Js.GetPrototypeOf(self) is { } prototype && realm.Js.Has(prototype, name);
+
     public static void Attribute(WebRealm realm, JsInterface iface, string name, JsPlatformGetter getter, JsPlatformSetter? setter, JsExtendedAttributes flags = JsExtendedAttributes.None, bool reactions = false, bool promise = false)
     {
         // Touch Events §5.4: the legacy handler attributes should be left out where there is no touch input. Pages read
@@ -209,17 +213,24 @@ internal static class Binder
         {
             throw JsPlatform.IllegalConstructor(iface.Name, false);
         }
-        return Construct(realm, () =>
+        using var scope = new CallScope(realm, false);
+        try
         {
             var element = realm.HtmlConstructor(realm, iface, newTarget);
-            if (realm.TryGetWrapper((PlatformObject)element, out var existing))
+            if (realm.TryGetWrapper(element, out var existing))
             {
                 // An element being upgraded keeps its wrapper; it only takes the prototype of new.target.
                 realm.Js.SetPrototypeOf(existing, iface.PrototypeFor(newTarget));
                 return JsValue.FromObject(existing);
             }
-            return JsValue.FromObject(iface.NewObject(element, newTarget));
-        });
+            var made = iface.NewObject(element, newTarget);
+            realm.Keep(element, made);
+            return JsValue.FromObject(made);
+        }
+        catch (Exception e) when (e is not (JsException or JsLimitException))
+        {
+            throw ErrorMap.Map(realm, e) ?? Rethrow(e);
+        }
     }
 
     /// <summary>The TypeError for a call with too few arguments.</summary>

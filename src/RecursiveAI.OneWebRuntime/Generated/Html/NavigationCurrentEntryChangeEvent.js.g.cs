@@ -21,8 +21,31 @@ internal static class NavigationCurrentEntryChangeEventJs
         var iface = js.DefineInterface(new JsInterfaceDefinition("NavigationCurrentEntryChangeEvent", Brand)
         {
             Parent = parent,
+            Constructor = (args, newTarget) => Binder.Construct(realm, created!, args, newTarget, ConstructCore),
+            ConstructorLength = 2,
         });
         created = iface;
+        Binder.Attribute(realm, iface, "navigationType", self => (((NavigationCurrentEntryChangeEvent)self.Target).NavigationType is { } x1 ? Out.Str(NavigationTypeExtensions.ToIdlString(x1)) : JsValue.Null), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "from", self => Out.Platform(realm, ((NavigationCurrentEntryChangeEvent)self.Target).From), null, JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue ConstructCore(WebRealm realm, JsInterface iface, System.ReadOnlySpan<JsValue> args, JsObject newTarget)
+    {
+        // Web IDL 3.7.1: the object is created from the arguments, with the prototype of new.target.
+        int n = args.Length;
+        if (n > 2) { n = 2; }
+        if (n < 2) { throw Binder.TooFew("NavigationCurrentEntryChangeEvent constructor", "NavigationCurrentEntryChangeEvent(string type, NavigationCurrentEntryChangeEventInit eventInitDict)", 2, n); }
+        switch (n)
+        {
+            case 2:
+            {
+            var a0 = new Arg(realm, "NavigationCurrentEntryChangeEvent constructor", "NavigationCurrentEntryChangeEvent(string type, NavigationCurrentEntryChangeEventInit eventInitDict)", "type");
+            var a1 = new Arg(realm, "NavigationCurrentEntryChangeEvent constructor", "NavigationCurrentEntryChangeEvent(string type, NavigationCurrentEntryChangeEventInit eventInitDict)", "eventInitDict");
+            return JsValue.FromObject(iface.NewObject(new NavigationCurrentEntryChangeEvent(Conv.DomString(a0, args[0]), NavigationCurrentEntryChangeEventInitJs.FromJs(a1, args[1])), newTarget));
+            }
+            default:
+                throw Binder.TooFew("NavigationCurrentEntryChangeEvent constructor", "NavigationCurrentEntryChangeEvent(string type, NavigationCurrentEntryChangeEventInit eventInitDict)", 2, n);
+        }
     }
 }

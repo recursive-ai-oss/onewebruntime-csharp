@@ -70,6 +70,15 @@ public sealed class IframeHeadlessTests
         Assert.Empty(page.Navigable.Children);
     }
 
+    [Theory]
+    [InlineData("<iframe id=f></iframe>")]
+    [InlineData("<iframe id=f srcdoc='<p>x'></iframe>")]
+    public void Script_of_a_frame_without_an_address_resolves_requests_against_its_parent(string markup)
+    {
+        using HeadlessPage page = Open(new MapResolver(), markup);
+        Assert.Equal("true", Eval(page, "document.getElementById('f').contentWindow.eval(\"new Request('/m')\").url === new URL('/m', location).href"));
+    }
+
     [Fact]
     public void Frames_load_in_order_and_before_their_parent()
     {

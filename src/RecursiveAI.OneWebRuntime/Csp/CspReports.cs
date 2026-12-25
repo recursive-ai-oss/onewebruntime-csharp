@@ -157,6 +157,8 @@ internal static class CspReports
         ResourceRequest Request(string method, List<KeyValuePair<string, string>> headers, byte[]? content = null) => new(url, ResourceKind.Other)
         {
             Destination = "report",
+            // A report is still sent when the page that caused it is left.
+            Keepalive = true,
             Method = method,
             Body = content,
             Headers = headers,

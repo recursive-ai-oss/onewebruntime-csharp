@@ -308,7 +308,19 @@ public sealed record CanvasTextStyle(bool RightToLeft, double LetterSpacing, dou
 /// <param name="EmDescent">The em box below the alphabetic baseline.</param>
 /// <param name="HangingBaseline">Distance of the hanging baseline above the alphabetic one.</param>
 /// <param name="IdeographicBaseline">Distance of the ideographic baseline below the alphabetic one (negative).</param>
-public sealed record CanvasTextLayout(CanvasShape Shape, double Width, double FontAscent, double FontDescent, double EmAscent, double EmDescent, double HangingBaseline, double IdeographicBaseline);
+public sealed record CanvasTextLayout(CanvasShape Shape, double Width, double FontAscent, double FontDescent, double EmAscent, double EmDescent, double HangingBaseline, double IdeographicBaseline)
+{
+    /// <summary>The glyphs of the line that are pictures and not part of <see cref="Shape"/>, colour emoji among them, left to right. Default none.</summary>
+    public IReadOnlyList<CanvasTextPicture> Pictures { get; init; } = [];
+}
+
+/// <summary>A glyph of a line of text that draws itself in its own colours.</summary>
+/// <param name="Bounds">The box it covers, in CSS pixels from the start of the line on the alphabetic baseline, y down.</param>
+/// <param name="Render">
+/// Makes its pixels for a given number of device pixels per CSS pixel and a text colour (some colour fonts paint parts with it): the image
+/// and the box, placed like <paramref name="Bounds"/>, that it fills. Null when there is nothing to draw. The image belongs to the host.
+/// </param>
+public sealed record CanvasTextPicture(CanvasRect Bounds, Func<double, CanvasColor, (ICanvasSurface Image, CanvasRect Destination)?> Render);
 
 /// <summary>A bitmap a 2D context draws on, and an image it draws from. A surface is used on the thread of its document only.</summary>
 public interface ICanvasSurface : IDisposable
@@ -343,7 +355,10 @@ public interface ICanvasSurface : IDisposable
     /// <summary>Writes pixels without compositing, clipping or shadows (<c>putImageData</c>); parts outside the surface are ignored.</summary>
     void PutPixels(int x, int y, int width, int height, ReadOnlySpan<byte> rgba);
 
-    /// <summary>A copy with its own pixels (the bitmap of an <c>ImageBitmap</c>).</summary>
+    /// <summary>
+    /// A copy with its own pixels (the bitmap of an <c>ImageBitmap</c>). A bitmap sent to a worker or from one takes its surface to that
+    /// thread, and several threads may copy one surface at once.
+    /// </summary>
     ICanvasSurface Clone();
 
     /// <summary>Encodes the bitmap.</summary>
@@ -368,7 +383,18 @@ public interface ICanvasHost
     /// <summary>Decodes an encoded image (PNG, JPEG, GIF, WebP, BMP, SVG as the host supports them); null when the bytes are not an image.</summary>
     ICanvasSurface? Decode(ReadOnlySpan<byte> bytes);
 
-    /// <summary>The pixels of an <c>img</c> element that is completely available, or null when it is not (HTML §4.12.5.1 <c>drawImage</c> "bad image" and "not fully decodable").</summary>
+    /// <summary>
+    /// Decodes the file an <c>img</c> element shows, which the engine loaded itself. Unlike <see cref="Decode"/>, which decodes what a
+    /// script hands to <c>createImageBitmap</c>, this takes every format an <c>img</c> shows, SVG among them if the host can draw it.
+    /// Null when the bytes cannot be decoded. The engine only reads the surface and may draw from it again.
+    /// </summary>
+    ICanvasSurface? DecodeImage(ReadOnlySpan<byte> bytes) => Decode(bytes);
+
+    /// <summary>
+    /// The pixels of an <c>img</c> element that is completely available, or null when it is not. Asked only when the engine does not load
+    /// images itself (the host gave no image decoder); otherwise the pixels are those of the response the engine loaded, through
+    /// <see cref="DecodeImage"/>.
+    /// </summary>
     ICanvasSurface? GetImage(HTMLImageElement image) => null;
 
     /// <summary>Called when a canvas element's bitmap changed, so the page can show it (the element and its surface).</summary>
@@ -376,4 +402,23 @@ public interface ICanvasHost
 
     /// <summary>Called when a canvas element's bitmap was dropped because its <c>width</c> or <c>height</c> attribute was set (HTML §4.12.5 "set bitmap dimensions"): until the next draw it is a transparent bitmap of the new size.</summary>
     void Cleared(HTMLCanvasElement canvas) { }
+
+    /// <summary>
+    /// The host for the canvases of one worker, asked on the worker's thread. It draws surfaces this host made and the other way round,
+    /// and the fonts added to it are its own. A host of its own is used on that worker's thread only, and <see cref="Changed"/> and
+    /// <see cref="Cleared"/> are not called on it: a worker has no canvas element. Default: this host.
+    /// </summary>
+    ICanvasHost CreateWorkerHost() => this;
+
+    /// <summary>
+    /// Makes a font a worker's script loaded available to <see cref="LayoutText"/> under <paramref name="family"/>; false when the host
+    /// cannot (the default). <paramref name="weight"/> (1 to 1000) and <paramref name="italic"/> are null when the file is to say.
+    /// </summary>
+    bool AddFont(byte[] data, string family, float? weight, bool? italic) => false;
+
+    /// <summary>Takes back a font, known by the array <see cref="AddFont"/> was given: text laid out afterwards does not use it. Default: nothing.</summary>
+    void RemoveFont(byte[] data) { }
+
+    /// <summary>Whether <paramref name="data"/> is a font file this host can read, for a script that loads one where nothing lays text out. Default: true.</summary>
+    bool IsUsableFont(byte[] data) => true;
 }

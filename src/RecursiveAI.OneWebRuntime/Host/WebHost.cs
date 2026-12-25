@@ -71,6 +71,14 @@ public sealed class WebHost
     /// </summary>
     public bool FreesReplacedDocuments { get; init; }
 
+    /// <summary>
+    /// Asked when a top-level navigable is about to replace a document that may be kept for going back and forward to (HTML
+    /// "salvageable"). True keeps it, unless after its <c>pagehide</c> it or a frame of it still has or waits for a Web Lock, or has an
+    /// unfinished IndexedDB transaction or request. See <see cref="Navigation.Navigable.KeptDocuments"/>. The host bounds how many are kept, with
+    /// <see cref="Navigation.Navigable.DiscardKept"/>. Default null: none is kept.
+    /// </summary>
+    public Func<Hosting.ScriptingContext, bool>? KeepDocument { get; init; }
+
     // A frame's documents share every seam but layout, which each lays out for itself.
     internal WebHost ForFrame(Func<(double Width, double Height)> size, Func<bool> scrollingDisabled)
     {

@@ -21,9 +21,9 @@ public partial class UnderlyingSource : global::RecursiveAI.OneWebRuntime.IJsDic
 
     internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
-        bag.Set("start", global::RecursiveAI.OneWebRuntime.Js.Arg(Start));
-        bag.Set("pull", global::RecursiveAI.OneWebRuntime.Js.Arg(Pull));
-        bag.Set("cancel", global::RecursiveAI.OneWebRuntime.Js.Arg(Cancel));
+        bag.Set("start", (Start is { } __cStart ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aStart => __cStart(global::RecursiveAI.OneWebRuntime.Js.ToUnion<ReadableStreamDefaultController, ReadableByteStreamController>(global::RecursiveAI.OneWebRuntime.Js.At(__aStart, 0))!.Value)) : null));
+        bag.Set("pull", (Pull is { } __cPull ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aPull => __cPull(global::RecursiveAI.OneWebRuntime.Js.ToUnion<ReadableStreamDefaultController, ReadableByteStreamController>(global::RecursiveAI.OneWebRuntime.Js.At(__aPull, 0))!.Value)) : null));
+        bag.Set("cancel", (Cancel is { } __cCancel ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aCancel => __cCancel(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aCancel, 0)))) : null));
         bag.Set("type", global::RecursiveAI.OneWebRuntime.Js.Arg(Type is { } __vType ? ReadableStreamTypeExtensions.ToIdlString(__vType) : null));
         bag.Set("autoAllocateChunkSize", global::RecursiveAI.OneWebRuntime.Js.Arg(AutoAllocateChunkSize));
     }

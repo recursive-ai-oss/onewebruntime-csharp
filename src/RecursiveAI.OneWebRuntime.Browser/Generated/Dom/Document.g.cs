@@ -63,6 +63,10 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement? RootElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Svg.SVGSVGElement>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "rootElement"));
 
+    /// <summary>The IDL attribute <c>activeViewTransition</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ActiveViewTransition { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ActiveViewTransition => global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "activeViewTransition"));
+
     /// <summary>The IDL attribute <c>scrollingElement</c> (read-only).</summary>
     public virtual partial Element? ScrollingElement { get; }
     public virtual partial Element? ScrollingElement => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "scrollingElement"));
@@ -282,6 +286,10 @@ public partial class Document : Node
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All { get; }
     public virtual partial global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection All => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.Html.HTMLAllCollection>(global::RecursiveAI.OneWebRuntime.Js.Get(this, "all"));
 
+    /// <summary>The IDL attribute <c>pictureInPictureEnabled</c> (read-only).</summary>
+    public virtual partial bool PictureInPictureEnabled { get; }
+    public virtual partial bool PictureInPictureEnabled => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "pictureInPictureEnabled"));
+
     /// <summary>Raised for the <c>pointerlockchange</c> event (the IDL attribute <c>onpointerlockchange</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<Event>? Pointerlockchange
     {
@@ -294,6 +302,17 @@ public partial class Document : Node
     {
         add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "pointerlockerror", value);
         remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "pointerlockerror", value);
+    }
+
+    /// <summary>The IDL attribute <c>prerendering</c> (read-only).</summary>
+    public virtual partial bool Prerendering { get; }
+    public virtual partial bool Prerendering => global::RecursiveAI.OneWebRuntime.Js.ToBool(global::RecursiveAI.OneWebRuntime.Js.Get(this, "prerendering"));
+
+    /// <summary>Raised for the <c>prerenderingchange</c> event (the IDL attribute <c>onprerenderingchange</c>); a handler added here is an event listener for it.</summary>
+    public event System.Action<Event>? Prerenderingchange
+    {
+        add => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Add(this, "prerenderingchange", value);
+        remove => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.Remove(this, "prerenderingchange", value);
     }
 
     /// <summary>The IDL attribute <c>timeline</c> (read-only).</summary>
@@ -1128,6 +1147,10 @@ public partial class Document : Node
     public virtual partial TreeWalker CreateTreeWalker(Node root, uint whatToShow, NodeFilter? filter);
     public virtual partial TreeWalker CreateTreeWalker(Node root, uint whatToShow, NodeFilter? filter) => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<TreeWalker>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "createTreeWalker", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(root), global::RecursiveAI.OneWebRuntime.Js.Arg(whatToShow), global::RecursiveAI.OneWebRuntime.Js.Arg(filter) }));
 
+    /// <summary>The IDL operation <c>startViewTransition</c>.</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition StartViewTransition(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>? callbackOptions);
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition StartViewTransition(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>? callbackOptions) => global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "startViewTransition", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callbackOptions) }));
+
     /// <summary>The IDL operation <c>elementFromPoint</c>.</summary>
     public virtual partial Element? ElementFromPoint(double x, double y);
     public virtual partial Element? ElementFromPoint(double x, double y) => global::RecursiveAI.OneWebRuntime.Js.ToObject<Element>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "elementFromPoint", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(x), global::RecursiveAI.OneWebRuntime.Js.Arg(y) }));
@@ -1231,6 +1254,10 @@ public partial class Document : Node
     public virtual partial void ReleaseEvents();
     public virtual partial void ReleaseEvents() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "releaseEvents", global::System.Array.Empty<object?>());
 
+    /// <summary>The IDL operation <c>exitPictureInPicture</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task ExitPictureInPicture();
+    public virtual partial System.Threading.Tasks.Task ExitPictureInPicture() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoidAsync(this, "exitPictureInPicture", global::System.Array.Empty<object?>());
+
     /// <summary>The IDL operation <c>exitPointerLock</c>.</summary>
     public virtual partial void ExitPointerLock();
     public virtual partial void ExitPointerLock() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "exitPointerLock", global::System.Array.Empty<object?>());
@@ -1238,6 +1265,14 @@ public partial class Document : Node
     /// <summary>The IDL operation <c>getSelection</c>.</summary>
     public virtual partial Selection? GetSelection();
     public virtual partial Selection? GetSelection() => global::RecursiveAI.OneWebRuntime.Js.ToObject<Selection>(global::RecursiveAI.OneWebRuntime.Js.Invoke(this, "getSelection", global::System.Array.Empty<object?>()));
+
+    /// <summary>The IDL operation <c>hasStorageAccess</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task<bool> HasStorageAccess();
+    public virtual partial System.Threading.Tasks.Task<bool> HasStorageAccess() => global::RecursiveAI.OneWebRuntime.Js.Then(global::RecursiveAI.OneWebRuntime.Js.InvokeAsync(this, "hasStorageAccess", global::System.Array.Empty<object?>()), static __r => global::RecursiveAI.OneWebRuntime.Js.ToBool(__r));
+
+    /// <summary>The IDL operation <c>requestStorageAccess</c>.</summary>
+    public virtual partial System.Threading.Tasks.Task RequestStorageAccess();
+    public virtual partial System.Threading.Tasks.Task RequestStorageAccess() => global::RecursiveAI.OneWebRuntime.Js.InvokeVoidAsync(this, "requestStorageAccess", global::System.Array.Empty<object?>());
 
     /// <summary>The IDL operation <c>getBoxQuads</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<global::RecursiveAI.OneWebRuntime.Geometry.DOMQuad> GetBoxQuads(global::RecursiveAI.OneWebRuntime.Cssom.BoxQuadOptions? options);
@@ -1323,6 +1358,9 @@ public partial class Document : Node
 
     /// <summary>Overload of <c>createTreeWalker</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public TreeWalker CreateTreeWalker(Node root, uint whatToShow) => CreateTreeWalker(root, whatToShow, null);
+
+    /// <summary>Overload of <c>startViewTransition</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
+    public global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition StartViewTransition() => StartViewTransition(default(RecursiveAI.OneWebRuntime.Union<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionUpdateCallback, global::RecursiveAI.OneWebRuntime.ViewTransitions.StartViewTransitionOptions>?));
 
     /// <summary>Overload of <c>caretPositionFromPoint</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public global::RecursiveAI.OneWebRuntime.Cssom.CaretPosition? CaretPositionFromPoint(double x, double y) => CaretPositionFromPoint(x, y, default(global::RecursiveAI.OneWebRuntime.Cssom.CaretPositionFromPointOptions?));

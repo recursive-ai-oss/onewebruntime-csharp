@@ -22,6 +22,10 @@ public partial class PageSwapEvent : global::RecursiveAI.OneWebRuntime.Dom.Event
     public virtual partial NavigationActivation? Activation { get; }
     public virtual partial NavigationActivation? Activation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageSwapEvent.Activation");
 
+    /// <summary>The IDL attribute <c>viewTransition</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition { get; }
+    public virtual partial global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("PageSwapEvent.ViewTransition");
+
     /// <summary>Creates the object (the IDL constructor); the work is done by the partial method <c>Construct</c>.</summary>
     public PageSwapEvent(string type, PageSwapEventInit? eventInitDict) : this()
     {

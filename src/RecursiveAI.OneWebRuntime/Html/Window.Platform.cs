@@ -24,6 +24,9 @@ public partial class Window
     /// <summary><c>window.history</c>: the same-document session history.</summary>
     public virtual partial History History => _history ??= new History(Scripting);
 
+    /// <summary>Implements <c>navigation</c> (HTML, the navigation API). Event-loop thread only.</summary>
+    public virtual partial Navigation Navigation => Scripting.NavigationApi ??= new Navigation(Scripting);
+
     /// <summary><c>window.performance</c> (High Resolution Time §5): the clock and the user timing buffer.</summary>
     public virtual partial Timing.Performance Performance => _performance ??= new Timing.Performance(Scripting);
 

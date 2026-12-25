@@ -10,10 +10,13 @@ public partial class PageSwapEventInit : global::RecursiveAI.OneWebRuntime.Dom.E
 {
     /// <summary>The dictionary member <c>activation</c>.</summary>
     public NavigationActivation? Activation { get; init; } = null;
+    /// <summary>The dictionary member <c>viewTransition</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition { get; init; } = null;
 
     internal override void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
         base.WriteMembers(bag);
         bag.Set("activation", global::RecursiveAI.OneWebRuntime.Js.Arg(Activation));
+        bag.Set("viewTransition", global::RecursiveAI.OneWebRuntime.Js.Arg(ViewTransition));
     }
 }

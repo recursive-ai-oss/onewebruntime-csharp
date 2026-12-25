@@ -15,27 +15,13 @@ namespace RecursiveAI.OneWebRuntime.Html
     /// <summary>The Fullscreen API standard's algorithms over the documents of one window. Everything here runs on the event loop.</summary>
     internal static class Fullscreen
     {
-        // The element is put in the top layer with the renderer's popover state, or its modal state when it has a popover attribute.
-        // Its modal state is not used otherwise: an element removed while it has it leaves the renderer blocking the whole page.
-        private const string Shown = ":is(:popover-open:not([popover]), [popover]:modal:not(dialog))";
-
-        // The rendering rules of the standard (§5), on those states because selectors have no :fullscreen. In a cascade layer, so that the
-        // important declarations win over a page's and the others give way to it, as a user agent sheet's do.
-        internal static readonly ConstructedStyleSheet Sheet = ConstructedStyleSheet.Create(
-            "@layer -owr-fullscreen { " + Shown + " { position: fixed !important; inset: 0 !important; margin: 0 !important;"
-            + " box-sizing: border-box !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important;"
-            + " max-height: none !important; width: 100% !important; height: 100% !important; transform: none !important; object-fit: contain; }"
-            + " iframe" + Shown + " { border: none !important; padding: 0 !important; }"
-            + " [popover]:modal:not(dialog) { display: block; }"
-            + " " + Shown + "::backdrop { background: black; } }");
-
         // While an element is shown, the document behind it has no scrollbars; the page's own style attribute is left alone. Not for the root
         // element, which is the page itself.
         internal static readonly ConstructedStyleSheet NoScrollbars = ConstructedStyleSheet.Create(
             "@layer -owr-fullscreen { :root { overflow: hidden !important; } }");
 
-        // The sheets the engine adopts are not among those the page adopted.
-        internal static bool IsEngineSheet(ConstructedStyleSheet sheet) => ReferenceEquals(sheet, Sheet) || ReferenceEquals(sheet, NoScrollbars);
+        // The sheet the engine adopts is not among those the page adopted.
+        internal static bool IsEngineSheet(ConstructedStyleSheet sheet) => ReferenceEquals(sheet, NoScrollbars);
 
         // Settled when the engine settles it, not a task later: a document that has gone meanwhile would never be told.
         internal static TaskCompletionSource Promise() => new(ImmediatePromiseState.Instance);
@@ -237,6 +223,12 @@ namespace RecursiveAI.OneWebRuntime.Html
                 resize = true;
             }
 
+            // The host gives the page its viewport back before the state ends, so that the scroll position is restored into the right one.
+            if (resize && window is not null)
+            {
+                LeaveScreen(window);
+            }
+
             if (document.TopFullscreenElement is { IsConnected: false } gone)
             {
                 document.AppendFullscreenEvent("fullscreenchange", gone);
@@ -298,13 +290,21 @@ namespace RecursiveAI.OneWebRuntime.Html
             }
         }
 
-        // The host is told once the window's document shows nothing full screen any more.
-        private static void TellHost(Navigable window)
+        private static void LeaveScreen(Navigable window)
         {
-            if (window.FullscreenShown && window.ActiveContext.DocumentObject?.TopFullscreenElement is null)
+            if (window.FullscreenShown)
             {
                 window.FullscreenShown = false;
                 window.ActiveContext.Host.Fullscreen?.Exit(window);
+            }
+        }
+
+        // The host is told once the window's document shows nothing full screen any more.
+        private static void TellHost(Navigable window)
+        {
+            if (window.ActiveContext.DocumentObject?.TopFullscreenElement is null)
+            {
+                LeaveScreen(window);
             }
         }
 
@@ -485,25 +485,20 @@ namespace RecursiveAI.OneWebRuntime.Dom
             TopLayer.Remove(element);
             TopLayer.Add(element);
             MutableNode node = element.MNode;
-            if (node != Doc.DocumentElement)
+            if (again)
             {
-                Adopt(RootOf(node), true);
-                if (again)
-                {
-                    // The renderer puts an element on top when it first hears of it.
-                    Doc.SetFormState(node, StateOf(element), false);
-                    Ctx.TopLayerChanged();
-                }
-
-                Doc.SetFormState(node, StateOf(element), true);
+                // The renderer puts an element on top when it first hears of it.
+                Doc.SetFormState(node, FormStateKind.Fullscreen, false);
+                Ctx.TopLayerChanged();
             }
+
+            Doc.SetFormState(node, FormStateKind.Fullscreen, true);
 
             UpdateScrollbars();
 
             Ctx.TopLayerChanged();
+            UpdateControls(element);
         }
-
-        private static FormStateKind StateOf(Element element) => element.HasAttribute("popover") ? FormStateKind.Modal : FormStateKind.PopoverOpen;
 
         internal void Unfullscreen(Element element)
         {
@@ -514,31 +509,16 @@ namespace RecursiveAI.OneWebRuntime.Dom
 
             IframeFullscreen.Remove(element);
             TopLayer.Remove(element);
-            MutableNode node = element.MNode;
-            if (node != Doc.DocumentElement)
+            // The state has already ended if the element was removed.
+            if (!element.MNode.IsStale)
             {
-                Doc.SetFormState(node, FormStateKind.PopoverOpen, false);
-                Doc.SetFormState(node, FormStateKind.Modal, false);
-            }
-
-            // Sheets go from the roots that have no fullscreen element left.
-            var wanted = new HashSet<MutableNode>();
-            foreach (Element other in FullscreenElements)
-            {
-                wanted.Add(RootOf(other.MNode));
-            }
-
-            foreach (MutableNode root in new List<MutableNode>(_fullscreenRoots))
-            {
-                if (!wanted.Contains(root))
-                {
-                    Adopt(root, false);
-                }
+                Doc.SetFormState(element.MNode, FormStateKind.Fullscreen, false);
             }
 
             UpdateScrollbars();
 
             Ctx.TopLayerChanged();
+            UpdateControls(element);
         }
 
         internal void UnfullscreenAll()
@@ -549,12 +529,13 @@ namespace RecursiveAI.OneWebRuntime.Dom
             }
         }
 
-        private readonly HashSet<MutableNode> _fullscreenRoots = [];
-
-        private MutableNode RootOf(MutableNode node)
+        // The built-in controls of a video show whether it is full screen.
+        private void UpdateControls(Element element)
         {
-            MutableNode shadow = node.ContainingShadowRoot;
-            return shadow.IsNull ? Doc.Root : shadow;
+            if (element is HTMLVideoElement video)
+            {
+                Ctx.Media?.Notify(video);
+            }
         }
 
         private void UpdateScrollbars() =>
@@ -578,21 +559,6 @@ namespace RecursiveAI.OneWebRuntime.Dom
                 root.AdoptedStyleSheets = sheets;
                 Ctx.Loop?.NoteWork();
             }
-        }
-
-        // Puts the rendering rules after the root's own sheets, or takes them away. The page's adoptedStyleSheets does not list them.
-        private void Adopt(MutableNode root, bool adopt)
-        {
-            if (adopt)
-            {
-                _fullscreenRoots.Add(root);
-            }
-            else
-            {
-                _fullscreenRoots.Remove(root);
-            }
-
-            SetEngineSheet(root, Html.Fullscreen.Sheet, adopt);
         }
 
         internal void AppendFullscreenEvent(string type, Element element)

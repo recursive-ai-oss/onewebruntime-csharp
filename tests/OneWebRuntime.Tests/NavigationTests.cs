@@ -15,9 +15,9 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// Cross-document navigation of a top-level navigable (HTML §7.4): the event order, WindowProxy identity, session history across documents,
 /// <c>javascript:</c> URLs, <c>beforeunload</c>, origins and the host's policy, on a manual host context and the test resolver.
 /// </summary>
-public sealed class NavigationTests
+public sealed partial class NavigationTests
 {
-    private sealed class Rig(INavigationPolicy? policy = null)
+    internal sealed class Rig(INavigationPolicy? policy = null)
     {
         public ManualSynchronizationContext Sync { get; } = new();
 
@@ -29,6 +29,11 @@ public sealed class NavigationTests
 
         public bool FreesReplacedDocuments { get; init; }
 
+        public bool KeepsDocuments { get; init; }
+
+        // Shared by two rigs that stand for two windows of one profile.
+        public IStorageResolver Storage { get; init; } = new InMemoryStorageResolver();
+
         public Navigable Navigable { get; private set; } = null!;
 
         public Rig Start()
@@ -37,12 +42,14 @@ public sealed class NavigationTests
             {
                 Clock = Clock,
                 Scheduler = Clock,
+                Storage = Storage,
                 SynchronizationContext = Sync,
                 Resolver = Resolver,
                 Console = Console,
                 NavigationPolicy = policy,
                 ImageDecoder = new OnePixel(),
                 FreesReplacedDocuments = FreesReplacedDocuments,
+                KeepDocument = KeepsDocuments ? _ => true : null,
             };
             Navigable = Navigable.Create(host);
             return this;
@@ -117,6 +124,9 @@ public sealed class NavigationTests
 
     private static string Traced(string name) => Tracer.Replace("{0}", name, StringComparison.Ordinal);
 
+    // Without the unload listener, which keeps a document from being kept.
+    private static string Kept(string name) => Traced(name).Replace("addEventListener('unload', () => console.log('" + name + " unload'));", string.Empty, StringComparison.Ordinal);
+
     [Fact]
     public void A_replaced_document_is_freed_with_what_its_script_made_when_the_host_asks()
     {
@@ -161,6 +171,232 @@ public sealed class NavigationTests
     }
 
     [Fact]
+    public void A_kept_document_and_its_frames_get_pagehide_and_pageshow_and_run_nothing_in_between()
+    {
+        Rig r = new Rig { KeepsDocuments = true }
+            .Page("/a.html", Kept("A") + "<iframe src=f.html></iframe>")
+            .Page("/f.html", Kept("F") + "<script>addEventListener('pageshow', e => console.log('F ' + document.visibilityState))</script>")
+            .Page("/b.html", "<p>b</p>").Start();
+        r.Go("/a.html");
+        r.Settle();
+        r.Script("setTimeout(() => console.log('A timer'), 5)");
+        r.ResetLog();
+
+        r.Go("/b.html");
+        r.Clock.Advance(TimeSpan.FromMilliseconds(50));
+        r.Settle();
+        Assert.Equal(["A beforeunload", "F beforeunload", "A pagehide true", "F pagehide true"], r.Log);
+
+        r.ResetLog();
+        Assert.Equal(NavigationOutcome.Completed, r.Run(r.Navigable.TraverseAsync(-1)).Outcome);
+        r.Settle();
+        Assert.Contains("A pageshow true", r.Log);
+        Assert.Contains("F pageshow true", r.Log);
+        Assert.Contains("F visible", r.Log);
+        Assert.Contains("A timer", r.Log);
+        Assert.DoesNotContain("A load", r.Log);
+    }
+
+    // What a page does, and what the page after it asks for, which it gets only if the first one is out of its way.
+    private const string HoldLock = "navigator.locks.request('x', () => new Promise(() => {}));";
+
+    private const string WantLock = "navigator.locks.request('x', () => console.log('got it'));";
+
+    private const string HoldDatabase = "indexedDB.open('d', 1).onsuccess = e => { window.db = e.target.result; };";
+
+    private const string WantDatabase = "indexedDB.open('d', 2).onsuccess = () => console.log('got it');";
+
+    private const string WantDeletion = "indexedDB.deleteDatabase('d').onsuccess = () => console.log('got it');";
+
+    private static Rig Holder(string script, bool inFrame = false)
+    {
+        string page = "<script>" + script + "</script>";
+        Rig r = new Rig { KeepsDocuments = true }
+            .Page("/a.html", inFrame ? "<iframe src=f.html></iframe>" : page)
+            .Page("/f.html", page)
+            .Page("/b.html", "<p>b</p>").Start();
+        r.Go("/a.html");
+        r.Settle();
+        return r;
+    }
+
+    [Theory]
+    [InlineData(HoldLock, WantLock, false)]
+    [InlineData(HoldLock, WantLock, true)]
+    [InlineData("navigator.locks.request('x', { mode: 'shared' }, () => new Promise(() => {}));", WantLock, false)]
+    // Asked for and not yet answered when the page is left.
+    [InlineData("addEventListener('pagehide', () => indexedDB.open('d', 1));", WantDatabase, false)]
+    [InlineData("addEventListener('pagehide', () => navigator.locks.request('x', () => new Promise(() => {})));", WantLock, false)]
+    public void A_page_that_would_stall_the_next_one_is_not_kept(string hold, string want, bool inFrame)
+    {
+        Rig r = Holder(hold, inFrame);
+
+        r.Go("/b.html");
+        r.Settle();
+        Assert.Empty(r.Navigable.KeptDocuments);
+        r.ResetLog();
+        r.Script(want);
+        Assert.Equal(["got it"], r.Log);
+    }
+
+    [Theory]
+    [InlineData("navigator.locks.request('x', () => new Promise(done => addEventListener('pagehide', () => done())));")]
+    [InlineData(HoldDatabase + "addEventListener('pagehide', () => db.close());")]
+    [InlineData("indexedDB.open('d', 1).onsuccess = e => e.target.result.close(); navigator.locks.request('x', () => {});")]
+    public void A_page_that_has_let_go_is_kept(string script)
+    {
+        Rig r = Holder(script);
+
+        r.Go("/b.html");
+        r.Settle();
+        Assert.Single(r.Navigable.KeptDocuments);
+    }
+
+    [Theory]
+    [InlineData(HoldLock, WantLock)]
+    [InlineData(HoldDatabase, WantDatabase)]
+    public void A_page_that_only_waits_behind_another_window_is_not_kept(string hold, string want)
+    {
+        var storage = new InMemoryStorageResolver();
+        Rig other = new Rig { Storage = storage }.Page("/o.html", "<p>o</p>").Start();
+        other.Go("/o.html");
+        other.Script(hold);
+        // The lock is waited for, or the upgrade is blocked by the other window's connection.
+        Rig r = new Rig { KeepsDocuments = true, Storage = storage }
+            .Page("/a.html", "<script>" + want + "</script>").Page("/b.html", "<p>b</p>").Start();
+        r.Go("/a.html");
+        r.Settle();
+        Assert.DoesNotContain("got it", r.Log);
+
+        r.Go("/b.html");
+        r.Settle();
+
+        Assert.Empty(r.Navigable.KeptDocuments);
+    }
+
+    [Fact]
+    public void A_page_left_by_going_back_is_not_kept_while_it_holds_a_lock()
+    {
+        Rig r = new Rig { KeepsDocuments = true }
+            .Page("/a.html", "<p>a</p>").Page("/b.html", "<script>" + HoldLock + "</script>").Start();
+        r.Go("/a.html");
+        r.Go("/b.html");
+        r.Settle();
+
+        r.Run(r.Navigable.TraverseAsync(-1));
+        r.Settle();
+
+        Assert.Empty(r.Navigable.KeptDocuments);
+        r.ResetLog();
+        r.Script(WantLock);
+        Assert.Equal(["got it"], r.Log);
+    }
+
+    // A database with one store, and a connection that stays open.
+    private const string Store = "var q = indexedDB.open('d', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => { window.db = q.result; };";
+
+    private const string ReadStore = "var q = indexedDB.open('d'); q.onsuccess = () => { var all = q.result.transaction('s').objectStore('s').getAll(); all.onsuccess = () => console.log(all.result.join()); };";
+
+    [Theory]
+    [InlineData("indexedDB.open('d', 2)", false)]
+    [InlineData("indexedDB.open('d', 2)", true)]
+    [InlineData("indexedDB.deleteDatabase('d')", false)]
+    [InlineData("indexedDB.deleteDatabase('d')", true)]
+    public void A_kept_page_makes_way_for_an_upgrade_or_deletion_and_going_back_loads_it_again(string request, bool inFrame)
+    {
+        Rig r = Holder(HoldDatabase + "console.log('ran');", inFrame);
+        r.Go("/b.html");
+        r.Settle();
+        Assert.Single(r.Navigable.KeptDocuments);
+
+        r.ResetLog();
+        r.Script("var q = " + request + "; q.onblocked = () => console.log('blocked'); q.onsuccess = () => console.log('got it');");
+        Assert.Equal(["got it"], r.Log);
+        Assert.Empty(r.Navigable.KeptDocuments);
+
+        r.ResetLog();
+        r.Run(r.Navigable.TraverseAsync(-1));
+        r.Settle();
+        Assert.Contains("ran", r.Log);
+    }
+
+    [Fact]
+    public void A_kept_page_shown_again_still_has_its_connection()
+    {
+        Rig r = Holder(Store);
+        r.Go("/b.html");
+        r.Settle();
+        Assert.Single(r.Navigable.KeptDocuments);
+
+        r.Run(r.Navigable.TraverseAsync(-1));
+        r.Settle();
+        r.ResetLog();
+        r.Script("var t = db.transaction('s', 'readwrite'); t.objectStore('s').put('written', 1); t.oncomplete = () => console.log('done');");
+
+        Assert.Equal(["done"], r.Log);
+    }
+
+    [Theory]
+    // Each write is placed from the answer to the one before.
+    [InlineData("var s = db.transaction('s', 'readwrite').objectStore('s'); s.put('one', 1).onsuccess = () => s.put('two', 2);")]
+    [InlineData("var s = db.transaction('s', 'readwrite').objectStore('s'); var p = q => new Promise(done => q.onsuccess = done); (async () => { await p(s.put('one', 1)); await p(s.put('two', 2)); })();")]
+    // The connection too is only asked for on the way out.
+    [InlineData("var o = indexedDB.open('d'); o.onsuccess = () => { var s = o.result.transaction('s', 'readwrite').objectStore('s'); s.put('one', 1); s.put('two', 2); };")]
+    public void A_page_left_in_the_middle_of_a_transaction_is_not_kept_and_its_writes_are_all_there(string leaving)
+    {
+        Rig r = Holder(Store + "addEventListener('pagehide', () => { " + leaving + " });");
+
+        r.Go("/b.html");
+        r.Settle();
+
+        Assert.Empty(r.Navigable.KeptDocuments);
+        r.ResetLog();
+        r.Script(ReadStore);
+        Assert.Equal(["one,two"], r.Log);
+    }
+
+    [Theory]
+    [InlineData("indexedDB.open('d', 2)", "versionchange 2")]
+    [InlineData("indexedDB.deleteDatabase('d')", "versionchange null")]
+    public void A_page_gone_back_to_is_still_connected_when_the_page_left_upgraded_or_deleted_on_its_way_out(string leaving, string told)
+    {
+        Rig r = new Rig { KeepsDocuments = true }
+            .Page("/a.html", "<script>" + Store + "q.addEventListener('success', () => db.onversionchange = e => console.log('versionchange ' + e.newVersion));</script>")
+            .Page("/b.html", "<script>addEventListener('pagehide', () => " + leaving + ");</script>").Start();
+        r.Go("/a.html");
+        r.Settle();
+        r.Go("/b.html");
+        r.Settle();
+        Assert.Single(r.Navigable.KeptDocuments);
+
+        r.ResetLog();
+        r.Run(r.Navigable.TraverseAsync(-1));
+        r.Settle();
+        r.Script("var t = db.transaction('s'); t.objectStore('s').count(); t.oncomplete = () => console.log('done');");
+        Assert.Equal([told, "done"], r.Log);
+
+        // A deletion goes on without the page that asked for it, once this one lets go; an upgrade is given up.
+        r.ResetLog();
+        r.Script((leaving.Contains("delete", StringComparison.Ordinal) ? "db.close();" : string.Empty) + "indexedDB.open('d').onsuccess = e => console.log('opened ' + e.target.result.version);");
+        Assert.Equal(["opened 1"], r.Log);
+    }
+
+    [Fact]
+    public void A_page_left_with_a_transaction_that_does_not_end_keeps_only_what_was_committed()
+    {
+        Rig r = Holder(Store + "addEventListener('pagehide', () => { db.transaction('s', 'readwrite').objectStore('s').put('whole', 1);"
+            + " var s = db.transaction('s', 'readwrite').objectStore('s'); var n = 2; (function again() { s.put('part', n++).onsuccess = again; })(); });");
+
+        r.Go("/b.html");
+        r.Settle();
+
+        Assert.Empty(r.Navigable.KeptDocuments);
+        r.ResetLog();
+        r.Script(ReadStore);
+        Assert.Equal(["whole"], r.Log);
+    }
+
+    [Fact]
     public void The_old_document_runs_nothing_after_it_was_unloaded()
     {
         Rig r = new Rig().Page("/a.html", "<script>setTimeout(() => console.log('late A'), 5);</script>").Page("/b.html", "<p>b</p>").Start();
@@ -174,7 +410,7 @@ public sealed class NavigationTests
     }
 
     [Fact]
-    public void The_WindowProxy_is_one_object_for_every_document_in_C_sharp_and_in_script()
+    public void The_WindowProxy_is_one_object_in_C_sharp_and_each_document_of_an_unrelated_window_has_its_own_in_script()
     {
         Rig r = new Rig().Page("/a.html", "<p>a</p>").Page("/b.html", "<p>b</p>").Start();
         r.Go("/a.html");
@@ -189,14 +425,96 @@ public sealed class NavigationTests
         Assert.Same(proxy, r.Navigable.WindowProxy);
         Assert.NotSame(firstWindow, r.Navigable.ActiveWindow);
         Assert.Same(r.Navigable.ActiveWindow, proxy.Window);
-        // The object the first document's script called window is the one the second document's script calls window.
-        JsValue seenBySecond = r.Active.Engine.Evaluate("window");
-        Assert.True(seenByFirst.IsObject && seenBySecond.IsObject);
-        Assert.Same(seenByFirst.AsObject, seenBySecond.AsObject);
+        Assert.NotSame(seenByFirst.AsObject, r.Active.Engine.Evaluate("window").AsObject);
         Assert.Equal("true", r.Eval("String(window === self && self === globalThis && window.window === window && this === window)"));
         Assert.Equal("https://app.test/b.html", r.Eval("window.location.href"));
-        // The earlier document's global, seen through its proxy, is now the new document's window.
-        Assert.Equal("https://app.test/b.html", firstContext.Engine.ToDisplayString(firstContext.Engine.Evaluate("window.location.href")));
+        Assert.Equal("https://app.test/a.html", firstContext.Engine.ToDisplayString(firstContext.Engine.Evaluate("window.location.href")));
+        // For C#, the window that was left has no page around it any more.
+        Assert.Null(firstWindow.Top);
+        Assert.Null(firstWindow.Parent);
+    }
+
+    [Theory]
+    [InlineData("var map = new WeakMap(); map.set(window, {})")]
+    [InlineData("var map = new WeakMap(); map.set(window, map)")]
+    [InlineData("class Base { constructor(o) { return o; } } class Marked extends Base { #document = document; } new Marked(window)")]
+    public void A_document_left_by_a_navigation_is_freed_though_it_keyed_something_on_its_window(string script)
+    {
+        Rig r = new Rig().Page("/a.html", "<script>" + script + "</script>").Page("/b.html", "<script></script>").Start();
+        WeakReference left = Leave(r);
+        for (int i = 0; i < 4 && left.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(left.IsAlive);
+        GC.KeepAlive(r);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference Leave(Rig r)
+    {
+        r.Go("/a.html");
+        var left = new WeakReference(r.Active);
+        r.Go("/b.html");
+        r.Settle();
+        return left;
+    }
+
+    [Fact]
+    public void A_kept_page_with_a_frame_is_freed_when_it_is_discarded()
+    {
+        Rig r = new Rig { KeepsDocuments = true, FreesReplacedDocuments = true }
+            .Page("/a.html", "<iframe src=/f.html></iframe>").Page("/f.html", "<p>f</p>").Page("/b.html", "<p>b</p>").Start();
+        WeakReference left = Leave(r, "/a.html");
+        Discard(r);
+        for (int i = 0; i < 4 && left.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(left.IsAlive);
+        GC.KeepAlive(r);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void Discard(Rig r)
+    {
+        r.Navigable.DiscardKept(Assert.Single(r.Navigable.KeptDocuments));
+        r.Settle();
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference Leave(Rig r, string from)
+    {
+        r.Go(from);
+        r.Settle();
+        var left = new WeakReference(r.Active.Document);
+        r.Go("/b.html");
+        r.Settle();
+        return left;
+    }
+
+    [Fact]
+    public void A_kept_page_comes_back_with_its_own_window()
+    {
+        Rig r = new Rig { KeepsDocuments = true }.Page("/a.html", "<script>var saved = window; var map = new WeakMap(); map.set(window, 'kept');</script>").Page("/b.html", "<p>b</p>");
+        r.Start();
+        r.Go("/a.html");
+        ScriptingContext first = r.Active;
+        JsValue window = first.Engine.Evaluate("window");
+
+        r.Go("/b.html");
+        Assert.NotSame(window.AsObject, r.Active.Engine.Evaluate("window").AsObject);
+        r.Script("history.back()");
+
+        Assert.Same(first, r.Active);
+        Assert.Same(window.AsObject, r.Active.Engine.Evaluate("window").AsObject);
+        Assert.Equal("true kept https://app.test/a.html", r.Eval("`${saved === window} ${map.get(window)} ${window.location.href}`"));
+        r.Script("location.href = '/b.html'");
+        Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
     }
 
     [Fact]
@@ -359,6 +677,34 @@ public sealed class NavigationTests
         Assert.Equal(NavigationOutcome.Superseded, r.Run(slow).Outcome);
         Assert.Equal("https://app.test/fast.html", r.Active.DocumentUrl.AbsoluteUri);
         Assert.Equal(1, r.Navigable.HistoryLength);
+    }
+
+    // The host's page is still on its way while the one shown goes on asking for others.
+    [Theory]
+    [InlineData("location.reload()")]
+    [InlineData("location.href = 'c.html'")]
+    [InlineData("location.replace('c.html')")]
+    [InlineData("history.go(0)")]
+    [InlineData("const a = document.body.appendChild(document.createElement('a')); a.href = 'c.html'; a.click()")]
+    [InlineData("const f = document.body.appendChild(document.createElement('form')); f.action = 'c.html'; f.submit()")]
+    public void A_navigation_of_the_host_is_not_replaced_by_one_the_page_starts(string script)
+    {
+        Rig r = new Rig().Page("/a.html", "<body>a").Page("/b.html", "b").Page("/c.html", "c").Start();
+        r.Go("/a.html");
+        ScriptingContext first = r.Active;
+        TaskCompletionSource gate = r.Resolver.Hold("https://app.test/b.html");
+        Task<NavigationResult> left = r.Navigable.NavigateAsync(new Uri("https://app.test/b.html"));
+        first.Loop.QueueTask(TaskSource.Miscellaneous, () => first.RunClassicScript(script, "page.js"));
+        for (int turn = 0; turn < 50; turn++)
+        {
+            r.Sync.RunUntilEmpty();
+            System.Threading.Thread.Sleep(1);
+        }
+
+        Assert.Same(first, r.Active);
+        gate.SetResult();
+        Assert.Equal(NavigationOutcome.Completed, r.Run(left).Outcome);
+        Assert.Equal("https://app.test/b.html", r.Active.DocumentUrl.AbsoluteUri);
     }
 
     [Fact]
@@ -735,7 +1081,7 @@ public sealed class NavigationTests
         Assert.True(done());
     }
 
-    private sealed class OnePixel : IImageDecoder
+    internal sealed class OnePixel : IImageDecoder
     {
         public bool TryDecode(Uri url, ReadOnlyMemory<byte> bytes, out DecodedImage image)
         {

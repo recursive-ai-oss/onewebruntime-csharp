@@ -35,7 +35,7 @@ internal sealed class MapResolver : IResourceResolver
         return this;
     }
 
-    // Every path asked for, in order.
+    /// <summary>The paths asked for, in order.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> Requests { get; } = new();
 
     public TaskCompletionSource Hold(string path)

@@ -30,6 +30,11 @@ internal sealed partial class DomHost
         Unlink(obj);
         obj.KeptChildren = null;
         obj.Attach(owner, newNode);
+        // A node moved by C# to the document of another engine, or out of a realm that is no document's, must not keep the script object it had.
+        if (obj.WrapperGroup is { } group && owner.Scripting is { } scripting && !ReferenceEquals(scripting.Agent, group))
+        {
+            (obj.WrapperGroup, obj.Wrapper) = (null, null);
+        }
         owner._table.Add(newNode, obj);
         var parent = newNode.Parent;
         if (!parent.IsNull && !newNode.IsConnected)
@@ -42,8 +47,8 @@ internal sealed partial class DomHost
         }
     }
 
-    /// <summary>The parser driver of the document, for <c>document.write</c>; null for a document that has no script environment.</summary>
-    internal Func<Html.DocumentParser>? ParserSource { get; set; }
+    /// <summary>What <c>document.write</c> acts on; null for a page's own document that has no script environment.</summary>
+    internal Func<Html.IDocumentInput>? ParserSource { get; set; }
 
     /// <summary>Where <c>document.currentScript</c> comes from: the script element whose classic script is running; set by the script environment.</summary>
     internal Func<MutableNode>? CurrentScriptSource { get; set; }
@@ -56,6 +61,8 @@ internal sealed partial class DomHost
     internal DomHost CreateSibling(MutableDocument document, Node? existing = null)
     {
         var sibling = new DomHost(document, Seams) { DocumentUrl = new Uri("about:blank") };
+        Html.DetachedDocumentInput? input = null;
+        sibling.ParserSource = () => input ??= new Html.DetachedDocumentInput(sibling);
         if (existing is not null)
         {
             sibling.Register(existing, document.Root);
@@ -66,7 +73,7 @@ internal sealed partial class DomHost
             sibling.AttachLoop(loop, _scriptStackIsEmpty);
             document.MutationObserverMicrotaskRequested = () => loop.QueueMicrotask(document.NotifyMutationObservers);
             document.MutationObserverExceptionReporter = e => loop.ReportException(ErrorReport.FromException(e));
-            loop.AddCommitParticipant(new CommitParticipant(document));
+            loop.AddCommitParticipant(new CommitParticipant(new WeakReference<MutableDocument>(document)));
             // DOM adopt step 4: a custom element adopted into this document gets its adoptedCallback from this document's reaction queue, whose
             // backup microtask needs the machinery to exist before the first adoption.
             _ = sibling.CustomElements;
@@ -82,9 +89,18 @@ internal sealed partial class DomHost
         PrepareParsedScripts(Document.Root);
     }
 
-    private sealed class CommitParticipant(MutableDocument document) : ICommitParticipant
+    // Weak, so that the loop does not keep every document a page ever parsed; the loop drops the participant once the document is gone.
+    internal sealed class CommitParticipant(WeakReference<MutableDocument> document) : ICommitParticipant
     {
-        public void Commit() => document.Commit();
+        public bool Gone => !document.TryGetTarget(out _);
+
+        public void Commit()
+        {
+            if (document.TryGetTarget(out MutableDocument? live))
+            {
+                live.Commit();
+            }
+        }
     }
 
     /// <summary>Binds a platform object made by a constructor (<c>new Text()</c>) to a node of this document.</summary>
@@ -96,9 +112,11 @@ internal sealed partial class DomHost
         _attrObjects ??= [];
         if (_attrObjects.TryGetValue(node.Key, out var weak) && weak.TryGetTarget(out var existing))
         {
+            existing.HoldOwner();
             return existing;
         }
         var created = new AttrImpl(this, node);
+        created.HoldOwner();
         _attrObjects[node.Key] = new WeakReference<AttrImpl>(created);
         return created;
     }

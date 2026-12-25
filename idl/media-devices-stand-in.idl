@@ -1,0 +1,13 @@
+// Hand-written, kept by fetch-idl.sh (*-stand-in.idl). There are no capture devices and no media streams: these are the parts of
+// MediaDevices and MediaRecorder that answer without them.
+[Exposed=Window, SecureContext]
+interface MediaDevices : EventTarget {
+    attribute EventHandler ondevicechange;
+    Promise<sequence<MediaDeviceInfo>> enumerateDevices();
+    Promise<any> getUserMedia(optional object constraints);
+};
+
+[Exposed=Window]
+interface MediaRecorder : EventTarget {
+    static boolean isTypeSupported(DOMString type);
+};

@@ -139,11 +139,12 @@ public partial class Element
         return p.CheckVisibility(MNode, in o);
     }
 
-    /// <summary>Implements <c>scrollIntoView(arg)</c>: a boolean means block <c>start</c> (true) or <c>end</c> (false) with inline <c>nearest</c>. Scrolling is instant whatever <c>behavior</c> says, so the task is complete when it returns.</summary>
+    /// <summary>Implements <c>scrollIntoView(arg)</c>: a boolean means block <c>start</c> (true) or <c>end</c> (false) with inline <c>nearest</c>. A smooth scroll has only begun when it returns, and the task is complete all the same.</summary>
     public virtual partial Task<ScrollResult> ScrollIntoView(Union<bool, ScrollIntoViewOptions>? arg)
     {
         ScrollAlignment block = ScrollAlignment.Start;
         ScrollAlignment inline = ScrollAlignment.Nearest;
+        ScrollBehavior behavior = ScrollBehavior.Auto;
         if (arg is { } a)
         {
             if (a.Is1)
@@ -155,11 +156,12 @@ public partial class Element
                 ScrollIntoViewOptions o = a.As2();
                 block = Align(o.Block);
                 inline = Align(o.Inline);
+                behavior = o.Behavior;
             }
         }
         if (MNode.IsConnected)
         {
-            Ctx.Services.ScrollIntoView(MNode, block, inline);
+            Ctx.Services.ScrollIntoView(MNode, block, inline, behavior);
         }
         return s_scrolled;
     }
@@ -181,7 +183,7 @@ public partial class Element
         _ => ScrollAlignment.Nearest,
     };
 
-    private Task<ScrollResult> ScrollCore(double? left, double? top, bool relative)
+    private Task<ScrollResult> ScrollCore(double? left, double? top, bool relative, ScrollBehavior behavior = ScrollBehavior.Auto)
     {
         if (Layout is { } p)
         {
@@ -192,25 +194,25 @@ public partial class Element
                 x = p.ScrollLeft(MNode) + (x ?? 0);
                 y = p.ScrollTop(MNode) + (y ?? 0);
             }
-            Ctx.Services.ScrollElement(MNode, x, y);
+            Ctx.Services.ScrollElement(MNode, x, y, behavior);
         }
         return s_scrolled;
     }
 
-    /// <summary>Implements <c>scroll(options)</c>: a missing <c>left</c> or <c>top</c> keeps the current offset. Instant; the task is complete when it returns.</summary>
-    public virtual partial Task<ScrollResult> Scroll(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);
+    /// <summary>Implements <c>scroll(options)</c>: a missing <c>left</c> or <c>top</c> keeps the current offset. A smooth scroll has only begun when it returns.</summary>
+    public virtual partial Task<ScrollResult> Scroll(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scroll(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> Scroll(double x, double y) => ScrollCore(x, y, relative: false);
 
     /// <summary>Implements <c>scrollTo(options)</c>.</summary>
-    public virtual partial Task<ScrollResult> ScrollTo(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false);
+    public virtual partial Task<ScrollResult> ScrollTo(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: false, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scrollTo(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> ScrollTo(double x, double y) => ScrollCore(x, y, relative: false);
 
     /// <summary>Implements <c>scrollBy(options)</c>: moves from the current offset.</summary>
-    public virtual partial Task<ScrollResult> ScrollBy(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: true);
+    public virtual partial Task<ScrollResult> ScrollBy(ScrollToOptions? options) => ScrollCore(options?.Left, options?.Top, relative: true, options?.Behavior ?? ScrollBehavior.Auto);
 
     /// <summary>Implements <c>scrollBy(x, y)</c>.</summary>
     public virtual partial Task<ScrollResult> ScrollBy(double x, double y) => ScrollCore(x, y, relative: true);

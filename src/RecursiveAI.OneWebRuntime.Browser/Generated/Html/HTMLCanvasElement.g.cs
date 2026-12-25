@@ -50,7 +50,7 @@ public partial class HTMLCanvasElement : HTMLElement
 
     /// <summary>The IDL operation <c>toBlob</c>.</summary>
     public virtual partial void ToBlob(BlobCallback callback, string type, object? quality);
-    public virtual partial void ToBlob(BlobCallback callback, string type, object? quality) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "toBlob", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback), global::RecursiveAI.OneWebRuntime.Js.Arg(type), global::RecursiveAI.OneWebRuntime.Js.Arg(quality) });
+    public virtual partial void ToBlob(BlobCallback callback, string type, object? quality) => global::RecursiveAI.OneWebRuntime.Js.InvokeVoid(this, "toBlob", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToObject<global::RecursiveAI.OneWebRuntime.Files.Blob>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)))) : null), global::RecursiveAI.OneWebRuntime.Js.Arg(type), global::RecursiveAI.OneWebRuntime.Js.Arg(quality) });
 
     /// <summary>The IDL operation <c>transferControlToOffscreen</c>.</summary>
     public virtual partial OffscreenCanvas TransferControlToOffscreen();

@@ -269,8 +269,12 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         if (p is { State: JsPromiseState.Pending } && !context.InScriptEntry && !context.Loop.IsRunningTask)
         {
             // Bounded: a module graph that never settles must not hang the caller.
-            for (int tasks = 0; p.State == JsPromiseState.Pending && tasks < 100_000 && context.Loop.RunNextTask(); tasks++)
+            for (int tasks = 0; p.State == JsPromiseState.Pending && tasks < 100_000 && !context.Terminated.IsCancellationRequested; tasks++)
             {
+                if (!context.Loop.AwaitParse(context.Terminated, modulesOnly: true) && !context.Loop.RunNextTask())
+                {
+                    break;
+                }
             }
         }
         if (p is { State: JsPromiseState.Fulfilled } && p.Result.AsObject is { } ns)
@@ -280,7 +284,7 @@ internal sealed class ScriptProxyHost(ScriptingContext context) : JsProxyHost
         }
         if (p is { State: JsPromiseState.Rejected })
         {
-            throw new InvalidOperationException("The module '" + specifier + "' failed to load: " + Js.Describe(p.Result));
+            throw new InvalidOperationException("The module '" + specifier + "' failed to load: " + Js.ToDisplayString(p.Result));
         }
         throw new InvalidOperationException("The module '" + specifier + "' is not loaded yet, and this call is inside script or a task, which cannot wait for it; import it first (the page's module graph, or WebPage.ImportModuleAsync).");
     }

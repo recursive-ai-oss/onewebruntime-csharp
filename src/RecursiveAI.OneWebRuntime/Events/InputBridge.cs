@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Html;
 using H = RecursiveAI.OneHtml.Events;
+using ClipboardEvent = RecursiveAI.OneWebRuntime.Clipboard.ClipboardEvent;
 using StaticRange = RecursiveAI.OneWebRuntime.Dom.StaticRange;
 using StaticRangeInit = RecursiveAI.OneWebRuntime.Dom.StaticRangeInit;
 
@@ -55,6 +56,8 @@ internal sealed partial class InputBridge
     // here, before any page listener, so its touches name the elements they started on.
     private static readonly string[] s_touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
 
+    private static readonly string[] s_clipboardTypes = ["copy", "cut", "paste"];
+
     internal InputBridge(DomHost host)
     {
         _host = host;
@@ -70,6 +73,11 @@ internal sealed partial class InputBridge
         }
         // Passive: these only observe, so a wheel or touch listener of the bridge must not make the renderer hold scrolling for a page that has none (DOM §2.7).
         var options = new H.ListenerOptions { Capture = true, Passive = true };
+        // Ahead of every other listener of these, so that the renderer's data is taken before anything asks for the event's platform object.
+        foreach (string type in s_clipboardTypes)
+        {
+            window.AddEventListener(type, OnClipboard, options);
+        }
         foreach (string type in s_pointerTypes)
         {
             window.AddEventListener(type, OnPointerOrMouse, options);
@@ -115,6 +123,20 @@ internal sealed partial class InputBridge
         }
     }
 
+    // The renderer's copy, cut and paste: each dispatch gets a ClipboardEvent of its own, with the renderer's data.
+    private void OnClipboard(H.DomEvent e)
+    {
+        if (!e.IsTrusted)
+        {
+            return;
+        }
+        object? engine = e.HostData is ClipboardEvent { EngineEvent: not null } earlier ? earlier.EndStanding() : e.HostData;
+        if (engine is not null && _host.CreatedLayout is IEngineClipboard layout && layout.DataOf(engine) is { } data)
+        {
+            ClipboardEvent.StandFor(e, engine, data, _host);
+        }
+    }
+
     // Activation triggering input events (HTML §6.4.3: mousedown, a touch's pointerup) and the mouse events that drive drag and drop (HTML §6.11.5).
     private void UserGestureAndDrag(H.DomEvent e, H.MouseEvent mouse, string type)
     {
@@ -147,6 +169,14 @@ internal sealed partial class InputBridge
         }
         Fresh(e);
         string type = e.Type;
+        if (type == "click")
+        {
+            _mediaControlsClick = IsOnMediaControls(mouse) ? e : null;
+        }
+        else if (type == "auxclick" && mouse.Button == 1)
+        {
+            MiddleClick(mouse);
+        }
         if (e is H.PointerEvent pointer)
         {
             NoteContact(pointer);
@@ -265,6 +295,53 @@ internal sealed partial class InputBridge
         }
     }
 
+    // ---- clicks on links and media controls ----
+
+    private H.DomEvent? _mediaControlsClick;
+
+    /// <summary>Whether <paramref name="e"/> is a person's click on the built-in controls of a video or audio element.</summary>
+    internal bool IsMediaControlsClick(H.DomEvent e) => ReferenceEquals(e, _mediaControlsClick) && e.IsTrusted;
+
+    private bool IsOnMediaControls(H.MouseEvent mouse) =>
+        _host.CreatedLayout is Host.IMediaControlsLayout layout && DeepTarget(mouse) is { IsNull: false, LocalName: "video" or "audio" } media
+        && media.HasAttribute("controls") && layout.IsOnMediaControls(media, mouse.ClientX, mouse.ClientY);
+
+    // The element the pointer is on. A listener at the window sees a closed shadow tree as its host, so the way down is found by hit testing.
+    private MutableNode DeepTarget(H.MouseEvent mouse)
+    {
+        H.EventTargetRef[] path = mouse.ComposedPath();
+        MutableNode node = path.Length > 0 && path[0].IsNode ? path[0].Node : default;
+        while (!node.IsNull && node.Kind == RecursiveAI.OneHtml.NodeKind.Element && !node.ShadowRoot.IsNull && _host.CreatedLayout is { } layout
+            && layout.ElementFromPoint(mouse.ClientX, mouse.ClientY, node.ShadowRoot) is { IsNull: false } inner && inner != node)
+        {
+            node = inner;
+        }
+        return node;
+    }
+
+    // The middle button has no activation behaviour: a browser opens the link under it in a new tab unless auxclick is canceled. Whether it
+    // was is known only when the dispatch is over, so the link is followed in a task of its own.
+    private void MiddleClick(H.MouseEvent mouse)
+    {
+        MutableNode target = DeepTarget(mouse);
+        if (target.IsNull)
+        {
+            return;
+        }
+        H.EventModifiers modifiers = mouse.Modifiers;
+        _host.DocumentObject.QueueElementTask(() =>
+        {
+            if (!mouse.DefaultPrevented && !target.IsStale)
+            {
+                MutableNode link = HyperlinkActivation.IsHyperlink(target) ? target : HyperlinkActivation.LinkAround(target);
+                if (!link.IsNull)
+                {
+                    _host.Hyperlinks.FollowFrom(link, trusted: true, bubbles: true, button: 1, modifiers);
+                }
+            }
+        });
+    }
+
     // ---- text editing ----
 
     // The keys and the pointer move the selection of a text field inside the renderer, which says so with select and selectionchange (HTML
@@ -295,6 +372,14 @@ internal sealed partial class InputBridge
         }
     }
 
+    private H.DomEvent? _editing;
+
+    /// <summary>
+    /// Whether the renderer is dispatching input that it may follow with an edit of a text control (a key, a paste, a press that places the
+    /// caret): what a listener changes has to be in the renderer before it goes on.
+    /// </summary>
+    public bool IsEditing => _editing is { IsDispatching: true };
+
     private void OnSelectionSync(H.DomEvent e)
     {
         if (e.IsTrusted && e.Type is "keydown" or "pointerdown")
@@ -323,6 +408,7 @@ internal sealed partial class InputBridge
         switch (e.Type)
         {
             case "pointerdown" or "mousedown" or "keydown" or "keypress" or "compositionstart" or "compositionupdate" or "beforeinput" or "copy" or "cut" or "paste":
+                _editing = e;
                 selection.PushToRenderer();
                 if (e is H.InputEvent { Type: "beforeinput" } before)
                 {

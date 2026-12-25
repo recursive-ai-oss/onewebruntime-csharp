@@ -19,33 +19,54 @@ public partial class HTMLSelectElement
     private HTMLOptionsCollection? _options;
     private HTMLCollection? _selectedOptions;
 
+    private LiveHtmlCollection? _optionList;
+
     /// <summary>The list of options (HTML §4.10.7): <c>option</c> children and <c>option</c> children of <c>optgroup</c> children, in tree order.</summary>
     internal List<HTMLOptionElement> OptionList()
     {
-        var list = new List<HTMLOptionElement>();
+        // Walked each time: the selectedness algorithm asks while an insertion is still running its steps.
+        var members = WalkOptions();
+        var list = new List<HTMLOptionElement>(members.Count);
+        foreach (var n in members)
+        {
+            list.Add((HTMLOptionElement)Ctx.Wrap(n)!);
+        }
+        return list;
+    }
+
+    // For script, which asks a select for its length and items again and again: kept until a change can alter it.
+    internal LiveHtmlCollection OptionNodes => _optionList ??= LiveHtmlCollection.ForComputed(this, WalkOptions, IsOption);
+
+    private List<MutableNode> WalkOptions()
+    {
+        var list = new List<MutableNode>();
         for (var c = MNode.FirstChild; !c.IsNull; c = c.NextSibling)
         {
-            if (c.Kind != NodeKind.Element || c.Namespace != ElementNamespace.Html)
+            if (IsHtmlNamed(c, "option"))
             {
-                continue;
+                list.Add(c);
             }
-            if (c.LocalName == "option")
-            {
-                list.Add((HTMLOptionElement)Ctx.Wrap(c)!);
-            }
-            else if (c.LocalName == "optgroup")
+            else if (IsHtmlNamed(c, "optgroup"))
             {
                 for (var g = c.FirstChild; !g.IsNull; g = g.NextSibling)
                 {
-                    if (g.Kind == NodeKind.Element && g.Namespace == ElementNamespace.Html && g.LocalName == "option")
+                    if (IsHtmlNamed(g, "option"))
                     {
-                        list.Add((HTMLOptionElement)Ctx.Wrap(g)!);
+                        list.Add(g);
                     }
                 }
             }
         }
         return list;
     }
+
+    private bool IsOption(MutableNode n)
+    {
+        var parent = n.Parent;
+        return IsHtmlNamed(n, "option") && (parent == MNode || (!parent.IsNull && parent.Parent == MNode && IsHtmlNamed(parent, "optgroup")));
+    }
+
+    private static bool IsHtmlNamed(MutableNode n, string name) => n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == name;
 
     private int DisplaySize
     {
@@ -119,6 +140,19 @@ public partial class HTMLSelectElement
         MirrorSelectedness();
     }
 
+    // What script set on an option before it joined a list could not reach the renderer then: it goes now. Without this the renderer goes by
+    // the `selected` attribute, and the user's next choice in the list takes the option's selectedness away. A renderer that does not exist
+    // yet reads the document's form state instead.
+    internal void PushInsertedSelectedness(HTMLOptionElement inserted)
+    {
+        if (HasAttribute("multiple") && inserted.SelectednessOverride is { } selected)
+        {
+            var node = inserted.MNode;
+            Run(() => node.Checked = selected);
+            Ctx.CreatedInputLayout?.SetOptionSelected(node, selected);
+        }
+    }
+
     // What script set is part of how the control is drawn: tell the renderer's page (HTML §4.10.7), if one draws this document yet. A multiple
     // select has no single index to give, so each option's selectedness goes by itself.
     internal void PushSelectedIndex()
@@ -177,7 +211,7 @@ public partial class HTMLSelectElement
     /// <summary>Implements <c>length</c>: the number of options; setting grows with empty options or shrinks from the end.</summary>
     protected virtual partial uint LengthCore
     {
-        get => (uint)OptionList().Count;
+        get => (uint)OptionNodes.Items.Count;
         set
         {
             var options = OptionList();
@@ -205,8 +239,8 @@ public partial class HTMLSelectElement
     /// <summary>Implements <c>item(index)</c>.</summary>
     public virtual partial HTMLOptionElement? Item(uint index)
     {
-        var o = OptionList();
-        return index < (uint)o.Count ? o[(int)index] : null;
+        var o = OptionNodes.Items;
+        return index < (uint)o.Count ? (HTMLOptionElement)Ctx.Wrap(o[(int)index])! : null;
     }
 
     /// <summary>Implements <c>namedItem(name)</c>.</summary>
@@ -217,11 +251,11 @@ public partial class HTMLSelectElement
         {
             return null;
         }
-        foreach (var o in OptionList())
+        foreach (var o in OptionNodes.Items)
         {
             if (o.GetAttribute("id") == name || o.GetAttribute("name") == name)
             {
-                return o;
+                return (HTMLOptionElement)Ctx.Wrap(o)!;
             }
         }
         return null;
@@ -303,9 +337,12 @@ public partial class HTMLSelectElement
         }
         set
         {
+            // A run of the selectedness setting algorithm still owed happens before this, not at the next read: it would undo "none".
+            NormalizeSelectedness();
             var o = OptionList();
             foreach (var opt in o)
             {
+                opt.ListedIn = this;
                 opt.SelectednessOverride = false;
                 opt.DirtySelectedness = true;
             }
@@ -335,9 +372,11 @@ public partial class HTMLSelectElement
         set
         {
             ArgumentNullException.ThrowIfNull(value);
+            NormalizeSelectedness();
             bool found = false;
             foreach (var o in OptionList())
             {
+                o.ListedIn = this;
                 if (!found && o.Value == value)
                 {
                     o.SelectednessOverride = true;
@@ -455,6 +494,9 @@ public partial class HTMLOptionElement
     internal bool? SelectednessOverride;
     internal bool DirtySelectedness;
 
+    // The select this option was last inserted into (HTML "option insertion steps": only a change of it asks for a reset).
+    internal HTMLSelectElement? ListedIn;
+
     /// <summary>The selectedness: the stored one, else the <c>selected</c> attribute.</summary>
     internal bool RawSelected => SelectednessOverride ?? HasAttribute("selected");
 
@@ -516,10 +558,14 @@ public partial class HTMLOptionElement
         }
         set
         {
+            var s = OwnerSelect;
+            s?.NormalizeSelectedness();
+            bool was = RawSelected;
             DirtySelectedness = true;
             SelectednessOverride = value;
-            if (OwnerSelect is { } s)
+            if (s is not null)
             {
+                ListedIn = s;
                 if (value && !s.HasAttribute("multiple"))
                 {
                     foreach (var o in s.OptionList())
@@ -530,8 +576,14 @@ public partial class HTMLOptionElement
                         }
                     }
                 }
-                s.SelectednessChanged();
-                s.NormalizeSelectedness();
+                // HTML has every assignment ask for a reset; browsers ask only when the selectedness changed, so that unselecting an
+                // option that was not selected leaves a select with none as it is.
+                if (was != value)
+                {
+                    s.SelectednessChanged();
+                    s.NormalizeSelectedness();
+                }
+
                 s.PushSelectedIndex();
             }
         }

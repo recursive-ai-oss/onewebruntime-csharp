@@ -91,6 +91,12 @@ internal sealed class IdbClient
     /// <summary>True once the context was destroyed: its loop takes no more tasks, and nothing is opened for it any more.</summary>
     internal bool Disconnected { get; set; }
 
+    /// <summary>The open requests of this context that may still be waiting for an answer.</summary>
+    internal List<OpenRequest> Opening { get; } = [];
+
+    /// <summary>Has the context discarded and returns true, when it is one that is only kept for going back to.</summary>
+    internal Func<bool>? GiveUp { get; set; }
+
     /// <summary>Queues a task on the database access task source.</summary>
     public void QueueDatabaseTask(Action steps) => Loop.QueueTask(TaskSource.DatabaseAccess, steps);
 

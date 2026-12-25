@@ -720,7 +720,7 @@ internal static class ElementJs
             case 1:
             {
             var a0 = new Arg(realm, "Element.ScrollIntoView", "ScrollIntoView(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>? arg)", "arg");
-            return Out.Promise(realm, target.ScrollIntoView((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>?) : JsUnions.U7(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
+            return Out.Promise(realm, target.ScrollIntoView((args[0].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>?) : JsUnions.U8(a0, args[0]))), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Cssom.ScrollResult x) => global::RecursiveAI.OneWebRuntime.Cssom.ScrollResultJs.ToJs(r, x));
             }
             default:
                 throw Binder.TooFew("Element.ScrollIntoView", "ScrollIntoView(RecursiveAI.OneWebRuntime.Union<bool, global::RecursiveAI.OneWebRuntime.Cssom.ScrollIntoViewOptions>? arg)", 0, n);
@@ -1428,7 +1428,7 @@ internal static class ElementJs
             {
             var a0 = new Arg(realm, "Element.Animate", "Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options)", "keyframes");
             var a1 = new Arg(realm, "Element.Animate", "Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options)", "options");
-            return Out.Platform(realm, target.Animate((args[0].IsNullish ? default(object?) : (object?)Conv.Object(a0, args[0])), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>?) : JsUnions.U8(a1, args[1]))));
+            return Out.Platform(realm, target.Animate((args[0].IsNullish ? default(object?) : (object?)Conv.Object(a0, args[0])), (args[1].IsUndefined ? default(RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>?) : JsUnions.U9(a1, args[1]))));
             }
             default:
                 throw Binder.TooFew("Element.Animate", "Animate(object? keyframes, RecursiveAI.OneWebRuntime.Union<double, global::RecursiveAI.OneWebRuntime.Animations.KeyframeAnimationOptions>? options)", 1, n);

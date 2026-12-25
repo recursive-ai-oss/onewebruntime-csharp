@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using OneHtml = RecursiveAI.OneHtml;
 using OneRender.Image;
@@ -18,9 +19,12 @@ namespace RecursiveAI.OneWebRuntime.Layout;
 /// OneRender looks images up by address, so the density of the chosen candidate travels in the address (<c>url</c>, a separator, the density) and
 /// is divided out of the natural size here (HTML §4.8.4.3 "density-corrected natural width"). Event-loop thread only.
 /// </remarks>
-internal sealed class ElementImageSource(IImageSource inner, ImageStore store, OneRenderImageDecoder choices, MutableDocument document) : IImageSource, IResourceResolver
+internal sealed class ElementImageSource(IImageSource inner, ImageStore store, OneRenderImageDecoder choices, MutableDocument document, AddressPool addresses) : IImageSource, IResourceResolver
 {
     internal const char Separator = '\u0001';
+
+    // A chosen address with its density written after it, made once.
+    private readonly Dictionary<(string Url, double Density), string> _dense = [];
 
     /// <summary>The mutable node behind a node the page shows, or null when the page cannot say (it is still being made).</summary>
     public Func<OneHtml.Node, MutableNode?>? PageNodes { get; set; }
@@ -49,17 +53,18 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 
             if (!choices.TryGetChoice(image, out string url, out double density))
             {
-                if (!ChoosesAmongSources(image))
+                if (!ChoosesAmongSources(image) && !IsLazy(image))
                 {
                     return false;
                 }
 
-                // Nothing is chosen yet, and src may not be the source at all, so it must not be fetched as though it were.
+                // Nothing is chosen yet: src may not be the source at all, or the image is lazy and it is the image loader that says when
+                // to fetch it. A script that forces layout gets here before the loader has seen the element.
                 address = Separator.ToString();
                 return true;
             }
 
-            address = density == 1 ? url : url + Separator + density.ToString("R", CultureInfo.InvariantCulture);
+            address = density == 1 ? url : WithDensity(url, density);
             return true;
         }
         catch (InvalidOperationException)
@@ -68,9 +73,26 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
         }
     }
 
+    private string WithDensity(string url, double density)
+    {
+        if (!_dense.TryGetValue((url, density), out string? made))
+        {
+            if (_dense.Count >= 1024)
+            {
+                _dense.Clear();
+            }
+
+            _dense.Add((url, density), made = url + Separator + density.ToString("R", CultureInfo.InvariantCulture));
+        }
+
+        return made;
+    }
+
     // HTML §4.8.4.3: with a srcset, or inside a picture, the source is what selection picks, and only the image loader makes that pick.
     private static bool ChoosesAmongSources(MutableNode img) =>
         img.GetAttribute("srcset") is not null || (img.Parent is { IsNull: false } parent && parent.Kind == NodeKind.Element && parent.LocalName == "picture");
+
+    private static bool IsLazy(MutableNode img) => string.Equals(img.GetAttribute("loading"), "lazy", System.StringComparison.OrdinalIgnoreCase);
 
     public bool TryGetCanvas(OneHtml.Node element, out ImageInfo image) => inner.TryGetCanvas(element, out image);
 
@@ -104,7 +126,7 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
 
     public bool TryGetNaturalSize(ReplacedKind kind, ReadOnlySpan<char> source, out double width, out double height)
     {
-        (string url, double density) = Split(source.ToString());
+        (string url, double density) = Split(addresses.Get(source));
         if (url.Length == 0)
         {
             (width, height) = (0, 0);
@@ -141,9 +163,9 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
     public bool TryGetDocument(string address, out string? html) => store.TryGetDocument(address, out html);
 
     public bool TryGetNaturalRatio(ReplacedKind kind, ReadOnlySpan<char> source, out double ratio) =>
-        store.TryGetNaturalRatio(kind, Split(source.ToString()).Url, out ratio);
+        store.TryGetNaturalRatio(kind, Split(addresses.Get(source)).Url, out ratio);
 
-    private static (string Url, double Density) Split(string address)
+    private (string Url, double Density) Split(string address)
     {
         int cut = address.IndexOf(Separator, StringComparison.Ordinal);
         if (cut < 0)
@@ -152,7 +174,7 @@ internal sealed class ElementImageSource(IImageSource inner, ImageStore store, O
         }
 
         return double.TryParse(address.AsSpan(cut + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && d > 0 && double.IsFinite(d)
-            ? (address[..cut], d)
-            : (address[..cut], 1);
+            ? (addresses.Get(address.AsSpan(0, cut)), d)
+            : (addresses.Get(address.AsSpan(0, cut)), 1);
     }
 }

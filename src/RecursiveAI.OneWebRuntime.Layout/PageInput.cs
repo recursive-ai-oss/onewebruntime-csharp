@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using OneRender.Interaction;
 using RecursiveAI.OneWebRuntime.Dom;
 using RecursiveAI.OneWebRuntime.Host;
@@ -173,7 +174,20 @@ public sealed class PageInput
         (_x, _y) = (x, y);
         _positioned = true;
         _provider.UpdateFrames();
-        InputOutcome o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = Now });
+        InputOutcome o;
+        if (!_provider.Ready())
+        {
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.HandleWheel(new WheelInput { X = x, Y = y, DeltaX = deltaX, DeltaY = deltaY, Buttons = _buttons, Modifiers = Map(modifiers), Time = Now }, _provider.Stop);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         _provider.TouchFrames();
         return o;
@@ -256,26 +270,39 @@ public sealed class PageInput
 
         d.Positioned = true;
         _provider.UpdateFrames();
-        InputOutcome o = Page.HandlePointer(new PointerInput
+        InputOutcome o;
+        if (!_provider.Ready())
         {
-            Action = action,
-            X = d.X,
-            Y = d.Y,
-            Button = button,
-            Buttons = d.Buttons,
-            Modifiers = Map(modifiers),
-            Time = Now,
-            PointerId = d.PointerId,
-            PointerType = d.PointerType,
-            Pressure = d.Pressure,
-            Width = d.Width,
-            Height = d.Height,
-            TiltX = d.TiltX,
-            TiltY = d.TiltY,
-            Twist = d.Twist,
-            TangentialPressure = d.TangentialPressure,
-            NotPrimary = !d.IsPrimary,
-        });
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.HandlePointer(new PointerInput
+            {
+                Action = action,
+                X = d.X,
+                Y = d.Y,
+                Button = button,
+                Buttons = d.Buttons,
+                Modifiers = Map(modifiers),
+                Time = Now,
+                PointerId = d.PointerId,
+                PointerType = d.PointerType,
+                Pressure = d.Pressure,
+                Width = d.Width,
+                Height = d.Height,
+                TiltX = d.TiltX,
+                TiltY = d.TiltY,
+                Twist = d.Twist,
+                TangentialPressure = d.TangentialPressure,
+                NotPrimary = !d.IsPrimary,
+            }, _provider.Stop);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         _provider.TouchFrames();
         return o;
@@ -291,16 +318,29 @@ public sealed class PageInput
         (_x, _y) = (x, y);
         _positioned = true;
         _provider.UpdateFrames();
-        InputOutcome o = Page.HandlePointer(new PointerInput
+        InputOutcome o;
+        if (!_provider.Ready())
         {
-            Action = action,
-            X = x,
-            Y = y,
-            Button = button,
-            Buttons = _buttons,
-            Modifiers = Map(modifiers),
-            Time = Now,
-        });
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.HandlePointer(new PointerInput
+            {
+                Action = action,
+                X = x,
+                Y = y,
+                Button = button,
+                Buttons = _buttons,
+                Modifiers = Map(modifiers),
+                Time = Now,
+            }, _provider.Stop);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         _provider.TouchFrames();
         if (button == (int)PointerButton.Primary)
@@ -415,15 +455,28 @@ public sealed class PageInput
         ArgumentException.ThrowIfNullOrEmpty(key);
         _provider.UpdateFrames();
         OneRenderLayoutProvider target = _provider.KeyTarget(tab: key == "Tab");
-        InputOutcome o = target.Page.HandleKey(new KeyInput
+        InputOutcome o;
+        if (!target.Ready())
         {
-            Down = down,
-            Key = key,
-            Code = code ?? CodeOf(key),
-            Repeat = repeat,
-            Modifiers = Map(modifiers),
-            Time = Now,
-        });
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = target.Page.HandleKey(new KeyInput
+            {
+                Down = down,
+                Key = key,
+                Code = code ?? CodeOf(key),
+                Repeat = repeat,
+                Modifiers = Map(modifiers),
+                Time = Now,
+            }, target.Stop);
+        }
+        catch (OperationCanceledException) when (target.Stopped)
+        {
+            return InputOutcome.None;
+        }
         Keyed(target);
         _provider.TouchFrames();
         return o;
@@ -467,7 +520,20 @@ public sealed class PageInput
         ArgumentNullException.ThrowIfNull(text);
         _provider.UpdateFrames();
         OneRenderLayoutProvider target = _provider.KeyTarget(tab: false);
-        InputOutcome o = target.Page.InsertText(text, Now);
+        InputOutcome o;
+        if (!target.Ready())
+        {
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = target.Page.InsertText(text, Now, target.Stop);
+        }
+        catch (OperationCanceledException) when (target.Stopped)
+        {
+            return InputOutcome.None;
+        }
         Keyed(target);
         _provider.TouchFrames();
         return o;
@@ -479,7 +545,20 @@ public sealed class PageInput
     /// <returns>What happened.</returns>
     public InputOutcome BeginComposition()
     {
-        InputOutcome o = Page.CompositionStart(Now);
+        InputOutcome o;
+        if (!_provider.Ready())
+        {
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.CompositionStart(Now);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         return o;
     }
@@ -491,7 +570,20 @@ public sealed class PageInput
     public InputOutcome UpdateComposition(string preedit, int caret = -1)
     {
         ArgumentNullException.ThrowIfNull(preedit);
-        InputOutcome o = Page.CompositionUpdate(preedit, caret, time: Now);
+        InputOutcome o;
+        if (!_provider.Ready())
+        {
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.CompositionUpdate(preedit, caret, time: Now, cancellationToken: _provider.Stop);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         return o;
     }
@@ -502,7 +594,20 @@ public sealed class PageInput
     public InputOutcome CommitComposition(string committed)
     {
         ArgumentNullException.ThrowIfNull(committed);
-        InputOutcome o = Page.CompositionEnd(committed, Now);
+        InputOutcome o;
+        if (!_provider.Ready())
+        {
+            return InputOutcome.None;
+        }
+
+        try
+        {
+            o = Page.CompositionEnd(committed, Now, _provider.Stop);
+        }
+        catch (OperationCanceledException) when (_provider.Stopped)
+        {
+            return InputOutcome.None;
+        }
         _provider.Touched();
         return o;
     }

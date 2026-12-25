@@ -16,7 +16,7 @@ public partial class QueuingStrategy : global::RecursiveAI.OneWebRuntime.IJsDict
     internal virtual void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
         bag.Set("highWaterMark", global::RecursiveAI.OneWebRuntime.Js.Arg(HighWaterMark));
-        bag.Set("size", global::RecursiveAI.OneWebRuntime.Js.Arg(Size));
+        bag.Set("size", (Size is { } __cSize ? global::RecursiveAI.OneWebRuntime.Js.Callback(__aSize => __cSize(global::RecursiveAI.OneWebRuntime.Js.ToAny(global::RecursiveAI.OneWebRuntime.Js.At(__aSize, 0)))) : null));
     }
 
     void global::RecursiveAI.OneWebRuntime.IJsDictionary.WriteTo(global::RecursiveAI.OneWebRuntime.JsBag bag) => WriteMembers(bag);

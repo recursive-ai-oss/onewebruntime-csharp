@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Threading;
@@ -88,7 +89,7 @@ public sealed class AssemblyResolver : IResourceResolver
                             : path.EndsWith(".css", StringComparison.Ordinal) ? "text/css"
                             : path.EndsWith(".json", StringComparison.Ordinal) ? "application/json"
                             : "application/octet-stream";
-                        return ValueTask.FromResult(new ResourceResponse(200, stream) { StatusText = "OK", FinalUrl = url, Headers = [new KeyValuePair<string, string>("Content-Type", type)] });
+                        return ValueTask.FromResult(new ResourceResponse(200, stream) { StatusText = "OK", FinalUrl = url, Headers = [new("Content-Type", type), new("Content-Length", stream.Length.ToString(CultureInfo.InvariantCulture))] });
                     }
 
                     return ValueTask.FromResult(new ResourceResponse(404) { StatusText = "Not Found", FinalUrl = url });

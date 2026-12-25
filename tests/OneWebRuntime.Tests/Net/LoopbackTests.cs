@@ -121,6 +121,23 @@ internal sealed class LoopbackServer : IDisposable
                         break;
                     }
 
+                case "/coded":
+                    {
+                        // Coded whatever was asked for.
+                        using var compressed = new MemoryStream();
+                        using (var gz = new GZipStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
+                        {
+                            gz.Write("zipped media"u8);
+                        }
+
+                        response.Headers["X-Accept-Encoding"] = request.Headers["Accept-Encoding"] ?? "";
+                        response.Headers["Content-Encoding"] = "gzip";
+                        response.ContentLength64 = compressed.Length;
+                        await response.OutputStream.WriteAsync(compressed.ToArray()).ConfigureAwait(false);
+                        response.Close();
+                        break;
+                    }
+
                 case "/stream":
                     response.ContentType = "text/plain";
                     response.SendChunked = true;
@@ -219,6 +236,23 @@ public sealed class LoopbackTests
     }
 
     private static Task<Response> Fetch(string url, RequestInit? init = null) => FetchApi.FetchAsync(new Union<Request, string>(url), init);
+
+    [Fact]
+    public async Task A_request_for_identity_gets_no_coding_added_and_a_coded_answer_says_so()
+    {
+        using var server = new LoopbackServer();
+        using var resolver = new NetworkResolver();
+        var request = new ResourceRequest(new Uri(server.Base + "/coded"), ResourceKind.Media) { Headers = [new("Accept-Encoding", "identity")] };
+        using ResourceResponse response = await resolver.FetchAsync(request, TestContext.Current.CancellationToken);
+
+        string? Header(string name) => response.Headers.FirstOrDefault(h => h.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+
+        Assert.Equal("identity", Header("X-Accept-Encoding"));
+        Assert.Equal("gzip", Header("Content-Encoding"));
+        Assert.Null(Header("Content-Length"));
+        using var reader = new StreamReader(response.Body);
+        Assert.Equal("zipped media", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
+    }
 
     [Fact]
     public void Fetch_gets_posts_follows_redirects_decompresses_and_streams()

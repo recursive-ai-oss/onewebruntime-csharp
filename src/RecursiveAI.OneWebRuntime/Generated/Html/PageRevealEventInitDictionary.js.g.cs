@@ -16,11 +16,13 @@ internal static class PageRevealEventInitJs
         var m0 = Conv.Member(a, v, "bubbles");
         var m1 = Conv.Member(a, v, "cancelable");
         var m2 = Conv.Member(a, v, "composed");
+        var m3 = Conv.Member(a, v, "viewTransition");
         return new PageRevealEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
             Cancelable = m1.IsUndefined ? false : Conv.Boolean(m1),
             Composed = m2.IsUndefined ? false : Conv.Boolean(m2),
+            ViewTransition = m3.IsUndefined ? null : (m3.IsNullish ? default(global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition?) : (global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition?)Conv.Interface<global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition>(a.Sub("viewTransition"), m3, global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransitionJs.Brand)),
         };
     }
 
@@ -30,6 +32,14 @@ internal static class PageRevealEventInitJs
         realm.Js.DefineData(obj, "bubbles", Out.Bool(value.Bubbles));
         realm.Js.DefineData(obj, "cancelable", Out.Bool(value.Cancelable));
         realm.Js.DefineData(obj, "composed", Out.Bool(value.Composed));
+        if (value.ViewTransition is { } m0)
+        {
+            realm.Js.DefineData(obj, "viewTransition", Out.Platform(realm, m0));
+        }
+        else
+        {
+            realm.Js.DefineData(obj, "viewTransition", JsValue.Null);
+        }
         return JsValue.FromObject(obj);
     }
 }

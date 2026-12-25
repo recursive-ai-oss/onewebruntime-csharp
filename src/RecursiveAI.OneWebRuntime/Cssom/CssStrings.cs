@@ -435,15 +435,17 @@ internal static class CssStrings
                     continue;
                 }
             }
-            else if (char.IsAsciiDigit(c) || (c == '.' && i + 1 < text.Length && char.IsAsciiDigit(text[i + 1])))
+            else if (StartsDigits(text, i) || (c is '-' or '+' && StartsDigits(text, i + 1) && (i == 0 || !(IsNameChar(text[i - 1]) || text[i - 1] == '#'))))
             {
-                if (i > 0 && (IsNameChar(text[i - 1]) || text[i - 1] == '#'))
+                // A sign before the digits is the number's own, not the end of a name.
+                int start = c is '-' or '+' ? i + 1 : i;
+                if (start == i && i > 0 && (IsNameChar(text[i - 1]) || text[i - 1] == '#'))
                 {
                     sb.Append(c);
                     continue;
                 }
 
-                int j = i;
+                int j = start;
                 while (j < text.Length && (char.IsAsciiDigit(text[j]) || text[j] == '.'))
                 {
                     j++;
@@ -464,7 +466,13 @@ internal static class CssStrings
                     u++;
                 }
 
-                string number = LimitDigits(text.Substring(i, j - i), u > j || (j < text.Length && text[j] == '%'));
+                string number = LimitDigits(text.Substring(start, j - start), u > j || (j < text.Length && text[j] == '%'));
+
+                // As observed in Chrome, a plus sign is not written, and nor is the minus of a zero.
+                if (c == '-' && number != "0")
+                {
+                    sb.Append('-');
+                }
 
                 sb.Append(number);
                 if (u > j)
@@ -606,6 +614,10 @@ internal static class CssStrings
 
         return sb.ToString();
     }
+
+    // A digit, or a point with one after it.
+    private static bool StartsDigits(string text, int i) =>
+        i < text.Length && (char.IsAsciiDigit(text[i]) || (text[i] == '.' && i + 1 < text.Length && char.IsAsciiDigit(text[i + 1])));
 
     private static bool IsNameChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' || c > 127;
 

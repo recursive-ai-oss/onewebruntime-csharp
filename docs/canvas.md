@@ -18,7 +18,19 @@ operators, clipping and PNG/JPEG encoding on OneImage; text is shaped with OneRe
 are filled, so `measureText` agrees with layout. `UseFontsOf(layout)` makes canvas text use the document's fonts, `@font-face` included;
 `HeadlessPage` does that.
 
+A line of text is split into bidi runs (UAX #9, the canvas `direction` as the paragraph's), each shaped on its own and placed in visual order.
+Colour glyphs are not outlines: `CanvasTextLayout.Pictures` carries them, and they are drawn as images, with the alpha of the text's paint and
+for layered fonts its colour.
+
 Paths are kept in device space, as the specification has it, and handed to the surface in user space through the inverse transform.
+
+## Workers
+
+A worker's script can draw on an `OffscreenCanvas`, and has `self.fonts` and `FontFace` of its own. Its canvases use a host of their own,
+asked of the page's with `ICanvasHost.CreateWorkerHost`; a loaded face that is added to `self.fonts` goes to it through `AddFont`.
+`OneImageCanvasHost` shapes text that names such a family with the added fonts and the packaged faces, and any other text as before. So a
+fallback family listed beside an added one is looked up among the packaged faces, not the host's. The page's `@font-face` fonts are also
+still found by worker text, which browsers do not do.
 
 ## Showing a canvas in a page
 
@@ -48,8 +60,10 @@ A OneApp window gets the same host: `OneAppWebRuntimeOptions.Canvas` (default an
   0.8 of the ascent and the descent (no OpenType BASE table yet). Not done: `getIndexFromOffset`, `getSelectionRects`,
   `getActualBoundingBox`, `getTextClusters` and `fillTextCluster` (tentative in the specification), `fontVariantCaps`,
   variation selectors, `fontKerning` effects, `lang` dependent shaping, `{bogus}` family serialization.
-- An `HTMLImageElement` source goes through `ICanvasHost.GetImage`; `OneImageCanvasHost` has no image pipeline behind it yet, so such an
-  image counts as not fully decodable (`drawImage` draws nothing, `createPattern` returns null).
+- An `HTMLImageElement` source is drawn from the response the element loaded: the document keeps each image's encoded bytes with whether
+  they came from another origin without CORS, and `ICanvasHost.DecodeImage` makes pixels of them (`OneImageCanvasHost` draws SVG too, at
+  its natural size). `ICanvasHost.GetImage` is asked only when the host loads no images itself. An SVG `image` element as a source draws
+  nothing yet.
 - Wide strokes of arcs wider than their radius (`path.arc.shape.*`) come out wrong in OneImage's stroker.
 
 ## Comparison with Chrome

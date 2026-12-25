@@ -8,9 +8,12 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <summary>The Web IDL dictionary <c>PageRevealEventInit</c>. Members are set when the object is created.</summary>
 public partial class PageRevealEventInit : global::RecursiveAI.OneWebRuntime.Dom.EventInit
 {
+    /// <summary>The dictionary member <c>viewTransition</c>.</summary>
+    public global::RecursiveAI.OneWebRuntime.ViewTransitions.ViewTransition? ViewTransition { get; init; } = null;
 
     internal override void WriteMembers(global::RecursiveAI.OneWebRuntime.JsBag bag)
     {
         base.WriteMembers(bag);
+        bag.Set("viewTransition", global::RecursiveAI.OneWebRuntime.Js.Arg(ViewTransition));
     }
 }

@@ -88,6 +88,9 @@ public sealed class InterfaceBinding
     /// this interface, instead of when the interface installs. Null for nearly every interface.
     /// </summary>
     public Action<WebRealm>? OnFirstInstance { get; init; }
+
+    // Null for an interface every realm it is exposed to has; else whether this one does.
+    internal Func<WebRealm, bool>? IsOffered { get; init; }
 }
 
 /// <summary>

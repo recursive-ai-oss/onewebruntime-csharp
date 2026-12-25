@@ -64,7 +64,6 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
 
     /// <summary>The IDL attribute <c>fonts</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts { get; }
-    public virtual partial global::RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("WorkerGlobalScope.Fonts");
 
     /// <summary>The IDL attribute <c>origin</c> (read-only).</summary>
     public virtual partial string Origin { get; }
@@ -81,8 +80,14 @@ public partial class WorkerGlobalScope : global::RecursiveAI.OneWebRuntime.Dom.E
     /// <summary>The IDL attribute <c>performance</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Timing.Performance Performance { get; }
 
+    /// <summary>The IDL attribute <c>scheduler</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.Scheduling.Scheduler Scheduler { get; }
+
     /// <summary>The IDL attribute <c>caches</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Workers.CacheStorage Caches { get; }
+
+    /// <summary>The IDL attribute <c>trustedTypes</c> (read-only).</summary>
+    public virtual partial global::RecursiveAI.OneWebRuntime.TrustedTypes.TrustedTypePolicyFactory TrustedTypes { get; }
 
     /// <summary>The IDL attribute <c>crypto</c> (read-only).</summary>
     public virtual partial global::RecursiveAI.OneWebRuntime.Crypto.Crypto Crypto { get; }

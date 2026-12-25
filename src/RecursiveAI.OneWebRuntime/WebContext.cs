@@ -47,7 +47,7 @@ internal sealed class WebContext
     internal string? InitiatorOrigin => Origin == "null" ? null : Origin;
 
     /// <summary>The base URL relative URLs resolve against (the document's URL, HTML "API base URL"); null when the environment has none, in which case only absolute URLs parse.</summary>
-    internal Uri? BaseUrl { get; init; }
+    internal Uri? BaseUrl { get; set; }
 
     // The referrer policy of the document this context belongs to; empty for the default and outside a document.
     internal string ReferrerPolicy => (Loop as Hosting.HtmlEventLoop)?.Owner is Hosting.ScriptingContext document ? document.ReferrerPolicy : string.Empty;
@@ -60,6 +60,13 @@ internal sealed class WebContext
 
     /// <summary>The host seams of the document, or null.</summary>
     internal Host.WebHost? Seams { get; init; }
+
+    internal bool IsWorker { get; init; }
+
+    private Host.ICanvasHost? _canvas;
+
+    // The rasterizer of this environment's canvases: the host's, or for a worker one with a font list of its own.
+    internal Host.ICanvasHost? Canvas => _canvas ??= IsWorker ? Seams?.Canvas?.CreateWorkerHost() : Seams?.Canvas;
 
     /// <summary>The wall clock; the host's, or the system clock.</summary>
     internal Host.IClock Clock
@@ -81,6 +88,17 @@ internal sealed class WebContext
 
     /// <summary>The time origin as milliseconds since the Unix epoch (High Resolution Time §5.1 <c>timeOrigin</c>).</summary>
     internal double TimeOriginEpoch { get; private set; } = (Host.SystemClock.Instance.UtcNow - DateTimeOffset.UnixEpoch).TotalMilliseconds;
+
+    // HTML "time origin" of a navigated document: when its navigation started, not when the answer had arrived and the environment was made.
+    internal void StartNavigationAt(double monotonicMilliseconds)
+    {
+        double earlier = TimeOriginMonotonic - monotonicMilliseconds;
+        if (earlier > 0)
+        {
+            TimeOriginMonotonic = monotonicMilliseconds;
+            TimeOriginEpoch -= earlier;
+        }
+    }
 
     /// <summary>A monotonic reading as a <c>DOMHighResTimeStamp</c>: milliseconds since the time origin, never negative.</summary>
     internal double RelativeToOrigin(double monotonicMilliseconds) => Math.Max(0, monotonicMilliseconds - TimeOriginMonotonic);
@@ -114,6 +132,57 @@ internal sealed class WebContext
     internal static WebContext CreateManual(string origin = "null") => new(null, origin, manual: true);
 
     private static readonly System.Threading.AsyncLocal<bool> s_blockingLoop = new();
+
+    private static readonly System.Threading.AsyncLocal<bool> s_outlives = new();
+
+    /// <summary>
+    /// Says whether the code that follows in this asynchronous method, and what it calls, must go on after its document is left or kept
+    /// (a keepalive request): its steps on the loop then run on the host's thread instead. The setting ends with the method.
+    /// </summary>
+    internal static void SetOutlivesDocument(bool value) => s_outlives.Value = value;
+
+    // Queues a step of a waiting operation.
+    private void Resume(TaskSource source, Action steps)
+    {
+        if (s_outlives.Value && Loop is Hosting.HtmlEventLoop loop)
+        {
+            loop.QueueSurvivingTask(source, steps);
+        }
+        else
+        {
+            QueueTask(source, steps);
+        }
+    }
+
+    /// <summary>True when this is the environment of a document that was left.</summary>
+    internal bool IsLeft => Loop is Hosting.HtmlEventLoop { IsDiscarded: true };
+
+    /// <summary>True while this is the environment of a document kept for going back to.</summary>
+    internal bool IsKept => Loop is Hosting.HtmlEventLoop { IsHeld: true };
+
+    // Fetch §4.5 "HTTP-network-or-cache fetch": the bytes of this environment's keepalive requests that have no answer yet.
+    private long _keepaliveInFlight;
+
+    /// <summary>The most bytes the bodies of the keepalive requests under way may have together.</summary>
+    internal const long KeepaliveLimit = 64 * 1024;
+
+    /// <summary>Whether a keepalive body of this length would be let in now.</summary>
+    internal bool FitsKeepalive(long bytes) => System.Threading.Interlocked.Read(ref _keepaliveInFlight) + bytes <= KeepaliveLimit;
+
+    /// <summary>Counts a keepalive body in; false, counting nothing, when it would pass the limit.</summary>
+    internal bool TryReserveKeepalive(long bytes)
+    {
+        if (System.Threading.Interlocked.Add(ref _keepaliveInFlight, bytes) <= KeepaliveLimit)
+        {
+            return true;
+        }
+
+        System.Threading.Interlocked.Add(ref _keepaliveInFlight, -bytes);
+        return false;
+    }
+
+    /// <summary>Counts a keepalive body out once its request has its answer.</summary>
+    internal void ReleaseKeepalive(long bytes) => System.Threading.Interlocked.Add(ref _keepaliveInFlight, -bytes);
 
     /// <summary>
     /// Marks the code that runs inside the returned scope, and the continuations it starts, as blocking the loop thread while it waits (a
@@ -235,7 +304,7 @@ internal sealed class WebContext
             }
             else
             {
-                c.QueueTask(source, steps);
+                c.Resume(source, steps);
             }
         }
 
@@ -301,7 +370,7 @@ internal sealed class WebContext
             if (Streams.StreamPromise.TryGetOrigin(task, out Streams.StreamPromise? origin))
             {
                 // A stream operation: continue from the reaction job that settles it (on the loop thread), not after a thread-pool hop.
-                Action<object?> resume = _ => c.QueueTask(TaskSource.Networking, () =>
+                Action<object?> resume = _ => c.Resume(TaskSource.Networking, () =>
                 {
                     using (Enter(c))
                     {
@@ -321,14 +390,14 @@ internal sealed class WebContext
             };
             if (task.IsCompleted)
             {
-                c.QueueTask(TaskSource.Networking, queued);
+                c.Resume(TaskSource.Networking, queued);
                 return;
             }
 
             // Not an awaiter: with a synchronization context current where the task completes, an awaiter's continuation goes to the thread
             // pool, and a host that runs the loop until it is idle cannot see it there.
             _ = task.ContinueWith(
-                _ => c.QueueTask(TaskSource.Networking, queued),
+                _ => c.Resume(TaskSource.Networking, queued),
                 System.Threading.CancellationToken.None,
                 System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously,
                 System.Threading.Tasks.TaskScheduler.Default);

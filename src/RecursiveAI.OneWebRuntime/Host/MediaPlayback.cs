@@ -111,8 +111,8 @@ public interface IMediaPlayer : IDisposable
     /// <summary>Frames decoded and dropped since the source was opened.</summary>
     (long Total, long Dropped, long Corrupted) FrameCounts { get; }
 
-    /// <summary>Opens a resource: whole in memory, or a stream that reads by ranges (see <see cref="CanStream"/>). Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
-    /// <param name="stream">A seekable stream, which the player owns from here on.</param>
+    /// <summary>Opens a resource: whole in memory, a stream that reads by ranges (see <see cref="CanStream"/>), or one that can only be read front to back (see <see cref="CanStreamUnbounded"/>). Bytes that are no playable media end in an <c>error</c> event and a non-zero <see cref="ErrorCode"/>, not an exception.</summary>
+    /// <param name="stream">The resource, which the player owns from here on. Seekable, except for one given under <see cref="CanStreamUnbounded"/>.</param>
     void Open(Stream stream);
 
     /// <summary>
@@ -122,6 +122,36 @@ public interface IMediaPlayer : IDisposable
     /// failure included, from a later <see cref="Update"/>. False, the default, gets the whole resource.
     /// </summary>
     bool CanStream => false;
+
+    /// <summary>
+    /// Whether <see cref="Open(Stream)"/> may be given a stream that can only be read front to back and may never end, as a live radio stream:
+    /// the body of an HTTP(S) response without a <c>Content-Length</c> from a server that offers no ranges and codes nothing. False, the default,
+    /// gets the whole resource, so such a stream never plays. A finite clip sent without a length (in chunks, say) cannot be told from a live
+    /// stream at the start and is given the same way: its duration is unknown while it arrives and it cannot be sought. Once it has ended,
+    /// <c>play()</c>, setting <c>currentTime</c> and the <c>loop</c> attribute make a new request, as <c>load()</c> does, except that the
+    /// playback rate stays. The <c>loop</c> attribute makes at most one request a second, and none once a stream has had nothing to play
+    /// (<see cref="CurrentTime"/> and <see cref="Duration"/> both without a positive finite value at the end): the element then ends.
+    /// </summary>
+    /// <remarks>
+    /// <para>A player that answers true must do the following for a stream whose <see cref="Stream.CanSeek"/> is false.</para>
+    /// <list type="bullet">
+    /// <item><description>Never use <c>Length</c>, <c>Position</c> or <c>Seek</c>; they throw <see cref="NotSupportedException"/>.</description></item>
+    /// <item><description>Do not read in <see cref="Open(Stream)"/>, which is called on the event loop's thread.</description></item>
+    /// <item><description>Read from threads of its own, never the calling one, as with <see cref="CanStream"/>. A read returns what has arrived,
+    /// which may be less than asked for, and 0 at the end.</description></item>
+    /// <item><description>Read only as far ahead as a bounded buffer and drop what has been played: the library holds one chunk of at most
+    /// 64 KiB, so what the player does not read is not transferred.</description></item>
+    /// <item><description>Report <see cref="Duration"/> as NaN or infinity while the end is unknown; the element then says infinity.</description></item>
+    /// <item><description>Ignore, or clamp into what you hold, a <see cref="CurrentTime"/> or <see cref="FastSeek"/> you cannot go to.
+    /// Nothing need be kept to play again: once <see cref="Ended"/> is true the library neither seeks nor plays the stream again, it makes
+    /// a new request and opens that. <see cref="Loop"/> is false for such a stream.</description></item>
+    /// <item><description>Take <see cref="IOException"/> from a read as the connection breaking off: play what has arrived, then end or raise
+    /// <c>error</c>.</description></item>
+    /// <item><description>Take <see cref="ObjectDisposedException"/> from a read as the end of the resource: the library disposes the stream, which
+    /// ends the request, when the element lets go of it, also while a read is waiting.</description></item>
+    /// </list>
+    /// </remarks>
+    bool CanStreamUnbounded => false;
 
     /// <summary>Attaches a media source made by <see cref="IMediaPlayback.CreateMediaSource"/>.</summary>
     void Open(IMediaSourceBackend source);

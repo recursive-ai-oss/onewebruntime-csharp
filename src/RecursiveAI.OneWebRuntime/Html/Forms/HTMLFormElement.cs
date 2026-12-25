@@ -63,7 +63,7 @@ public partial class HTMLFormElement
     }
 
     /// <summary>Implements <c>elements</c>: one live collection.</summary>
-    public virtual partial HTMLFormControlsCollection Elements => _elements ??= new FormControlsCollection(Ctx, () =>
+    public virtual partial HTMLFormControlsCollection Elements => _elements ??= new FormControlsCollection(this, () =>
     {
         var list = new List<Element>();
         foreach (var c in OwnedControls(includeImageButtons: false))
@@ -80,43 +80,199 @@ public partial class HTMLFormElement
     /// <exception cref="ArgumentOutOfRangeException">The index is past the end (script sees <c>undefined</c>).</exception>
     public virtual partial Element this[uint index] => Elements.Item(index) ?? throw new ArgumentOutOfRangeException(nameof(index));
 
+    private OrderedDictionary<string, Element>? _pastNames;
+    private Dictionary<string, List<Element>>? _named;
+    private FormMembers? _namedMembers;
+    private (long Ids, long Names) _namedAttributes;
+    private WeakReference<HTMLFormElement>? _self;
+
+    /// <summary>How many times a named lookup searched the tree; tests use it to show that property reads do not.</summary>
+    internal int NameSearches { get; private set; }
+
     /// <summary>
-    /// Implements the named getter (HTML §4.10.3 "supported property names"): listed controls and <c>img</c> descendants by <c>id</c> or
-    /// <c>name</c>; a <see cref="RadioNodeList"/> when several match.
+    /// Implements the named getter (HTML §4.10.3): the listed controls the form owns with that <c>id</c> or <c>name</c>, else its <c>img</c>
+    /// descendants, else the element this form last returned under the name; a <see cref="RadioNodeList"/> when several match.
     /// </summary>
     /// <exception cref="KeyNotFoundException">Nothing matches (script sees <c>undefined</c>).</exception>
-    public virtual partial Union<RadioNodeList, Element> this[string name]
+    public virtual partial Union<RadioNodeList, Element> this[string name] => FindNamed(name) ?? throw new KeyNotFoundException(name);
+
+    /// <summary>The named getter, null for a name nothing matches: script asks on every property read, so a miss must not throw.</summary>
+    internal Union<RadioNodeList, Element>? FindNamed(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (name.Length == 0)
+        {
+            return null;
+        }
+        var candidates = Candidates(name);
+        if (candidates.Count == 0)
+        {
+            if (_pastNames is { } past && past.TryGetValue(name, out var former))
+            {
+                if (IsStillOwned(former))
+                {
+                    return new Union<RadioNodeList, Element>(former);
+                }
+                past.Remove(name);
+            }
+            return null;
+        }
+        if (candidates.Count > 1)
+        {
+            return new Union<RadioNodeList, Element>(new RadioNodeListImpl(() => Candidates(name)));
+        }
+        Remember(name, candidates[0]);
+        return new Union<RadioNodeList, Element>(candidates[0]);
+    }
+
+    private List<Element> Candidates(string name)
+    {
+        var root = MNode.GetRootNode();
+        // Every control of a form in the document is in the document, whose names are known.
+        if (root == Ctx.Document.Root && !Ctx.FormNames.MayBeNamed(name))
+        {
+            return [];
+        }
+        var document = MNode.Document!;
+        var attributes = (document.GetAttributeVersion("id"), document.GetAttributeVersion("name"));
+        bool current = (_namedMembers ??= new(this, images: true)).IsCurrent();
+        if (!current || _namedAttributes != attributes)
+        {
+            _named?.Clear();
+            _namedAttributes = attributes;
+        }
+        if (_named is not null && _named.TryGetValue(name, out var known))
+        {
+            return known;
+        }
+        NameSearches++;
+        var found = new List<Element>();
+        bool undefinedElement = false;
+        for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
+        {
+            // Test the name before making the element's object: nearly every element of a page is not the one asked for.
+            if (n != MNode && FormNameIndex.CanBeNamed(n) && n.LocalName != "img" && (n.GetAttribute("id") == name || n.GetAttribute("name") == name)
+                && Ctx.Wrap(n) is HTMLElement h)
+            {
+                if (!Forms.IsListed(h))
+                {
+                    undefinedElement = true;
+                }
+                else if (h is not HTMLInputElement { Type: "image" } && ReferenceEquals(Forms.FormOwner(h), this))
+                {
+                    found.Add(h);
+                }
+            }
+        }
+        if (found.Count == 0)
+        {
+            for (var n = DomHost.NextInTree(MNode, MNode); !n.IsNull; n = DomHost.NextInTree(n, MNode))
+            {
+                if (IsImage(n) && (n.GetAttribute("id") == name || n.GetAttribute("name") == name))
+                {
+                    found.Add((Element)Ctx.Wrap(n)!);
+                }
+            }
+        }
+        // A custom element can become a listed one without the tree changing, so an answer that passed one over is not kept.
+        if (!undefinedElement)
+        {
+            (_named ??= new(StringComparer.Ordinal))[name] = found;
+        }
+        return found;
+    }
+
+    private static bool IsImage(MutableNode n) => n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "img";
+
+    // HTML §4.10.3 "past names map": an entry lasts while the element's form owner is this form.
+    private void Remember(string name, Element element)
+    {
+        (_pastNames ??= new(StringComparer.Ordinal))[name] = element;
+        if (element is HTMLElement h)
+        {
+            var forms = h.PastNameOf ??= [];
+            _self ??= new(this);
+            if (!forms.Contains(_self))
+            {
+                forms.Add(_self);
+            }
+        }
+    }
+
+    private bool IsStillOwned(Element element)
+    {
+        if (element is not HTMLElement h)
+        {
+            return false;
+        }
+        if (!IsImage(h.MNode))
+        {
+            return ReferenceEquals(Forms.FormOwner(h), this);
+        }
+        for (var p = h.MNode.Parent; !p.IsNull; p = p.Parent)
+        {
+            if (p == MNode)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>An element was removed into another tree than this form's: its form owner is reset, so its past names go.</summary>
+    internal void ForgetPastNames(Element element)
+    {
+        if (_pastNames is null)
+        {
+            return;
+        }
+        for (int i = _pastNames.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_pastNames.GetAt(i).Value, element))
+            {
+                _pastNames.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>The supported property names (HTML §4.10.3): the ids and names of the form's controls and images, and past names, in tree order.</summary>
+    public override IReadOnlyList<string> SupportedPropertyNames
     {
         get
         {
-            ArgumentNullException.ThrowIfNull(name);
-            var named = new List<Element>();
-            if (name.Length > 0)
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal) { string.Empty };
+            var root = MNode.GetRootNode();
+            var past = _pastNames is null ? [] : new List<KeyValuePair<string, Element>>(_pastNames);
+            past.RemoveAll(entry => !IsStillOwned(entry.Value));
+            for (var n = root; !n.IsNull; n = DomHost.NextInTree(n, root))
             {
-                foreach (var e in Elements is FormControlsCollection c ? c.Items : [])
+                if (n == MNode || !FormNameIndex.CanBeNamed(n) || Ctx.Wrap(n) is not HTMLElement h)
                 {
-                    if (e.GetAttribute("id") == name || e.GetAttribute("name") == name)
+                    continue;
+                }
+                if (IsImage(n) ? IsStillOwned(h) : Forms.IsListed(h) && h is not HTMLInputElement { Type: "image" } && ReferenceEquals(Forms.FormOwner(h), this))
+                {
+                    Add(n.GetAttribute("id"));
+                    Add(n.GetAttribute("name"));
+                }
+                foreach (var entry in past)
+                {
+                    if (ReferenceEquals(entry.Value, h))
                     {
-                        named.Add(e);
+                        Add(entry.Key);
                     }
                 }
-                for (var n = DomHost.NextInTree(MNode, MNode); !n.IsNull; n = DomHost.NextInTree(n, MNode))
+            }
+            return names;
+
+            void Add(string? name)
+            {
+                if (name is not null && seen.Add(name))
                 {
-                    if (n.Kind == NodeKind.Element && n.Namespace == ElementNamespace.Html && n.LocalName == "img" && (n.GetAttribute("id") == name || n.GetAttribute("name") == name))
-                    {
-                        named.Add((Element)Ctx.Wrap(n)!);
-                    }
+                    names.Add(name);
                 }
             }
-            if (named.Count == 0)
-            {
-                throw new KeyNotFoundException(name);
-            }
-            if (named.Count == 1)
-            {
-                return new Union<RadioNodeList, Element>(named[0]);
-            }
-            return new Union<RadioNodeList, Element>(new RadioNodeListImpl(Ctx, (FormControlsCollection)Elements, name));
         }
     }
 
@@ -277,7 +433,7 @@ public partial class HTMLFormElement
 
         if (Ctx.Seams.FormSubmission is NoFormSubmission)
         {
-            Navigate(method, action, enctype, target, entries, encoding);
+            Navigate(submitter ?? this, method, action, enctype, target, entries, encoding);
         }
         else
         {

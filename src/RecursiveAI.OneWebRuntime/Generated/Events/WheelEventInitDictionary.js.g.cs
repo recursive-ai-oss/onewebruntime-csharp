@@ -47,6 +47,8 @@ internal static class WheelEventInitJs
         var m31 = Conv.Member(a, v, "deltaY");
         var m32 = Conv.Member(a, v, "deltaZ");
         var m33 = Conv.Member(a, v, "momentum");
+        var m34 = Conv.Member(a, v, "wheelDeltaX");
+        var m35 = Conv.Member(a, v, "wheelDeltaY");
         return new WheelEventInit
         {
             Bubbles = m0.IsUndefined ? false : Conv.Boolean(m0),
@@ -83,6 +85,8 @@ internal static class WheelEventInitJs
             DeltaY = m31.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("deltaY"), m31),
             DeltaZ = m32.IsUndefined ? (double)0.0 : Conv.Double(a.Sub("deltaZ"), m32),
             Momentum = m33.IsUndefined ? false : Conv.Boolean(m33),
+            WheelDeltaX = m34.IsUndefined ? (int)0 : Conv.Long(a.Sub("wheelDeltaX"), m34),
+            WheelDeltaY = m35.IsUndefined ? (int)0 : Conv.Long(a.Sub("wheelDeltaY"), m35),
         };
     }
 
@@ -137,6 +141,8 @@ internal static class WheelEventInitJs
         realm.Js.DefineData(obj, "deltaY", Out.Number(value.DeltaY));
         realm.Js.DefineData(obj, "deltaZ", Out.Number(value.DeltaZ));
         realm.Js.DefineData(obj, "momentum", Out.Bool(value.Momentum));
+        realm.Js.DefineData(obj, "wheelDeltaX", Out.Number(value.WheelDeltaX));
+        realm.Js.DefineData(obj, "wheelDeltaY", Out.Number(value.WheelDeltaY));
         return JsValue.FromObject(obj);
     }
 }

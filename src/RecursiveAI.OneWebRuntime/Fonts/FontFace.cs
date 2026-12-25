@@ -11,20 +11,22 @@ using RecursiveAI.OneWebRuntime.Host;
 namespace RecursiveAI.OneWebRuntime.Fonts;
 
 /// <summary>
-/// The CSS Font Loading side of one document (<c>document.fonts</c>): the set, the <c>FontFace</c> objects that stand over the page's
+/// The CSS Font Loading side of one document (<c>document.fonts</c>) or worker (<c>self.fonts</c>): the set, the <c>FontFace</c> objects that stand over the page's
 /// <c>@font-face</c> rules, the faces script made, and the checkpoint at which <c>ready</c> resolves. Event-loop thread only.
 /// </summary>
 /// <remarks>
 /// <para>The renderer loads page fonts synchronously, on the thread that lays text out (CSS Font Loading 3 allows a user agent to load as
-/// it likes, §3.3). So a CSS-connected face is never observed as <c>loading</c>; it goes from <c>unloaded</c> to <c>loaded</c> or
-/// <c>error</c> inside one operation, and the set fires <c>loading</c> and then <c>loadingdone</c>/<c>loadingerror</c> for the faces of that
-/// operation back to back. A face made from script data does load asynchronously, as a loop task, and is observable as <c>loading</c>.</para>
+/// it likes, §3.3). A CSS-connected face then goes from <c>unloaded</c> to <c>loaded</c> or <c>error</c> inside one operation, and the set
+/// fires <c>loading</c> and then <c>loadingdone</c>/<c>loadingerror</c> back to back. A host that fetches the files itself can report such
+/// a face as <c>loading</c> meanwhile; a face made from script data is loading while its loop task runs.</para>
 /// <para><c>ready</c> resolves at the end of the first rendering update of a document the host lays out (after layout asked for the faces its
 /// text needs), and again after every later load. Without a layout provider it is resolved from the start.</para>
 /// </remarks>
 internal sealed class FontHost
 {
-    private readonly DomHost _host;
+    // One of the two: a worker has no document, so no @font-face rules and no layout.
+    private readonly DomHost? _host;
+    private readonly Hosting.ScriptingContext? _worker;
     private readonly List<FontFace> _css = [];
     private readonly List<FontFace> _script = [];
     private FontFaceSet? _set;
@@ -38,9 +40,48 @@ internal sealed class FontHost
         _framed = host.FramesRendered > 0;
     }
 
-    internal DomHost Host => _host;
+    // A worker has no rendering update to wait for, so `ready` resolves as soon as nothing is loading.
+    internal FontHost(Hosting.ScriptingContext worker) => (_worker, _framed) = (worker, true);
 
-    internal IFontLayout? Layout => _host.Services.Provider as IFontLayout;
+    internal DomHost? Host => _host;
+
+    internal IFontLayout? Layout => _host?.Services.Provider as IFontLayout;
+
+    private ICanvasHost? Canvas => _host is not null ? _host.Seams.Canvas : _worker!.Environment.Canvas;
+
+    /// <summary>The fonts of the worker or document whose script is running.</summary>
+    internal static FontHost Ambient => Hosting.ScriptingContext.Current?.WorkerGlobal is { } scope
+        ? scope.FontHost
+        : DomHost.Ambient?.Fonts ?? throw new InvalidOperationException("A FontFace needs a current document or worker.");
+
+    internal void QueueTask(Action task) => (_host is not null ? _host.Loop : _worker!.Loop)?.QueueTask(Hosting.TaskSource.Miscellaneous, task);
+
+    internal Uri BaseUrl => (_host is not null ? _host.DocumentUrl : _worker!.DocumentUrl) ?? new Uri("about:blank");
+
+    internal bool PolicyAllows(Uri url) => (_host is not null ? _host.Scripting?.Csp : _worker!.Csp)?.AllowsUrl(Csp.Destinations.Font, url) != false;
+
+    internal ValueTask<ResourceResponse> FetchAsync(Uri url) => _host is not null
+        ? _host.Seams.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Font) { InitiatorOrigin = _host.InitiatorOrigin }, default)
+        : new Files.BlobUrlResolver(_worker!.Environment.BlobUrls, _worker.Environment.Resolver).FetchAsync(new ResourceRequest(url, ResourceKind.Font) { InitiatorOrigin = _worker.Environment.InitiatorOrigin }, default);
+
+    // True when the font is gone from text: only a worker's can be.
+    internal bool RemoveFont(byte[] data)
+    {
+        if (_worker is null || Canvas is not { } canvas)
+        {
+            return false;
+        }
+
+        canvas.RemoveFont(data);
+        return true;
+    }
+
+    // Without anything that reads fonts, every file is taken for one.
+    internal bool IsUsableFont(byte[] data) => Layout?.IsUsableFont(data) ?? Canvas?.IsUsableFont(data) ?? true;
+
+    // Makes a loaded face available to text: the page's, or in a worker the text of its canvases.
+    internal bool AddFont(byte[] data, string family, float? weight, bool? italic) =>
+        Layout?.AddScriptFont(data, family, weight, italic) ?? (_worker is not null && Canvas?.AddFont(data, family, weight, italic) == true);
 
     internal FontFaceSet Set => _set ??= FontFaceSet.Make(this);
 
@@ -54,7 +95,8 @@ internal sealed class FontHost
     internal IEnumerable<FontFace> All()
     {
         Sync();
-        return _css.Concat(_script);
+        // A copy: loading a face, or a listener its events reach, changes the lists while they are walked.
+        return [.. _css, .. _script];
     }
 
     /// <summary>Brings the CSS-connected faces up to date with the page's rules and takes the layout's notes about what loaded.</summary>
@@ -71,9 +113,11 @@ internal sealed class FontHost
         var faces = layout.GetFontFaces();
         var keep = new List<FontFace>(faces.Count);
         var changed = new List<FontFace>();
+        int began = 0, ended = 0;
         foreach (PageFontFaceData data in faces)
         {
             FontFace? f = _css.Find(x => x.CssKey == data.Key);
+            bool wasLoading = f?.Status == FontFaceLoadStatus.Loading;
             if (f is null)
             {
                 f = FontFace.FromPage(this, data);
@@ -86,26 +130,51 @@ internal sealed class FontHost
             {
                 changed.Add(f);
             }
+            if (wasLoading != (f.Status == FontFaceLoadStatus.Loading))
+            {
+                _ = wasLoading ? ended++ : began++;
+            }
             keep.Add(f);
         }
+        ended += _css.Count(f => f.Status == FontFaceLoadStatus.Loading && !keep.Contains(f));
         _css.Clear();
         _css.AddRange(keep);
         while (layout.TryDequeueFontFaceChange(out _))
         {
             // The status changes are read from the faces' states above; the queue only has to be emptied.
         }
+        // Counted before any event is fired: a listener may come back here.
+        bool starts = began > 0 && _loading == 0;
+        _loading += began - ended;
+        if (starts && _loading > 0 && _set is { } set)
+        {
+            set.SetStatusLoading();
+            set.FireLoad("loading", []);
+        }
         if (changed.Count > 0)
         {
-            Fire(changed);
+            Fire(changed, announced: ended > 0 || _loading > 0);
+        }
+        else if (ended > 0 && _loading == 0)
+        {
+            Set.SetStatusLoaded();
+            if (_framed)
+            {
+                Set.ResolveReady();
+            }
         }
     }
 
     // §3.4: a batch of loads: loading, then loadingdone for the faces that loaded and loadingerror for the ones that failed.
-    private void Fire(List<FontFace> faces)
+    // Faces that were seen loading have had their "loading" event.
+    private void Fire(List<FontFace> faces, bool announced)
     {
         FontFaceSet set = Set;
-        set.SetStatusLoading();
-        set.FireLoad("loading", faces);
+        if (!announced)
+        {
+            set.SetStatusLoading();
+            set.FireLoad("loading", faces);
+        }
         var done = faces.Where(f => f.Status == FontFaceLoadStatus.Loaded).ToList();
         var failed = faces.Where(f => f.Status == FontFaceLoadStatus.Error).ToList();
         FinishLoads(done, failed);
@@ -332,7 +401,8 @@ public partial class FontFace
             FontLoadState.Loading => FontFaceLoadStatus.Loading,
             _ => FontFaceLoadStatus.Unloaded,
         };
-        if (now == _status)
+        // A face that was asked for stays so: the renderer forgets when it is given the page's rules anew.
+        if (now == _status || now == FontFaceLoadStatus.Unloaded)
         {
             return false;
         }
@@ -360,7 +430,7 @@ public partial class FontFace
     private partial void Construct(string family, object source, FontFaceDescriptors? descriptors)
     {
         ArgumentNullException.ThrowIfNull(family);
-        _fonts = (DomHost.Ambient ?? throw new InvalidOperationException("A FontFace needs a current document.")).Fonts;
+        _fonts = FontHost.Ambient;
         _family = family;
         FontFaceDescriptors d = descriptors ?? new FontFaceDescriptors();
         if (!(FontSyntax.ValidStyle(d.Style) && FontSyntax.ValidWeight(d.Weight) && FontSyntax.ValidStretch(d.Width ?? d.Stretch) && FontSyntax.ValidUnicodeRange(d.UnicodeRange) && FontSyntax.ValidDisplay(d.Display)))
@@ -390,7 +460,7 @@ public partial class FontFace
                 _data = bytes;
                 _status = FontFaceLoadStatus.Loading;
                 // Loading from data finishes in a task of its own, not in the constructor (§2.2 step 4.?: "in parallel").
-                _fonts.Host.Loop?.QueueTask(Hosting.TaskSource.Miscellaneous, () => FinishFromData());
+                _fonts.QueueTask(FinishFromData);
                 break;
         }
     }
@@ -399,13 +469,16 @@ public partial class FontFace
     {
         switch (source)
         {
+            // What the script bindings make of an ArrayBuffer or a view.
+            case Streams.ByteView view:
+                return view.Buffer.AsSpan(view.ByteOffset, view.ByteLength).ToArray();
             case byte[] b:
                 return b.ToArray();
             case Memory<byte> m:
                 return m.ToArray();
             case ReadOnlyMemory<byte> r:
                 return r.ToArray();
-            case RecursiveAI.OneEcma.JsValue v when DomHost.Ambient?.ScriptRealm is { } realm:
+            case RecursiveAI.OneEcma.JsValue v when (DomHost.Ambient?.ScriptRealm ?? Hosting.ScriptingContext.Current?.Realm) is { } realm:
                 return Bindings.Buffers.ToBytes(new Bindings.Arg(realm, "FontFace constructor", "FontFace(string family, object source, FontFaceDescriptors? descriptors)", "source"), v).ToArray();
             default:
                 return null;
@@ -416,11 +489,12 @@ public partial class FontFace
     {
         if (_data is { } data && _status == FontFaceLoadStatus.Loading)
         {
-            Complete(_fonts!.Layout?.IsUsableFont(data) ?? true);
+            // §2.3: data that is not a font is a SyntaxError; a font that could not be fetched is a NetworkError.
+            Complete(_fonts!.IsUsableFont(data), "SyntaxError");
         }
     }
 
-    private void Complete(bool ok)
+    private void Complete(bool ok, string error = "NetworkError")
     {
         _status = ok ? FontFaceLoadStatus.Loaded : FontFaceLoadStatus.Error;
         if (ok)
@@ -429,7 +503,7 @@ public partial class FontFace
         }
         else
         {
-            Fail("The font data could not be decoded.", "NetworkError");
+            Fail("The font data could not be decoded.", error);
         }
         if (ok)
         {
@@ -444,12 +518,20 @@ public partial class FontFace
     // A script face that is in the set and loaded is available to text under its family.
     internal void RegisterWithPage()
     {
-        if (_registered || _data is null || _fonts is not { } fonts || !fonts.ScriptFaces.Contains(this) || fonts.Layout is not { } layout)
+        if (_registered || _data is null || _fonts is not { } fonts || !fonts.ScriptFaces.Contains(this))
         {
             return;
         }
-        _registered = true;
-        layout.AddScriptFont(_data, _family, FontSyntax.WeightOf(_weight), FontSyntax.ItalicOf(_style));
+        _registered = fonts.AddFont(_data, _family, FontSyntax.WeightOf(_weight), FontSyntax.ItalicOf(_style));
+    }
+
+    // Takes a face script removed from a worker's set out of its canvas text. A document's renderer cannot unregister a font.
+    internal void Unregister()
+    {
+        if (_registered && _fonts is { } fonts && fonts.RemoveFont(_data!))
+        {
+            _registered = false;
+        }
     }
 
     private void CheckWritable()
@@ -613,23 +695,24 @@ public partial class FontFace
                 {
                     continue;
                 }
-                var url = new Uri(fonts.Host.DocumentUrl ?? new Uri("about:blank"), value);
+                var url = new Uri(fonts.BaseUrl, value);
+                // Neither a data: nor a blob: URL reaches the resolver that holds other loads to the policy.
+                if (url.Scheme is "data" or "blob" && !fonts.PolicyAllows(url))
+                {
+                    continue;
+                }
+
                 if (url.Scheme == "data")
                 {
-                    if (fonts.Host.Scripting?.Csp.AllowsUrl(Csp.Destinations.Font, url) == false)
-                    {
-                        continue;
-                    }
-
                     bytes = Fetch.DataUrl.Read(url);
-                    if (bytes is not null && (fonts.Layout?.IsUsableFont(bytes) ?? true))
+                    if (bytes is not null && fonts.IsUsableFont(bytes))
                     {
                         break;
                     }
                     bytes = null;
                     continue;
                 }
-                using ResourceResponse response = await fonts.Host.Seams.Resolver.FetchAsync(new ResourceRequest(url, ResourceKind.Font) { InitiatorOrigin = fonts.Host.InitiatorOrigin }, default);
+                using ResourceResponse response = await fonts.FetchAsync(url);
                 if (response.Status is < 200 or >= 300)
                 {
                     continue;
@@ -646,7 +729,7 @@ public partial class FontFace
                     }
                 }
                 bytes = ms.ToArray();
-                if (fonts.Layout?.IsUsableFont(bytes) ?? true)
+                if (fonts.IsUsableFont(bytes))
                 {
                     break;
                 }

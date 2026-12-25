@@ -15,7 +15,7 @@ public partial class HTMLFormElement
     // A form has one planned navigation: submitting again before it starts replaces it.
     private int _plannedSubmission;
 
-    private void Navigate(string method, string action, string enctype, string target, Fetch.FormData entries, WebEncoding? encoding)
+    private void Navigate(HTMLElement submitter, string method, string action, string enctype, string target, Fetch.FormData entries, WebEncoding? encoding)
     {
         if (Ctx.Scripting is not { Navigable: { } navigable } scripting
             || UrlParser.Parse(action, UrlParser.Parse(NodeDocument.BaseUrl, null), NodeDocument.UrlEncoding) is not { } url)
@@ -78,6 +78,9 @@ public partial class HTMLFormElement
             Referrer = noReferrer ? null : scripting.DocumentUrl,
             NoReferrer = noReferrer,
             FormPolicy = scripting.Csp,
+            SourceElement = submitter,
+            UserInitiated = Ctx.Activation?.HasTransient ?? false,
+            FormData = body is null ? null : entries,
         };
 
         int planned = ++_plannedSubmission;

@@ -50,6 +50,7 @@ internal static class UnderlyingSinkAbortCallbackJs
         {
             try
             {
+                using System.IDisposable? scope = realm.EnterScript?.Invoke();
                 var result = realm.InvokeCallback(callback, thisValue, Out.Any(realm, reason));
                 return Conv.PromiseTask(realm, result);
             }

@@ -305,4 +305,51 @@ public partial class ClipboardEvent
 
     /// <summary>Implements <c>clipboardData</c> (Clipboard API §7.2): the data a copy or cut writes, or a paste reads.</summary>
     public virtual partial DataTransfer? ClipboardData => _clipboardData;
+
+    /// <summary>The renderer's event this one stands for, null for an event of script or of the platform.</summary>
+    internal object? EngineEvent { get; private set; }
+
+    /// <summary>
+    /// Makes the platform object of a renderer's <c>copy</c>, <c>cut</c> or <c>paste</c> as it is first heard: on <c>paste</c> the data can
+    /// be read, on <c>copy</c> and <c>cut</c> what script writes goes to the renderer's data. When the dispatch is over the data is empty and
+    /// read-only.
+    /// </summary>
+    internal static void StandFor(H.DomEvent inner, object engineEvent, Events.IEngineClipboardData data, DomHost host)
+    {
+        var store = new DragDataStore { EffectAllowed = "none" };
+        var transfer = new DataTransfer(host.Scripting, store);
+        bool paste = inner.Type == "paste";
+        foreach ((string type, string text) in data.Read())
+        {
+            store.Items.Add(new DataItem { IsFile = false, Type = type, Text = text });
+        }
+
+        store.Mode = paste ? DataStoreMode.ReadOnly : DataStoreMode.ReadWrite;
+        store.Over = () => inner.EventPhase == 0;
+        if (!paste)
+        {
+            // At each change: the renderer reads its data as soon as the dispatch ends.
+            store.Changed = () => data.Write(store.Items.Where(i => !i.IsFile).Select(i => (i.Type, i.Text)));
+        }
+
+        var snapshot = new H.DomEvent(inner.Type, inner.Bubbles, inner.Cancelable, inner.Composed) { IsTrusted = true };
+        var made = new ClipboardEvent(inner.Type, new ClipboardEventInit { ClipboardData = transfer }) { EngineEvent = engineEvent };
+        made.Inner = inner;
+        snapshot.TimeStamp = inner.TimeStamp;
+        made.Snapshot = snapshot;
+        made.BindHost(host);
+        inner.HostData = made;
+    }
+
+    /// <summary>
+    /// The renderer raises its event object again: the object made for the last dispatch keeps nothing, and the renderer's is given back.
+    /// </summary>
+    internal object EndStanding()
+    {
+        DragDataStore store = _clipboardData!.Store;
+        store.Changed = null;
+        store.Over = null;
+        store.Mode = DataStoreMode.Disabled;
+        return EngineEvent!;
+    }
 }

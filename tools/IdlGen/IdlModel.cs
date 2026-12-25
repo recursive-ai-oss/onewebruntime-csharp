@@ -105,6 +105,9 @@ internal sealed class IdlModel
                 diagnostics.Add(e.Message);
             }
         }
+        // An interface written whole in a *-stand-in.idl file stands in for the extracts' definitions of that name, partial ones included.
+        var replaced = defs.OfType<IdlInterface>().Where(d => !d.IsPartial && d.Source.EndsWith("-stand-in.idl", StringComparison.Ordinal)).Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
+        defs.RemoveAll(d => d is IdlInterface && !d.Source.EndsWith("-stand-in.idl", StringComparison.Ordinal) && replaced.Contains(d.Name));
         // SVG 2 §4.? "SVG DOM" names the point, rectangle and matrix types of the Geometry Interfaces module SVGPoint, SVGRect and SVGMatrix.
         // The published IDL leaves the three typedefs to the prose, so they are added here; an IDL file that defines them wins.
         if (!defs.OfType<IdlTypedef>().Any(t => t.Name == "SVGRect"))

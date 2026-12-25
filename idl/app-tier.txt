@@ -68,6 +68,7 @@ pointerlock.idl
 web-animations-2.idl
 css-animations-2.idl
 css-font-loading.idl
+storage-access.idl: Document  # Document only: the other specs' additions to it are not in this file
 supplements.idl  # members browsers expose beyond the webref extracts
 wai-aria.idl
 css-typed-om.idl
@@ -77,6 +78,10 @@ beacon.idl
 geolocation.idl
 compression.idl
 navigation-timing.idl
+paint-timing.idl
+largest-contentful-paint.idl
+layout-instability.idl
+longtasks.idl
 resource-timing.idl
 screen-orientation.idl
 media-source.idl
@@ -93,4 +98,26 @@ service-workers.idl: Cache CacheStorage CacheQueryOptions MultiCacheQueryOptions
 credential-management.idl
 webauthn.idl
 nonstandard.idl
+prerendering-revamped.idl: Document  # document.prerendering; the performance entry member is not taken
+netinfo.idl
+savedata.idl
+device-memory.idl
+battery-status.idl
+vibration.idl
+picture-in-picture.idl: Document  # says picture-in-picture is not available
+scheduling-apis.idl
+web-locks.idl
+reporting.idl
+urlpattern.idl
+trusted-types.idl: TrustedHTML TrustedScript TrustedScriptURL TrustedTypePolicyFactory TrustedTypePolicyOptions CreateHTMLCallback CreateScriptCallback CreateScriptURLCallback WindowOrWorkerGlobalScope  # TrustedTypePolicy is in trusted-types-stand-in.idl
+trusted-types-stand-in.idl
+screen-wake-lock.idl
+mediasession.idl: Navigator MediaSession MediaMetadata MediaMetadataInit MediaImage MediaPositionState MediaSessionPlaybackState MediaSessionAction MediaSessionActionDetails MediaSessionActionHandler MediaSessionEnterPictureInPictureReason
+speech-api.idl: Window SpeechSynthesis SpeechSynthesisUtterance SpeechSynthesisEvent SpeechSynthesisEventInit SpeechSynthesisErrorCode SpeechSynthesisErrorEvent SpeechSynthesisErrorEventInit SpeechSynthesisVoice  # synthesis with no voices; no recognition
+mediacapture-streams.idl: Navigator MediaDeviceInfo MediaDeviceKind  # MediaDevices is in media-devices-stand-in.idl
+media-devices-stand-in.idl
+mediastream-recording.idl: BlobEvent BlobEventInit  # MediaRecorder is in media-devices-stand-in.idl
+css-view-transitions.idl: Document ViewTransition ViewTransitionUpdateCallback StartViewTransitionOptions ViewTransitionTypeSet  # document transitions, which skip the animation
 notifications.idl: Notification NotificationPermission NotificationPermissionCallback NotificationOptions NotificationDirection NotificationAction  # the Notification object of a page that may not notify; no service worker side
+ua-client-hints.idl
+cookiestore.idl: Window CookieStore CookieListItem CookieStoreGetOptions CookieSameSite CookieInit CookieStoreDeleteOptions CookieChangeEvent CookieChangeEventInit  # cookieStore, without the service worker side

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using System.Threading.Tasks;
+using RecursiveAI.OneEcma;
 using RecursiveAI.OneWebRuntime.Host;
 using RecursiveAI.OneWebRuntime.Hosting;
 using RecursiveAI.OneWebRuntime.Navigation;
@@ -71,6 +72,16 @@ public sealed class TargetNavigationTests
             return this;
         }
 
+        // Runs what is ready, for a while: for a load that a held response keeps from ever settling.
+        public void Pump()
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                _sync.RunUntilEmpty();
+                System.Threading.Thread.Sleep(2);
+            }
+        }
+
         public void Advance(TimeSpan by)
         {
             ((ManualClock)Host.Clock).Advance(by);
@@ -111,6 +122,161 @@ public sealed class TargetNavigationTests
         public string Body => System.Text.Encoding.UTF8.GetString(Last.Body.Span);
 
         public string Header(string name) => Last.Headers.FirstOrDefault(h => h.Key == name).Value ?? "(none)";
+    }
+
+    [Theory]
+    [InlineData("window.open('/other', 'x')", true)]
+    [InlineData("window.open('/other', 'x').close()", true)]
+    [InlineData("const f = document.body.appendChild(document.createElement('iframe')); f.contentWindow.open('/other', 'x')", true)]
+    [InlineData("window.open('/other', 'x', 'noopener')", false)]
+    public void Script_keeps_the_same_window_object_across_a_navigation_only_once_another_window_could_hold_it(string open, bool same)
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/other", "<p>other</p>").Page("/b", "<p>b</p>").Page("/c", "<p>c</p>").Start("<p>a</p>");
+        JsValue window = r.Main.ActiveContext.Engine.Evaluate("window");
+
+        r.Script(open);
+        r.Script("location.href = '/b'");
+        Assert.Equal(same, ReferenceEquals(window.AsObject, r.Main.ActiveContext.Engine.Evaluate("window").AsObject));
+        r.Script("location.href = '/c'");
+        Assert.Equal(same, ReferenceEquals(window.AsObject, r.Main.ActiveContext.Engine.Evaluate("window").AsObject));
+    }
+
+    [Fact]
+    public void A_window_opened_with_an_opener_keeps_its_window_object()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/other", "<p>other</p>").Page("/b", "<p>b</p>").Start("<p>a</p>");
+        r.Script("var w = window.open('/other')");
+        Navigable opened = r.Opened[0].Window;
+        opened.ActiveWindow.Opener = null;
+        JsValue window = opened.ActiveContext.Engine.Evaluate("window");
+
+        r.Script("location.href = '/b'", opened);
+
+        Assert.Same(window.AsObject, opened.ActiveContext.Engine.Evaluate("window").AsObject);
+        Assert.Equal("https://app.test/b", r.Eval("w.location.href"));
+    }
+
+    [Fact]
+    public void A_javascript_url_keeps_the_window_object()
+    {
+        Rig r = new Rig().Start("<p>a</p>");
+        JsValue window = r.Main.ActiveContext.Engine.Evaluate("window");
+        r.Script("location.href = \"javascript:'<p>made</p>'\"");
+        Assert.Equal("made", r.Eval("document.body.textContent"));
+        Assert.Same(window.AsObject, r.Main.ActiveContext.Engine.Evaluate("window").AsObject);
+    }
+
+    [Theory]
+    [InlineData("window.location = '/evil'")]
+    [InlineData("window.location.href = '/evil'")]
+    [InlineData("location.assign('/evil')")]
+    [InlineData("location.replace('/evil')")]
+    [InlineData("location.reload()")]
+    [InlineData("location.hash = 'evil'")]
+    [InlineData("history.pushState(1, '', '/evil')")]
+    [InlineData("history.back()")]
+    [InlineData("window.postMessage('evil', '*')")]
+    [InlineData("window.close()")]
+    [InlineData("window.name = 'evil'")]
+    [InlineData("window.alert('evil')")]
+    [InlineData("window.open('/evil', '_self')")]
+    [InlineData("window.open('/evil', '_top')")]
+    [InlineData("window.top.location = '/evil'")]
+    [InlineData("window.parent.location = '/evil'")]
+    [InlineData("document.querySelector('a').click()")]
+    [InlineData("document.querySelector('#top').click()")]
+    [InlineData("document.querySelector('form').submit()")]
+    public void Script_still_run_in_a_document_that_was_left_does_nothing_to_the_tab(string script)
+    {
+        Rig r = new Rig().Page("/evil", "<p>evil</p>")
+            .Page("/b", "<script>var heard = 'nothing'; onmessage = e => heard = e.data;</script><p>b</p>")
+            .Start("<a href=/evil>e</a><a id=top target=_top href=/evil>t</a><form action=/evil></form>");
+        ScriptingContext old = r.Main.ActiveContext;
+        r.Script("location.replace('/b')");
+        ScriptingContext shown = r.Main.ActiveContext;
+        int sent = r.Resolver.Sent.Count;
+
+        try
+        {
+            old.Engine.Evaluate(script);
+        }
+        catch (JsException)
+        {
+            // History and a window with no top throw.
+        }
+
+        r.Settle();
+
+        Assert.Same(shown, r.Main.ActiveContext);
+        Assert.False(r.Main.IsClosed);
+        Assert.Empty(r.Closed);
+        Assert.Empty(r.Dialogs);
+        Assert.Equal(sent, r.Resolver.Sent.Count);
+        Assert.Equal("https://app.test/b 1 nothing ", r.Eval("`${location.href} ${history.length} ${heard} ${name}`"));
+    }
+
+    [Fact]
+    public void The_window_object_stays_from_an_opened_windows_initial_about_blank_and_through_document_open()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/b", "<p>b</p>").Start("<p>a</p>");
+        r.Script("var w = window.open(); var first = w.window; w.location.href = 'https://app.test/b'");
+        r.Settle();
+        Assert.Equal("https://app.test/b", r.Opened[0].Window.ActiveContext.DocumentUrl.AbsoluteUri);
+        Assert.Equal("true https://app.test/b", r.Eval("`${first === w.window} ${first.location.href}`"));
+
+        JsValue window = r.Main.ActiveContext.Engine.Evaluate("window");
+        r.Script("document.open(); document.write('again'); document.close()");
+        Assert.Same(window.AsObject, r.Main.ActiveContext.Engine.Evaluate("window").AsObject);
+    }
+
+    [Fact]
+    public void A_popup_opened_by_a_frames_own_script_keeps_the_tabs_window_object()
+    {
+        Rig r = new Rig { AllowsPopups = true }.Page("/other", "<p>other</p>").Page("/b", "<p>b</p>")
+            .Page("/f", "<script>window.open('/other', 'x')</script>").Start("<iframe src=/f></iframe>");
+        Assert.Single(r.Opened);
+        JsValue window = r.Main.ActiveContext.Engine.Evaluate("window");
+
+        r.Script("location.href = '/b'");
+
+        Assert.Same(window.AsObject, r.Main.ActiveContext.Engine.Evaluate("window").AsObject);
+    }
+
+    [Theory]
+    [InlineData("location = '/evil'")]
+    [InlineData("location.assign('/evil')")]
+    public void A_document_replaced_by_a_javascript_URL_is_left_with_the_window(string script)
+    {
+        Rig r = new Rig().Page("/evil", "<p>evil</p>").Page("/b", "<p>b</p>").Start("<p>a</p>");
+        ScriptingContext first = r.Main.ActiveContext;
+        r.Script("location.href = \"javascript:'<p>made</p>'\"");
+        r.Script("location.href = '/b'");
+        ScriptingContext shown = r.Main.ActiveContext;
+        int sent = r.Resolver.Sent.Count;
+
+        first.Engine.Evaluate(script);
+        r.Settle();
+
+        Assert.Same(shown, r.Main.ActiveContext);
+        Assert.Equal(sent, r.Resolver.Sent.Count);
+    }
+
+    [Theory]
+    [InlineData("/b")]
+    [InlineData("https://other.test/b")]
+    public void A_window_that_was_left_keeps_its_own_name(string next)
+    {
+        Rig r = new Rig().Page("/a", "<p>a</p>").Page("/b", "<script>window.name = 'new'</script>")
+            .Page("https://other.test/b", "<script>window.name = 'new'</script>").Start("<p>start</p>");
+        r.Script("window.name = 'old'");
+        r.Script("location.href = '/a'");
+        ScriptingContext old = r.Main.ActiveContext;
+
+        r.Script("location.href = '" + next + "'");
+
+        Assert.Equal("old", old.Engine.ToDisplayString(old.Engine.Evaluate("window.name")));
+        Assert.Equal("mine", old.Engine.ToDisplayString(old.Engine.Evaluate("window.name = 'mine'; window.name")));
+        Assert.Equal("new", r.Eval("window.name"));
     }
 
     private const string Form = "<form id=f action=/to?old=1><input name='a b' value='1&2'><textarea name=t>x\ny</textarea>" +

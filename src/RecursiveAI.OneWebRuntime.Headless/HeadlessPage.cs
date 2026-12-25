@@ -107,6 +107,8 @@ public sealed class HeadlessPage : IDisposable
             Fonts = options.Fonts,
             Media = media,
         };
+        (_width, _height) = (options.Width, options.Height);
+        _layout.Created += _ => LayoutPagesMade++;
         var canvasHost = options.Canvas ?? new OneImageCanvasHost(options.Fonts);
         if (canvasHost is OneImageCanvasHost oneImage)
         {
@@ -180,6 +182,9 @@ public sealed class HeadlessPage : IDisposable
         // The layout seam adds every rendering step of the document: resize, scroll, animations on the host clock, observers, layout and the fonts checkpoint.
     }
 
+    // How often a document of the page's own was given a layout page (frames have their own factories): once a document is the aim.
+    internal int LayoutPagesMade { get; private set; }
+
     /// <summary>The address of the document the page shows now: where it was loaded from until a navigation changes it.</summary>
     public Uri Url => _context.DocumentUrl;
 
@@ -211,10 +216,22 @@ public sealed class HeadlessPage : IDisposable
     public WebDocument DomDocument => _context.DocumentObject!;
 
     /// <summary>The live OneRender page over the document: layout, hit testing, input and painting.</summary>
+    /// <exception cref="InvalidOperationException">The document ended (<see cref="ScriptingContext.TerminateScript"/>) before it had a layout, or it has no element to lay out.</exception>
     public InteractivePage View => Layout.Page;
 
     /// <summary>The layout provider of the document (the layout seam over OneRender): viewport, device pixel ratio and what script's layout queries read.</summary>
-    public OneRenderLayoutProvider Layout => _layout.Current!;
+    /// <exception cref="InvalidOperationException">The document ended (<see cref="ScriptingContext.TerminateScript"/>) before it had a layout, or it has no element to lay out.</exception>
+    public OneRenderLayoutProvider Layout => MadeLayout
+        ?? throw new InvalidOperationException(Ended ? "The document has ended and has no layout." : "The document has no layout.");
+
+    private bool Ended => _context.LayoutStop.IsCancellationRequested;
+
+    // Null for a document without a layout. One that ended before its own was made has none, whatever an earlier document of this page left.
+    private OneRenderLayoutProvider? MadeLayout =>
+        _layout.Current is { } made && (!Ended || made.Page.MutableDocument == Document) ? made : null;
+
+    // The viewport size last asked for, for a page without a layout.
+    private int _width, _height;
 
     /// <summary>The page's <c>document.fonts</c> as far as the host reports it.</summary>
     public RecursiveAI.OneWebRuntime.Fonts.FontFaceSet Fonts => DomDocument.Fonts;
@@ -227,11 +244,11 @@ public sealed class HeadlessPage : IDisposable
 
     private readonly List<ErrorReport> _uncaught = [];
 
-    /// <summary>The viewport width in CSS pixels.</summary>
-    public double Width => View.ViewportWidth;
+    /// <summary>The viewport width in CSS pixels; for a page whose document ended before it had a layout, the last size asked for.</summary>
+    public double Width => MadeLayout?.Page.ViewportWidth ?? _width;
 
-    /// <summary>The viewport height in CSS pixels.</summary>
-    public double Height => View.ViewportHeight;
+    /// <summary>The viewport height in CSS pixels; for a page whose document ended before it had a layout, the last size asked for.</summary>
+    public double Height => MadeLayout?.Page.ViewportHeight ?? _height;
 
     /// <summary>True while the root element has the <c>reftest-wait</c> class (the reftest convention for "not ready to be compared yet").</summary>
     public bool ReftestWaiting
@@ -264,8 +281,10 @@ public sealed class HeadlessPage : IDisposable
         // Through the cookie store, as every later navigation goes: seeded cookies are sent and the response's are kept.
         ManualClock clock = options.Clock ?? new ManualClock(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero));
         var jar = options.Cookies ?? new RecursiveAI.OneWebRuntime.Cookies.CookieJar();
-        var resolver = new CookieResolver(options.Resolver, jar, CookieHandling.Engine, clock, () => url);
+        var timed = new RecursiveAI.OneWebRuntime.Timing.TimingResolver(options.Resolver, clock, static _ => { });
+        var resolver = new CookieResolver(timed, jar, CookieHandling.Engine, clock, () => url);
         var request = new ResourceRequest(url, ResourceKind.Document) { Mode = "navigate", Credentials = "include", IsUserActivated = true };
+        request.TimingRecord = new RecursiveAI.OneWebRuntime.Timing.FetchRecord { FollowsRedirects = true };
         using ResourceResponse response = resolver.FetchAsync(request, cancellationToken).AsTask().GetAwaiter().GetResult();
         if (response.Status >= 400)
         {
@@ -277,6 +296,7 @@ public sealed class HeadlessPage : IDisposable
         string? xml = XmlTypeOf(response);
         DocumentDecoding.Result decoded = DocumentDecoding.Decode(buffer.ToArray(), contentType, xml ?? "text/html");
         var page = new HeadlessPage(response.FinalUrl ?? url, options, clock, jar, decoded.Text, xml);
+        page.Script.NavigatedBy(request.TimingRecord, RecursiveAI.OneWebRuntime.Timing.NavigationTimingType.Navigate);
         page.DomDocument.EncodingName = decoded.Encoding;
         page.Script.ResponseStatus = response.Status;
         page.Script.ApplyResponseHeaders(response.Headers);
@@ -375,8 +395,7 @@ public sealed class HeadlessPage : IDisposable
             // Only the navigation's parser is finished by this tail; a document opened later by script ends with the default steps.
             parsed = true;
             parser.Finished = null;
-            // A style sheet still to arrive blocks the deferred scripts too: then they run after the drain below.
-            if (ReferenceEquals(Navigable.ActiveContext, context) && !context.Scripts!.HasBlockingStyleSheet())
+            if (ReferenceEquals(Navigable.ActiveContext, context))
             {
                 EndParsing();
             }
@@ -505,11 +524,17 @@ public sealed class HeadlessPage : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+        if (MadeLayout is null && Ended)
+        {
+            return;
+        }
+
         Layout.Resize(width, height);
+        (_width, _height) = (width, height);
         _frameOwed = true;
     }
 
-    private bool NeedsFrame() => _loaded && _layout.Current is not null && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
+    private bool NeedsFrame() => _loaded && _layout.Current is { Stopped: false } && (_frameOwed || View.IsAnimating || View.HasPendingChanges);
 
     private RunResult Run(Func<bool>? condition, double maxMs, bool exactTime = false)
     {
@@ -727,9 +752,16 @@ public sealed class HeadlessPage : IDisposable
     // the next run, which counts its steps and reports StopReason.StepBudget.
     private void RunQueuedTasks()
     {
-        for (long steps = 0; steps < _options.StepBudget && _sync.RunNext(); steps++)
+        long steps = 0;
+        do
         {
+            while (steps < _options.StepBudget && _sync.RunNext())
+            {
+                steps++;
+            }
         }
+        // A script whose parse is under way has its task still to come.
+        while (steps < _options.StepBudget && _context.Loop.AwaitParse(_context.Terminated));
     }
 
     private void OnLoop(Action steps)
@@ -765,13 +797,25 @@ public sealed class HeadlessPage : IDisposable
 
     /// <summary>Brings the page's layout up to date and paints it into a display list, for any rasterizer.</summary>
     /// <param name="cancellationToken">Stops painting.</param>
+    /// <returns>The display list; empty for a page whose document has ended (<see cref="ScriptingContext.TerminateScript"/>).</returns>
     public DisplayList Paint(CancellationToken cancellationToken = default)
     {
+        if (MadeLayout is null && Ended)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new RetainedDisplayList().Current;
+        }
+
         Layout.UpdateStyleAndLayout();
         cancellationToken.ThrowIfCancellationRequested();
 
         // Painted through the interactive page: what it holds beside the tree (the state of media controls) is drawn too.
         var list = new RetainedDisplayList();
+        if (Layout.Stopped)
+        {
+            return list.Current;
+        }
+
         View.Repaint(new Painter(), list, new PaintOptions(View.ViewportWidth, View.ViewportHeight)
         {
             Scroll = View.Page.Scroll,
@@ -788,20 +832,34 @@ public sealed class HeadlessPage : IDisposable
     public RgbaImage Capture(CancellationToken cancellationToken = default)
     {
         DisplayList list = Paint(cancellationToken);
-        double dpr = View.DevicePixelRatio;
-        int w = (int)Math.Ceiling(View.ViewportWidth * dpr);
-        int h = (int)Math.Ceiling(View.ViewportHeight * dpr);
-        RgbaImage image = DisplayListRasterizer.Render(list, w, h, new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _canvases }, cancellationToken);
-        return image;
+        OneRenderLayoutProvider? layout = MadeLayout;
+        double dpr = layout?.Page.DevicePixelRatio ?? _options.DevicePixelRatio;
+        int w = (int)Math.Ceiling(Width * dpr);
+        int h = (int)Math.Ceiling(Height * dpr);
+        var options = new RasterOptions { DevicePixelRatio = (float)dpr, Background = PaintColor.White, Images = _canvases };
+        if (layout is null)
+        {
+            return DisplayListRasterizer.Render(list, w, h, options, cancellationToken);
+        }
+
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, layout.Stop);
+        try
+        {
+            return DisplayListRasterizer.Render(list, w, h, options, either.Token);
+        }
+        catch (OperationCanceledException) when (layout.Stopped && !cancellationToken.IsCancellationRequested)
+        {
+            // The page ended while it was drawn: it is blank.
+            return DisplayListRasterizer.Render(new RetainedDisplayList().Current, w, h, options, cancellationToken);
+        }
     }
 
     /// <summary>Releases the page.</summary>
     public void Dispose()
     {
         _context.Loop.ExceptionObserver = null;
-        // The document is going away: so do the workers it started (HTML §10.2.6).
-        _context.TerminateWorkers();
-        _context.ReleaseMedia();
+        // The documents are going away, and with them their timers, channels and the workers they started (HTML §10.2.6).
+        Navigable.Abandon();
     }
 
     private sealed class Step(RenderingStepKind kind, Action<double> run) : IRenderingStep

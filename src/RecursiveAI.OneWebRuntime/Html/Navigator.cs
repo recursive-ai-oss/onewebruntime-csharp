@@ -59,6 +59,9 @@ public partial class Navigator
     /// <summary><c>navigator.productSub</c>: always <c>20030107</c>.</summary>
     public virtual partial string ProductSub => "20030107";
 
+    /// <summary><c>navigator.userAgentData</c> (User-Agent Client Hints §4): from <see cref="NavigatorInfo.UserAgentData"/>.</summary>
+    public virtual partial UaClientHints.NavigatorUAData UserAgentData => new(Context);
+
     /// <summary><c>navigator.userAgent</c>: from <see cref="NavigatorInfo.UserAgent"/>.</summary>
     public virtual partial string UserAgent => Info.UserAgent;
 
@@ -138,6 +141,13 @@ public partial class Navigator
         {
             throw WebErrors.TypeError("Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).");
         }
+        // Beacon §3.1: false, and nothing sent, when the body does not fit beside those under way.
+        if (!WebContext.Current.FitsKeepalive(Fetch.FetchApi.KeepaliveLength(request.Data)))
+        {
+            return false;
+        }
+
+        request.Data.InitiatorType = "beacon";
         _ = Fetch.FetchApi.FetchAsync(request, null).ContinueWith(static t => _ = t.Exception, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, System.Threading.Tasks.TaskScheduler.Default);
         return true;
     }

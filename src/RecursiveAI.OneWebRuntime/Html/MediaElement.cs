@@ -44,13 +44,13 @@ public partial class HTMLMediaElement
     public virtual partial bool Seeking => State is { Opened: true, Player: { } p } && p.Seeking;
 
     /// <summary><c>ended</c>.</summary>
-    public virtual partial bool Ended => State is { Opened: true, Player: { } p } && p.Ended;
+    public virtual partial bool Ended => State is { Opened: true, Again: null, Player: { } p } && p.Ended;
 
     /// <summary><c>paused</c>.</summary>
     public virtual partial bool Paused => State?.Player is not { } p || p.Paused;
 
     /// <summary><c>duration</c>: NaN while unknown.</summary>
-    public virtual partial double Duration => State is { Opened: true, Player: { } p } ? p.Duration : double.NaN;
+    public virtual partial double Duration => State is { Opened: true, Player: { } p } state ? state.Duration(p) : double.NaN;
 
     /// <summary><c>buffered</c>.</summary>
     public virtual partial TimeRanges Buffered => State is { Opened: true, Player: { } p } state ? TimeRanges.Of(state.Buffered(p)) : TimeRanges.Empty();
@@ -59,7 +59,7 @@ public partial class HTMLMediaElement
     public virtual partial TimeRanges Played => State is { Opened: true, Player: { } p } ? TimeRanges.Of(p.Played) : TimeRanges.Empty();
 
     /// <summary><c>seekable</c>.</summary>
-    public virtual partial TimeRanges Seekable => State is { Opened: true, Player: { } p } ? TimeRanges.Of(p.Seekable) : TimeRanges.Empty();
+    public virtual partial TimeRanges Seekable => State is { Opened: true, Player: { } p } state ? TimeRanges.Of(state.Seekable(p)) : TimeRanges.Empty();
 
     /// <summary><c>currentTime</c>: before metadata, setting it stores the default playback start position, which reading returns.</summary>
     public virtual partial double CurrentTime
@@ -67,7 +67,8 @@ public partial class HTMLMediaElement
         get => State is { } state ? state.CurrentTime : _position;
         set
         {
-            _position = value;
+            // The default playback start position is for an element without metadata; one that has it seeks and stores nothing.
+            _position = State is { ReadyState: > 0 } ? 0 : value;
             State?.Seek(value);
         }
     }
@@ -172,7 +173,7 @@ public partial class HTMLMediaElement
     /// <summary><c>fastSeek(time)</c>.</summary>
     public virtual partial void FastSeek(double time)
     {
-        _position = time;
+        _position = State is { ReadyState: > 0 } ? 0 : time;
         State?.Seek(time, fast: true);
     }
 

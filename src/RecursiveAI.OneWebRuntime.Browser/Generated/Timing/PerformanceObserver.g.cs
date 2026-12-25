@@ -46,7 +46,7 @@ public partial class PerformanceObserver : RecursiveAI.OneWebRuntime.PlatformObj
     private partial void Construct(PerformanceObserverCallback callback);
     private partial void Construct(PerformanceObserverCallback callback)
     {
-        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "PerformanceObserver", new object?[] { global::RecursiveAI.OneWebRuntime.Js.Arg(callback) });
+        global::RecursiveAI.OneWebRuntime.Js.Construct(this, "PerformanceObserver", new object?[] { (callback is { } __ccallback ? global::RecursiveAI.OneWebRuntime.Js.Callback(__acallback => __ccallback(global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<PerformanceObserverEntryList>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 0)), global::RecursiveAI.OneWebRuntime.Js.ToObjectNotNull<PerformanceObserver>(global::RecursiveAI.OneWebRuntime.Js.At(__acallback, 1)), null)) : null) });
     }
 
     /// <summary>Makes the object for a page object of this interface; the runtime attaches the page object.</summary>

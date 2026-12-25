@@ -70,7 +70,10 @@ internal static class FetchEngine
 
             // Fetch §4.1 "main fetch", step 12: the request's response tainting and the mode checks.
             bool sameOrigin = request.Origin != "null" && current.SerializeOrigin() == request.Origin;
-            if (sameOrigin || current.Scheme == "data" || request.Mode == RequestMode.Navigate)
+            // A blob URL has the origin of the one who made it, an opaque one too, which its address cannot say; the store gives a URL only to
+            // that origin.
+            if (sameOrigin || current.Scheme == "data" || request.Mode == RequestMode.Navigate
+                || (current.Scheme == "blob" && context.BlobUrls.Resolve(current.Serialize()) is not null))
             {
                 // Basic tainting already.
             }
@@ -390,6 +393,7 @@ internal static class FetchEngine
 
         var preflight = new ResourceRequest(uri, request.Kind)
         {
+            Keepalive = request.Keepalive,
             Destination = string.Empty,
             Method = "OPTIONS",
             Headers = headers,
@@ -490,8 +494,17 @@ internal static class FetchEngine
             }
         }
 
+        // One record over all the redirects the engine follows for the request.
+        bool follows = request.Redirect == RequestRedirect.Follow;
+        if (request.Timing is not { Done: false })
+        {
+            request.Timing = new Timing.FetchRecord { FollowsRedirects = follows };
+        }
+
         ResourceRequest resourceRequest = new(uri, request.Kind)
         {
+            TimingRecord = request.Timing,
+            InitiatorType = request.InitiatorType,
             Method = request.Method,
             Headers = headers,
             Body = bodyBytes,
@@ -570,6 +583,11 @@ internal static class FetchEngine
 
         if (request.Method is "HEAD" or "CONNECT" || HeaderRules.IsNullBodyStatus(resolved.Status))
         {
+            resolved.Dispose();
+        }
+        else if (request.Keepalive && context.IsLeft)
+        {
+            // The page is gone: the answer's status and headers still steer redirects, its body has no reader.
             resolved.Dispose();
         }
         else if (controller.Synchronous)

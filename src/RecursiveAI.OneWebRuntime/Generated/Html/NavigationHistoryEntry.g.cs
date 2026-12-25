@@ -20,23 +20,18 @@ public partial class NavigationHistoryEntry : global::RecursiveAI.OneWebRuntime.
 
     /// <summary>The IDL attribute <c>url</c> (read-only).</summary>
     public virtual partial string? Url { get; }
-    public virtual partial string? Url => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.Url");
 
     /// <summary>The IDL attribute <c>key</c> (read-only).</summary>
     public virtual partial string Key { get; }
-    public virtual partial string Key => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.Key");
 
     /// <summary>The IDL attribute <c>id</c> (read-only).</summary>
     public virtual partial string Id { get; }
-    public virtual partial string Id => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.Id");
 
     /// <summary>The IDL attribute <c>index</c> (read-only).</summary>
     public virtual partial long Index { get; }
-    public virtual partial long Index => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.Index");
 
     /// <summary>The IDL attribute <c>sameDocument</c> (read-only).</summary>
     public virtual partial bool SameDocument { get; }
-    public virtual partial bool SameDocument => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.SameDocument");
 
     /// <summary>Raised for the <c>dispose</c> event (the IDL attribute <c>ondispose</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? Dispose
@@ -47,5 +42,4 @@ public partial class NavigationHistoryEntry : global::RecursiveAI.OneWebRuntime.
 
     /// <summary>The IDL operation <c>getState</c>.</summary>
     public virtual partial object? GetState();
-    public virtual partial object? GetState() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("NavigationHistoryEntry.GetState");
 }

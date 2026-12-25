@@ -48,6 +48,15 @@ public sealed record NavigationRequest(Uri Url, NavigationKind Kind)
     /// <summary>The frame that navigates; null for the top level.</summary>
     public global::RecursiveAI.OneWebRuntime.Navigation.Navigable? Frame { get; init; }
 
+    // What the navigate event says about the navigation, and the navigation API state of the entry it makes.
+    internal global::RecursiveAI.OneWebRuntime.Dom.Element? SourceElement { get; init; }
+
+    internal bool UserInitiated { get; init; }
+
+    internal global::RecursiveAI.OneWebRuntime.Fetch.FormData? FormData { get; init; }
+
+    internal global::RecursiveAI.OneWebRuntime.Html.SerializedValue? NavigationState { get; init; }
+
     // A form submission: the submitting document's policies, whose form-action governs where redirects may lead.
     internal global::RecursiveAI.OneWebRuntime.Csp.CspList? FormPolicy { get; init; }
 
@@ -181,6 +190,9 @@ public sealed class NavigatorInfo
     /// <summary><c>navigator.platform</c>. Default: <c>Win32</c>, <c>MacIntel</c> or <c>Linux x86_64</c> by the operating system the process runs on.</summary>
     public string? Platform { get => _values.Platform; init => _values.Platform = value; }
 
+    /// <summary>What <c>navigator.userAgentData</c> reports. Default null: <c>navigator</c> has no such attribute. Whether it has one is fixed when a document is made.</summary>
+    public UserAgentMetadata? UserAgentData { get => _values.UserAgentData; init => _values.UserAgentData = value; }
+
     /// <summary><c>navigator.language</c>. Default <c>en-US</c>.</summary>
     public string Language { get => _values.Language; init => _values.Language = value; }
 
@@ -208,6 +220,18 @@ public sealed class NavigatorInfo
     /// <summary><c>navigator.pdfViewerEnabled</c>. Default false.</summary>
     public bool PdfViewerEnabled { get => _values.PdfViewerEnabled; init => _values.PdfViewerEnabled = value; }
 
+    /// <summary><c>navigator.connection</c>. Default: the <see cref="NetworkConditions"/> defaults.</summary>
+    public NetworkConditions Connection { get => _values.Connection; init => _values.Connection = value; }
+
+    /// <summary><c>navigator.deviceMemory</c> in gigabytes (Device Memory), which pages get rounded down to 0.25, 0.5, 1, 2, 4 or 8. Default 8.</summary>
+    public double DeviceMemory { get => _values.DeviceMemory; init => _values.DeviceMemory = value; }
+
+    /// <summary><c>navigator.doNotTrack</c>: <c>"1"</c>, <c>"0"</c> or null. Default null, no preference.</summary>
+    public string? DoNotTrack { get => _values.DoNotTrack; init => _values.DoNotTrack = value; }
+
+    /// <summary><c>navigator.getBattery()</c>. Default: the <see cref="BatteryState"/> defaults.</summary>
+    public BatteryState Battery { get => _values.Battery; init => _values.Battery = value; }
+
     /// <summary>
     /// Takes every value of <paramref name="values"/>, for the pages, frames and workers that hold this object. Call it on the page's thread, then
     /// <see cref="Hosting.ScriptingContext.HostSettingsChanged"/> on each document.
@@ -230,6 +254,7 @@ public sealed class NavigatorInfo
         public string UserAgent = "Mozilla/5.0 (compatible; OneWebRuntime)";
         public string? AppVersion;
         public string? Platform;
+        public UserAgentMetadata? UserAgentData;
         public string Language = "en-US";
         public IReadOnlyList<string>? Languages;
         public string? Locale;
@@ -238,6 +263,10 @@ public sealed class NavigatorInfo
         public int HardwareConcurrency = Math.Max(1, Environment.ProcessorCount);
         public bool CookieEnabled;
         public bool Webdriver;
+        public NetworkConditions Connection = new();
+        public double DeviceMemory = 8;
+        public string? DoNotTrack;
+        public BatteryState Battery = new();
         public bool PdfViewerEnabled;
     }
 }

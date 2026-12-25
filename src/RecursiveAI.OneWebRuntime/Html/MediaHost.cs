@@ -50,6 +50,17 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     // Set while the resource is read by byte ranges.
     public RangeStream? Stream;
     public bool Downloading;
+
+    // Set while the resource is a body of unknown length, read front to back.
+    public LiveStream? Live;
+    public bool DurationTold;
+    // When the read now waiting on such a body was first seen, and whether "stalled" has been said of it.
+    public double? WaitingSince;
+    public bool Stalled;
+    // When the resource was last asked for.
+    public double RequestedAt;
+    // Set while a looping stream of unknown length waits to be asked for again.
+    public IDisposable? Again;
     // For a candidate source element: goes on to the next one, should the player fail to open this one later than in the call.
     public Action? NextCandidate;
     public long Reported;
@@ -64,8 +75,21 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
     private double _time;
     private long _timeTask = -1;
 
+    // A stream of unknown length is loading until "suspend", whatever its player says of it.
     public ushort NetworkState => !Opened || Player is not { } p ? Phase
+        : p.NetworkState is 1 or 2 && Live is not null ? (ushort)(Downloading ? 2 : 1)
         : p.NetworkState == 1 && Stream is { Fetching: true } ? (ushort)2 : (ushort)p.NetworkState;
+
+    // Played to the end of a stream of unknown length, which the player has not kept: only a new request plays it again.
+    public bool Spent(IMediaPlayer player) => Live is not null && Opened && player.Ended;
+
+    // A stream of unknown length has no end to speak of until the player finds one.
+    public double Duration(IMediaPlayer player) =>
+        Live is not null && player.ReadyState >= 1 && !double.IsFinite(player.Duration) ? double.PositiveInfinity : player.Duration;
+
+    // As browsers have it for such a stream: everything from the start, with no end. The player's own answer once it knows the end.
+    public IReadOnlyList<MediaRange> Seekable(IMediaPlayer player) =>
+        double.IsPositiveInfinity(Duration(player)) && Live is not null ? [new MediaRange(0, double.PositiveInfinity)] : player.Seekable;
 
     // What has arrived of a resource read by ranges, as times: an estimate from the bytes, as browsers make for a plain file.
     public IReadOnlyList<MediaRange> Buffered(IMediaPlayer player)
@@ -118,10 +142,11 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
 
     public void ForgetTime() => _timeTask = -1;
 
-    // What a video element shows: its current frame, or null while there is none or its poster stands (HTML §4.8.9).
+    // What a video element shows: its current frame, or null while there is none or its poster stands (HTML §4.8.9). While it seeks
+    // or waits for data the ready state is back at HAVE_METADATA and the player still has the last frame, which the element shows.
     public MediaFrame? Picture()
     {
-        if (!Opened || Player is not { ReadyState: >= 2 } player)
+        if (!Opened || Player is not { ReadyState: >= 1 } player)
         {
             return null;
         }
@@ -132,6 +157,13 @@ internal sealed class MediaState(MediaHost host, HTMLMediaElement element)
 
     public void Seek(double time, bool fast = false)
     {
+        if (Player is { } spent && Spent(spent))
+        {
+            // A loop that waits to start over goes on playing from here.
+            Host.Restart(this, play: Again is not null);
+            return;
+        }
+
         // Before metadata the element keeps the position; a media source player keeps it too, and applies it when the media arrives.
         if (Player is not { } player || !Opened || (player.ReadyState == 0 && Source is null))
         {
@@ -361,7 +393,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             case "loop":
                 if (_host.TryGetObject(element, out Dom.Node? node) && node is HTMLMediaElement { State.Player: { } player })
                 {
-                    player.Loop = value is not null;
+                    player.Loop = value is not null && node is HTMLMediaElement { State.Live: null };
                 }
 
                 break;
@@ -477,6 +509,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     {
         state.Stream?.Dispose();
         state.Stream = null;
+        state.Live?.Dispose();
+        state.Live = null;
+        CancelLoop(state);
+        state.DurationTold = false;
+        state.WaitingSince = null;
+        state.Stalled = false;
         state.Downloading = false;
         _bytes -= state.Bytes;
         state.Bytes = 0;
@@ -484,7 +522,10 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
     // ---- load() and resource selection (HTML §4.8.11.5) ----
 
-    internal void Load(HTMLMediaElement element)
+    internal void Load(HTMLMediaElement element) => Load(element, restart: false);
+
+    // restart: the library asks again for a stream the player did not keep. To the page that is the same playback, so its rate stays.
+    private void Load(HTMLMediaElement element, bool restart)
     {
         if (!FullyActive || !_host.Loads(element.MNode))
         {
@@ -500,6 +541,12 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         bool had = state.Phase != 0 || state.Opened;
         DropBytes(state);
         state.Exhausted = false;
+        if (state.Player is { } kept)
+        {
+            // A stream of unknown length had it off.
+            kept.Loop = element.MNode.HasAttribute("loop");
+        }
+
         if (had)
         {
             state.PlayRequested = false;
@@ -525,7 +572,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         // NETWORK_NO_SOURCE from here until a resource is chosen, so a play() in the same script does not load again.
         state.Phase = element.MNode.HasAttribute("src") || FirstSource(element.MNode) is not null ? (ushort)3 : (ushort)0;
-        if (element.PlaybackRate != element.DefaultPlaybackRate)
+        if (!restart && element.PlaybackRate != element.DefaultPlaybackRate)
         {
             element.PlaybackRate = element.DefaultPlaybackRate;
         }
@@ -767,6 +814,22 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             Touch(state);
         }
 
+        void Unbounded(LiveStream stream, bool originClean)
+        {
+            if (generation != state.Generation || !FullyActive || state.Player is not { } player)
+            {
+                return;
+            }
+
+            // A read on the loop, where the element lets go of the stream, would never be woken.
+            stream.NoWaitThread = Environment.CurrentManagedThreadId;
+
+            // The player cannot go back to loop it; the library asks again at the end instead.
+            player.Loop = false;
+            state.Downloading = true;
+            Open(stream, 64 * 1024, originClean);
+        }
+
         void Later(Action steps) => Loop!.QueueTask(TaskSource.Networking, () =>
         {
             if (generation == state.Generation)
@@ -837,6 +900,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         var cancel = new CancellationTokenSource();
         state.Fetch = cancel;
         state.FetchCounted = true;
+        state.RequestedAt = Now;
         loop.BeginExternal();
 
         // Runs on the loop once the task has finished, unless the load has been given up.
@@ -861,10 +925,11 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             TaskScheduler.Default);
 
         bool ranges = url.Scheme is "http" or "https" && state.Player!.CanStream;
+        bool unbounded = url.Scheme is "http" or "https" && state.Player!.CanStreamUnbounded;
         Task<MediaContent> fetch = MediaFetch.ContentAsync(
             _host.Seams.Resolver, url, _host.DocumentUrl, state.Element.GetAttribute("crossorigin"),
             MaxResourceBytes, Math.Max(0, MaxDocumentBytes - _bytes), ranges, action => loop.QueueTask(TaskSource.Networking, action), _host.Scripting?.ReferrerPolicy, cancel.Token,
-            destination: state.Element is HTMLVideoElement ? "video" : "audio");
+            destination: state.Element is HTMLVideoElement ? "video" : "audio", live: unbounded ? cancel : null);
         Then(
             fetch,
             t =>
@@ -878,8 +943,23 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 }
 
                 MediaContent content = t.Result;
+                if (content.Live is { } live)
+                {
+                    // The request goes on: its token is the stream's to cancel now.
+                    state.Fetch = null;
+                    CancelFetch(state);
+                    state.Live = live;
+                    Unbounded(live, content.OriginClean);
+                    return;
+                }
+
                 if (content.Stream is not { } stream)
                 {
+                    if (content.Endless)
+                    {
+                        _host.Scripting?.Console.Warn("A live media stream was not played: the media player takes no stream of unknown length.");
+                    }
+
                     CancelFetch(state);
                     Done(content.Bytes, content.OriginClean);
                     return;
@@ -889,7 +969,11 @@ internal sealed class MediaHost : MutationHooks, IDisposable
                 state.Stream = stream;
                 Streamed(stream, content.OriginClean);
             },
-            content => content.Stream?.Dispose());
+            content =>
+            {
+                content.Stream?.Dispose();
+                content.Live?.Dispose();
+            });
     }
 
     private void CancelFetch(MediaState state)
@@ -965,6 +1049,11 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             return Task.FromException(WebErrors.Dom("Too many media elements are loaded.", "NotSupportedError"));
         }
 
+        if (state.Spent(player))
+        {
+            Load(element, restart: true);
+        }
+
         state.PlayRequested = true;
         state.CanAutoplay = false;
         state.Stream?.ReadAhead(eager: true);
@@ -986,6 +1075,68 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         Touch(state);
         return promise.Task;
+    }
+
+    // Makes the request of an ended stream again, as load() does, events and all.
+    internal void Restart(MediaState state, bool play)
+    {
+        Load(state.Element, restart: true);
+        state.CanAutoplay = false;
+        if (play && state.Player is { } player)
+        {
+            state.PlayRequested = true;
+            player.Play();
+            Touch(state);
+        }
+    }
+
+    // At most one request a second: a stream that is over at once, or breaks off, would otherwise be asked for as fast as the server answers.
+    private const double LoopMilliseconds = 1000;
+
+    private void LoopLive(MediaState state)
+    {
+        double wait = state.RequestedAt + LoopMilliseconds - Now;
+        if (wait <= 0)
+        {
+            Restart(state, play: true);
+            return;
+        }
+
+        HtmlEventLoop loop = Loop!;
+        IDisposable? timer = null;
+        _scheduler ??= _host.Seams.Scheduler ?? new SystemScheduler(_host.Seams.Clock);
+        state.Again = timer = _scheduler.Schedule(TimeSpan.FromMilliseconds(wait), () => loop.QueueTask(TaskSource.Networking, () =>
+        {
+            // Given up meanwhile: paused, sought, played, loaded again or released.
+            if (!ReferenceEquals(state.Again, timer) || !FullyActive)
+            {
+                return;
+            }
+
+            CancelLoop(state);
+            if (state.Element.HasAttribute("loop"))
+            {
+                Restart(state, play: true);
+            }
+            else
+            {
+                Fire.Simple(state.Element, "ended");
+            }
+        }));
+    }
+
+    private static void CancelLoop(MediaState state)
+    {
+        state.Again?.Dispose();
+        state.Again = null;
+    }
+
+    internal void PauseAll()
+    {
+        foreach (MediaState state in _players.ToArray())
+        {
+            Pause(state.Element);
+        }
     }
 
     internal void Pause(HTMLMediaElement element)
@@ -1010,6 +1161,7 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.PlayRequested = false;
         state.CanAutoplay = false;
+        CancelLoop(state);
         if (state.Player is { Paused: false } player)
         {
             state.Aborted.AddRange(state.Pending);
@@ -1063,9 +1215,41 @@ internal sealed class MediaHost : MutationHooks, IDisposable
 
         state.Sought |= type == "seeking";
         HTMLMediaElement element = state.Element;
-        if (type == "loadedmetadata" && state.Source is null && element.DefaultStartPosition > 0)
+
+        // A looping element does not end, unless the stream had nothing to play: asking again would only repeat that.
+        if (type == "ended" && state.Live is not null && element.HasAttribute("loop")
+            && (player.CurrentTime > 0 || (double.IsFinite(player.Duration) && player.Duration > 0)))
         {
-            player.CurrentTime = element.DefaultStartPosition;
+            LoopLive(state);
+            return;
+        }
+
+        if (type == "loadedmetadata" && element.DefaultStartPosition > 0)
+        {
+            // A media source player has had it since it was attached. Either way it is used once: the next resource starts at its start.
+            if (state.Source is null)
+            {
+                player.CurrentTime = element.DefaultStartPosition;
+            }
+
+            element.DefaultStartPosition = 0;
+            state.ForgetTime();
+        }
+
+        state.DurationTold |= type == "durationchange";
+        if (type == "loadedmetadata" && state.Live is not null && !state.DurationTold)
+        {
+            // The player's duration has not changed from unknown, the element's has: to infinity.
+            state.DurationTold = true;
+            Fire.Simple(element, "durationchange");
+            if (state.Player != player)
+            {
+                return;
+            }
+        }
+        else if (type == "error")
+        {
+            state.Live?.Dispose();
         }
 
         Fire.Simple(element, type);
@@ -1218,23 +1402,39 @@ internal sealed class MediaHost : MutationHooks, IDisposable
     // HTML "progress" while bytes arrive (every 350 ms) and "suspend" when they stop.
     private void ReportProgress(MediaState state)
     {
-        if (state is not { Opened: true, Stream: { } stream })
+        if (state is not { Opened: true } || (state.Stream is null && state.Live is null))
         {
             return;
         }
 
-        // Until the player knows what it has, it will ask for more: a pause between its requests is not a suspended download.
-        bool fetching = stream.Fetching || state.Player is { ReadyState: 0, ErrorCode: 0 };
-        long received = stream.Received;
+        RangeStream? stream = state.Stream;
+        LiveStream? live = state.Live;
+
+        // After an error there is nothing to report.
+        if (live is { Closed: true })
+        {
+            state.Downloading = false;
+            return;
+        }
+
+        long received = stream?.Received ?? live!.Received;
+
+        // Until the player knows what it has, it will ask for more: a pause between its requests is not a suspended download. A live stream is
+        // read a little at a time, so it is suspended only after three seconds with nothing asked for.
+        bool fetching = (stream is not null ? stream.Fetching
+            : !live!.Ended && (live.Waiting || received != state.Reported || Now - state.ReportedAt < 3000))
+            || state.Player is { ReadyState: 0, ErrorCode: 0 };
         if (received != state.Reported && (!fetching || Now - state.ReportedAt >= ProgressMilliseconds))
         {
             state.Reported = received;
             state.ReportedAt = Now;
             state.Downloading = true;
+            state.WaitingSince = null;
+            state.Stalled = false;
             Fire.Simple(state.Element, "progress");
         }
 
-        if (state.Stream != stream)
+        if (state.Stream != stream || state.Live != live)
         {
             return;
         }
@@ -1242,6 +1442,13 @@ internal sealed class MediaHost : MutationHooks, IDisposable
         if (fetching)
         {
             state.Downloading = true;
+
+            // HTML "stalled": a read that has had nothing for three seconds.
+            if (live is { Waiting: true } && !state.Stalled && Now - (state.WaitingSince ??= Now) >= 3000)
+            {
+                state.Stalled = true;
+                Fire.Simple(state.Element, "stalled");
+            }
         }
         else if (state.Downloading)
         {
@@ -1278,6 +1485,9 @@ internal sealed class MediaHost : MutationHooks, IDisposable
             ? idle.ScheduleInBackground(TimeSpan.FromMilliseconds(SlowPollMilliseconds), tick)
             : _scheduler.Schedule(TimeSpan.FromMilliseconds(slow ? SlowPollMilliseconds : PollMilliseconds), tick);
     }
+
+    // A stream of unknown length is still coming in.
+    internal bool HasLiveRequest => _players.Exists(static state => state.Live is { Ended: false, Closed: false });
 
     // The document is going away: every player, and with it its decoders and audio device, goes now.
     public void Dispose()

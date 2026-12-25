@@ -20,23 +20,18 @@ public partial class Navigation : global::RecursiveAI.OneWebRuntime.Dom.EventTar
 
     /// <summary>The IDL attribute <c>currentEntry</c> (read-only).</summary>
     public virtual partial NavigationHistoryEntry? CurrentEntry { get; }
-    public virtual partial NavigationHistoryEntry? CurrentEntry => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.CurrentEntry");
 
     /// <summary>The IDL attribute <c>transition</c> (read-only).</summary>
     public virtual partial NavigationTransition? Transition { get; }
-    public virtual partial NavigationTransition? Transition => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Transition");
 
     /// <summary>The IDL attribute <c>activation</c> (read-only).</summary>
     public virtual partial NavigationActivation? Activation { get; }
-    public virtual partial NavigationActivation? Activation => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Activation");
 
     /// <summary>The IDL attribute <c>canGoBack</c> (read-only).</summary>
     public virtual partial bool CanGoBack { get; }
-    public virtual partial bool CanGoBack => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.CanGoBack");
 
     /// <summary>The IDL attribute <c>canGoForward</c> (read-only).</summary>
     public virtual partial bool CanGoForward { get; }
-    public virtual partial bool CanGoForward => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.CanGoForward");
 
     /// <summary>Raised for the <c>navigate</c> event (the IDL attribute <c>onnavigate</c>); a handler added here is an event listener for it.</summary>
     public event System.Action<global::RecursiveAI.OneWebRuntime.Dom.Event>? NavigateEvent
@@ -68,31 +63,24 @@ public partial class Navigation : global::RecursiveAI.OneWebRuntime.Dom.EventTar
 
     /// <summary>The IDL operation <c>entries</c>.</summary>
     public virtual partial System.Collections.Generic.IReadOnlyList<NavigationHistoryEntry> Entries();
-    public virtual partial System.Collections.Generic.IReadOnlyList<NavigationHistoryEntry> Entries() => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Entries");
 
     /// <summary>The IDL operation <c>updateCurrentEntry</c>.</summary>
     public virtual partial void UpdateCurrentEntry(NavigationUpdateCurrentEntryOptions options);
-    public virtual partial void UpdateCurrentEntry(NavigationUpdateCurrentEntryOptions options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.UpdateCurrentEntry");
 
     /// <summary>The IDL operation <c>navigate</c>.</summary>
     public virtual partial NavigationResult Navigate(string url, NavigationNavigateOptions? options);
-    public virtual partial NavigationResult Navigate(string url, NavigationNavigateOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Navigate");
 
     /// <summary>The IDL operation <c>reload</c>.</summary>
     public virtual partial NavigationResult Reload(NavigationReloadOptions? options);
-    public virtual partial NavigationResult Reload(NavigationReloadOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Reload");
 
     /// <summary>The IDL operation <c>traverseTo</c>.</summary>
     public virtual partial NavigationResult TraverseTo(string key, NavigationOptions? options);
-    public virtual partial NavigationResult TraverseTo(string key, NavigationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.TraverseTo");
 
     /// <summary>The IDL operation <c>back</c>.</summary>
     public virtual partial NavigationResult Back(NavigationOptions? options);
-    public virtual partial NavigationResult Back(NavigationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Back");
 
     /// <summary>The IDL operation <c>forward</c>.</summary>
     public virtual partial NavigationResult Forward(NavigationOptions? options);
-    public virtual partial NavigationResult Forward(NavigationOptions? options) => throw global::RecursiveAI.OneWebRuntime.PlatformMemberNotImplementedException.For("Navigation.Forward");
 
     /// <summary>Overload of <c>navigate</c> that leaves out the trailing optional arguments (they take their IDL defaults).</summary>
     public NavigationResult Navigate(string url) => Navigate(url, default(NavigationNavigateOptions?));

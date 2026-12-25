@@ -2,6 +2,8 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.WebSockets;
@@ -47,24 +49,33 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
 {
     private readonly NetworkResolverOptions _options;
     private readonly HttpClient _client;
+    private readonly HttpClient _identity;
 
     /// <summary>Creates a resolver.</summary>
     /// <param name="options">Policy and limits; null for the defaults.</param>
     public NetworkResolver(NetworkResolverOptions? options = null)
     {
         _options = options ?? new NetworkResolverOptions();
-        SocketsHttpHandler handler = new()
-        {
-            AllowAutoRedirect = false,
-            AutomaticDecompression = DecompressionMethods.All,
-            UseCookies = false,
-            ConnectTimeout = _options.ConnectTimeout,
-        };
-        _client = new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+        _client = Client(DecompressionMethods.All);
+        _identity = Client(DecompressionMethods.None);
     }
 
+    private HttpClient Client(DecompressionMethods decompression) => new(
+        new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = decompression,
+            UseCookies = false,
+            ConnectTimeout = _options.ConnectTimeout,
+        },
+        disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+
     /// <inheritdoc />
-    public void Dispose() => _client.Dispose();
+    public void Dispose()
+    {
+        _client.Dispose();
+        _identity.Dispose();
+    }
 
     /// <inheritdoc />
     public async ValueTask<ResourceResponse> FetchAsync(ResourceRequest request, CancellationToken cancellationToken)
@@ -75,6 +86,8 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
         ReadOnlyMemory<byte> body = request.Body;
         Stream? bodyStream = request.BodyStream;
         List<KeyValuePair<string, string>> headers = [.. request.Headers];
+        // HttpClient adds its own codings to Accept-Encoding, so a request for the bytes as they are goes through one that adds none.
+        bool identity = headers.Exists(h => h.Key.Equals("Accept-Encoding", StringComparison.OrdinalIgnoreCase) && h.Value == "identity");
         for (int redirects = 0; ; redirects++)
         {
             if (!IsAllowed(url) || url.Scheme is not ("http" or "https"))
@@ -86,7 +99,7 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
             try
             {
                 using HttpRequestMessage message = BuildMessage(method, url, headers, body, bodyStream, request.Referrer);
-                response = await _client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                response = await (identity ? _identity : _client).SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             }
             catch (HttpRequestException e)
             {
@@ -123,9 +136,17 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
                 continue;
             }
 
-            return ToResourceResponse(response, url, cancellationToken);
+            return ToResourceResponse(response, url, identity, cancellationToken);
         }
     }
+
+    private static Stream? Decoded(Stream content, string coding) => coding.ToLowerInvariant() switch
+    {
+        "gzip" or "x-gzip" => new GZipStream(content, CompressionMode.Decompress),
+        "br" => new BrotliStream(content, CompressionMode.Decompress),
+        "deflate" => new ZLibStream(content, CompressionMode.Decompress),
+        _ => null,
+    };
 
     private bool IsAllowed(Uri url) => _options.Allow is null ? url.Scheme is "http" or "https" or "ws" or "wss" : _options.Allow(url);
 
@@ -160,7 +181,7 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
         return message;
     }
 
-    private static ResourceResponse ToResourceResponse(HttpResponseMessage response, Uri url, CancellationToken cancellationToken)
+    private static ResourceResponse ToResourceResponse(HttpResponseMessage response, Uri url, bool identity, CancellationToken cancellationToken)
     {
         List<KeyValuePair<string, string>> headers = [];
         foreach (KeyValuePair<string, IEnumerable<string>> h in response.Headers)
@@ -188,6 +209,13 @@ public sealed class NetworkResolver : IResourceResolver, IDisposable
         {
             response.Dispose();
             throw;
+        }
+
+        // A server that codes the body all the same: it is decoded, and Content-Encoding stays to say so.
+        if (identity && response.Content.Headers.ContentEncoding.LastOrDefault() is { } coding && Decoded(content, coding) is { } decoded)
+        {
+            content = decoded;
+            headers.RemoveAll(h => h.Key.Equals("Content-Length", StringComparison.OrdinalIgnoreCase));
         }
 
         return new ResourceResponse((int)response.StatusCode, new OwnedStream(content, response, cancellationToken))

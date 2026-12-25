@@ -5,6 +5,7 @@ using RecursiveAI.OneHtml;
 using RecursiveAI.OneHtml.Events;
 using RecursiveAI.OneHtml.Mutation;
 using RecursiveAI.OneWebRuntime.Host;
+using H = RecursiveAI.OneHtml.Events;
 using OneHtmlDomException = RecursiveAI.OneHtml.Mutation.DomException;
 
 namespace RecursiveAI.OneWebRuntime.Dom;
@@ -112,6 +113,10 @@ public partial class EventTarget
         {
             throw DomException.Translate(ex);
         }
+        finally
+        {
+            @event.HoldTargets();
+        }
     }
 
     /// <summary>
@@ -203,16 +208,47 @@ public partial class Event
                 : Events.UiEventFactory.Wrap(e) ?? Cssom.MotionEvents.Wrap(e, host) ?? new Event();
             wrapper.Inner = e;
             e.HostData = wrapper;
+            // Made by the platform, so its view is the window: the first listener is about to see it.
+            if (wrapper is Events.MouseEvent mouse)
+            {
+                mouse.TakeScrollOffset(host);
+            }
+
             if (e.IsTrusted)
             {
                 wrapper.Snapshot = Events.UiEventFactory.Snapshot(e);
             }
         }
         wrapper._host ??= host;
+        wrapper.HoldTargets();
         return wrapper;
     }
 
     internal void BindHost(DomHost host) => _host ??= host;
+
+    // The dispatcher names nodes by handle. A script may keep the event, so the event holds the nodes it names.
+    private EventTarget? _heldTarget;
+    private EventTarget? _heldRelated;
+
+    internal void HoldTargets()
+    {
+        EventTargetRef target = Inner.Target;
+        if (target.IsNode)
+        {
+            _heldTarget = Resolve(target, _host);
+        }
+
+        EventTargetRef related = Inner switch
+        {
+            H.MouseEvent mouse => mouse.RelatedTarget,
+            H.FocusEvent focus => focus.RelatedTarget,
+            _ => default,
+        };
+        if (related.IsNode)
+        {
+            _heldRelated = Resolve(related, _host);
+        }
+    }
 
     /// <summary>The document behaviour the event was dispatched through, null until it was.</summary>
     internal DomHost? Host => _host;
@@ -224,7 +260,8 @@ public partial class Event
         {
             return r.Host!.HostData as EventTarget;
         }
-        return r.IsNode ? host?.Wrap(r.Node) : null;
+        // A node's object belongs to the node's own document, which need not be the one that dispatched.
+        return r.IsNode && !r.Node.IsStale ? (DomHost.For(r.Node.Document!) ?? host)?.Wrap(r.Node) : null;
     }
 
     /// <summary>The dispatcher's reference to a platform object.</summary>
@@ -346,7 +383,7 @@ public partial class Event
         }
         if (r.IsNode)
         {
-            return (_host ?? throw new InvalidOperationException("The event has not been dispatched through a document yet.")).Wrap(r.Node);
+            return r.Node.IsStale ? null : (DomHost.For(r.Node.Document!) ?? _host ?? throw new InvalidOperationException("The event has not been dispatched through a document yet.")).Wrap(r.Node);
         }
         return null;
     }
@@ -505,6 +542,12 @@ public partial class AbortSignal : IDisposable
     {
         ArgumentNullException.ThrowIfNull(signals);
         var result = New(DomHost.Current);
+        MakeDependent(result, signals);
+        return result;
+    }
+
+    private protected static void MakeDependent(AbortSignal result, IReadOnlyList<AbortSignal> signals)
+    {
         result._dependent = true;
         foreach (var s in signals)
         {
@@ -512,7 +555,7 @@ public partial class AbortSignal : IDisposable
             {
                 result._aborted = true;
                 result._reason = s._reason;
-                return result;
+                return;
             }
         }
         result._sources = [];
@@ -524,14 +567,16 @@ public partial class AbortSignal : IDisposable
             }
             else
             {
-                foreach (var inner in s._sources!)
+                // A source that was already aborted when it was combined has no sources of its own.
+                foreach (var inner in s._sources ?? [])
                 {
                     result.AddSource(inner);
                 }
             }
         }
-        return result;
     }
+
+    private protected void Attach(DomHost? context) => _context = context;
 
     private void AddSource(AbortSignal source)
     {
@@ -609,6 +654,8 @@ public partial class AbortController
 
     /// <summary>Implements <c>signal</c>.</summary>
     public virtual partial AbortSignal Signal => _signal;
+
+    private protected void UseSignal(AbortSignal signal) => _signal = signal;
 
     /// <summary>Implements <c>abort(reason)</c>; without a reason, or with null, the reason is an <c>AbortError</c>. (A script binding passes a JS undefined as null.)</summary>
     public virtual partial void Abort(object? reason) => _signal.SignalAbort(AbortSignal.AbortReason(reason));

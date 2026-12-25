@@ -28,9 +28,14 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "geolocation", self => Out.Platform(realm, ((Navigator)self.Target).Geolocation), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "userActivation", self => Out.Platform(realm, ((Navigator)self.Target).UserActivation), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "mediaCapabilities", self => Out.Platform(realm, ((Navigator)self.Target).MediaCapabilities), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "mediaDevices", self => Out.Platform(realm, ((Navigator)self.Target).MediaDevices), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "mediaSession", self => Out.Platform(realm, ((Navigator)self.Target).MediaSession), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "doNotTrack", self => (((Navigator)self.Target).DoNotTrack is { } x1 ? Out.Str(x1) : JsValue.Null), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "permissions", self => Out.Platform(realm, ((Navigator)self.Target).Permissions), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "maxTouchPoints", self => Out.Number(((Navigator)self.Target).MaxTouchPoints), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "wakeLock", self => Out.Platform(realm, ((Navigator)self.Target).WakeLock), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "serviceWorker", self => Out.Platform(realm, ((Navigator)self.Target).ServiceWorker), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "deviceMemory", self => Out.Number(((Navigator)self.Target).DeviceMemory), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appCodeName", self => Out.Str(((Navigator)self.Target).AppCodeName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appName", self => Out.Str(((Navigator)self.Target).AppName), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "appVersion", self => Out.Str(((Navigator)self.Target).AppVersion), null, JsExtendedAttributes.None);
@@ -49,12 +54,34 @@ internal static class NavigatorJs
         Binder.Attribute(realm, iface, "mimeTypes", self => Out.Platform(realm, ((Navigator)self.Target).MimeTypes), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "pdfViewerEnabled", self => Out.Bool(((Navigator)self.Target).PdfViewerEnabled), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "hardwareConcurrency", self => Out.Number(((Navigator)self.Target).HardwareConcurrency), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "connection", self => Out.Platform(realm, ((Navigator)self.Target).Connection), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "storage", self => Out.Platform(realm, ((Navigator)self.Target).Storage), null, JsExtendedAttributes.None);
+        if (global::RecursiveAI.OneWebRuntime.UaClientHints.NavigatorUAData.IsExposed(realm))
+            Binder.Attribute(realm, iface, "userAgentData", self => Out.Platform(realm, ((Navigator)self.Target).UserAgentData), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "locks", self => Out.Platform(realm, ((Navigator)self.Target).Locks), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "webdriver", self => Out.Bool(((Navigator)self.Target).Webdriver), null, JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "getBattery", 0, (self, args) => Op_getBattery(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None, promise: true);
         Binder.Operation(realm, iface, "sendBeacon", 1, (self, args) => Op_sendBeacon(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "vibrate", 1, (self, args) => Op_vibrate(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "taintEnabled", 0, (self, args) => Op_taintEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "javaEnabled", 0, (self, args) => Op_javaEnabled(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         return iface;
+    }
+
+    private static JsValue Op_getBattery(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Navigator)self!.Target;
+        int n = args.Length;
+        if (n > 0) { n = 0; }
+        switch (n)
+        {
+            case 0:
+            {
+            return Out.Promise(realm, target.GetBattery(), static (WebRealm r, global::RecursiveAI.OneWebRuntime.Device.BatteryManager x) => Out.Platform(r, x));
+            }
+            default:
+                throw Binder.TooFew("Navigator.GetBattery", "GetBattery()", 0, n);
+        }
     }
 
     private static JsValue Op_sendBeacon(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
@@ -78,6 +105,24 @@ internal static class NavigatorJs
             }
             default:
                 throw Binder.TooFew("Navigator.SendBeacon", "SendBeacon(string url, object? data)", 1, n);
+        }
+    }
+
+    private static JsValue Op_vibrate(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Navigator)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Navigator.Vibrate", "Vibrate(RecursiveAI.OneWebRuntime.Union<uint, System.Collections.Generic.IReadOnlyList<uint>> pattern)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Navigator.Vibrate", "Vibrate(RecursiveAI.OneWebRuntime.Union<uint, System.Collections.Generic.IReadOnlyList<uint>> pattern)", "pattern");
+            return Out.Bool(target.Vibrate(JsUnions.U19(a0, args[0])));
+            }
+            default:
+                throw Binder.TooFew("Navigator.Vibrate", "Vibrate(RecursiveAI.OneWebRuntime.Union<uint, System.Collections.Generic.IReadOnlyList<uint>> pattern)", 1, n);
         }
     }
 

@@ -26,6 +26,7 @@ public partial class WorkerGlobalScope
     private WorkerNavigator? _navigator;
     private Timing.Performance? _performance;
     private Crypto.Crypto? _crypto;
+    private Fonts.FontHost? _fonts;
 
     internal WorkerGlobalScope(ScriptingContext scripting)
         : this()
@@ -39,6 +40,14 @@ public partial class WorkerGlobalScope
 
     // The global scope is the worker loop's global event target, so the loop's error and rejection events reach its listeners.
     internal override HostEventTarget CreateHostTarget() => _scripting?.GlobalEventTarget ?? base.CreateHostTarget();
+
+    internal Fonts.FontHost FontHost => _fonts ??= new(Scripting);
+
+    /// <summary>
+    /// Implements <c>fonts</c> (CSS Font Loading 3 §3): the faces the worker's script made and added, used by text drawn on the worker's
+    /// canvases. The page's fonts are not in it.
+    /// </summary>
+    public virtual partial Fonts.FontFaceSet Fonts => FontHost.Set;
 
     /// <summary>Implements <c>self</c>: the scope itself.</summary>
     public virtual partial WorkerGlobalScope Self => this;
@@ -170,7 +179,16 @@ public partial class WorkerGlobalScope
                 throw WebErrors.Dom("Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at '" + uri + "' is not served with a JavaScript MIME type.", "NetworkError");
             }
 
-            scripting.Realm.Js.Evaluate(fetched.Text, fetched.Url.AbsoluteUri);
+            // Looked up only now that the load has passed its checks; the page or another worker may have parsed it already.
+            string name = fetched.Url.AbsoluteUri;
+            if (scripting.PreparedScripts?.Load(name, fetched.Text, isModule: false, ahead: false).Value is { } prepared)
+            {
+                scripting.Realm.Js.Evaluate(prepared);
+            }
+            else
+            {
+                scripting.Realm.Js.Evaluate(fetched.Text, name);
+            }
         }
     }
 
@@ -192,7 +210,11 @@ public partial class WorkerGlobalScope
         SynchronizationContext.SetSynchronizationContext(null);
         try
         {
-            Task<FetchedText> fetch = ScriptFetcher.FetchTextAsync(scripting.Environment.Resolver, request, scripting.StopToken).AsTask();
+            // A blob: URL is answered from the store of the worker's origin and never reaches the resolver, which holds the other loads to
+            // the policy: it is asked here.
+            Task<FetchedText> fetch = uri.Scheme == "blob" && scripting.PolicyRefuses(request)
+                ? Task.FromException<FetchedText>(new ResourceResolverException("Content Security Policy does not allow the script."))
+                : ScriptFetcher.FetchTextAsync(new Files.BlobUrlResolver(scripting.Environment.BlobUrls, scripting.Environment.Resolver!), request, scripting.StopToken).AsTask();
             fetch.Wait(scripting.StopToken);
             return fetch.Result;
         }
@@ -376,6 +398,9 @@ public partial class WorkerNavigator
 
     /// <summary>Implements <c>productSub</c>: always <c>20030107</c>.</summary>
     public virtual partial string ProductSub => "20030107";
+
+    /// <summary><c>navigator.userAgentData</c>, as in a window.</summary>
+    public virtual partial UaClientHints.NavigatorUAData UserAgentData => new(Context);
 
     /// <summary>Implements <c>userAgent</c>.</summary>
     public virtual partial string UserAgent => Info.UserAgent;

@@ -27,20 +27,42 @@ public sealed class WrapperRealmTests
         Assert.Same(two, second.Wrap(element).AsObject);
     }
 
+    // The node holds the script object, as in a page, so chains of them are not left to weak tables; a page that adopts the node lets it go.
+    [Fact]
+    public void A_host_realm_keeps_a_nodes_script_object_on_the_node_until_a_page_adopts_it()
+    {
+        var realms = new RealmHost<object>(new WebHost(), new BindingRegistry().Add(RecursiveAI.OneWebRuntime.Dom.DomBindings.Group));
+        WebRealm first = realms.GetOrCreate(new object());
+        var element = DomFixture.Make().Document.CreateElement("i");
+
+        JsObject wrapper = first.Wrap(element).AsObject!;
+
+        Assert.Same(wrapper, element.Wrapper);
+        Assert.NotSame(wrapper, realms.GetOrCreate(new object()).Wrap(element).AsObject);
+        Assert.Same(wrapper, element.Wrapper);
+
+        var page = NewDocument().Page.Dom!;
+        ((RecursiveAI.OneWebRuntime.Dom.Document)page.Wrap(page.Document.Root)!).AdoptNode(element);
+
+        Assert.Null(element.Wrapper);
+    }
+
     private sealed class Copied : RecursiveAI.OneWebRuntime.Dom.Element
     {
         public Copied Copy() => (Copied)MemberwiseClone();
     }
 
+    private static Env NewDocument() => new(RecursiveAI.OneHtml.Mutation.MutableDocument.Parse("<body></body>"));
+
     // MemberwiseClone copies the object's reference to its script object, which stands for the original.
     [Fact]
     public void A_copy_of_an_object_gets_a_script_object_of_its_own()
     {
-        var engine = new ScriptEngine();
-        var realm = new WebRealm(engine.MainRealm, Exposure.Window, new WebHost());
-        realm.Install(RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
+        var env = NewDocument();
+        WebRealm realm = env.Page.Realm;
         var original = new Copied();
         JsObject one = realm.Wrap(original).AsObject!;
+        Assert.Same(one, original.Wrapper);
 
         Copied copy = original.Copy();
         JsObject two = realm.Wrap(copy).AsObject!;
@@ -51,8 +73,8 @@ public sealed class WrapperRealmTests
         Assert.Same(one, realm.Wrap(original).AsObject);
     }
 
-    // The object keeps the first script object made for it and no other, so one shared by many engines does not collect one from each in itself,
-    // whatever a script does to them.
+    // The object refers to the first script object a document made for it and to no other, so one shared by many engines does not collect one
+    // from each in itself, whatever a script does to them.
     [Fact]
     public void An_object_shared_by_many_engines_keeps_only_the_first_script_object()
     {
@@ -60,13 +82,12 @@ public sealed class WrapperRealmTests
         JsObject? first = null;
         for (int i = 0; i < 3; i++)
         {
-            var engine = new ScriptEngine();
-            var realm = new WebRealm(engine.MainRealm, Exposure.Window, new WebHost());
-            realm.Install(RecursiveAI.OneWebRuntime.Dom.DomBindings.Group);
+            var env = NewDocument();
+            WebRealm realm = env.Page.Realm;
             JsObject wrapper = realm.Wrap(element).AsObject!;
             first ??= wrapper;
             realm.Js.DefineData(realm.Js.Global, "e", JsValue.FromObject(wrapper));
-            engine.Evaluate("Object.setPrototypeOf(e, null)");
+            env.Script("Object.setPrototypeOf(e, null)");
 
             Assert.Same(wrapper, realm.Wrap(element).AsObject);
             Assert.Same(first, element.Wrapper);

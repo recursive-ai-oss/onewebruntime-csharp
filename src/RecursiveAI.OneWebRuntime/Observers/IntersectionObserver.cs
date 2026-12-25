@@ -225,6 +225,7 @@ public partial class IntersectionObserver
         }
         Observations.Add(new IntersectionObservation(target));
         LayoutServices services = target.Ctx.Services;
+        services.IntersectionTargetsAdded++;
         if (!services.IntersectionObservers.Contains(this))
         {
             services.IntersectionObservers.Add(this);

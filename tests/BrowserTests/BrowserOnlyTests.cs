@@ -9,6 +9,8 @@ using RecursiveAI.OneWebRuntime.Fetch;
 using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.PlatformTests;
 using RecursiveAI.OneWebRuntime.Proxies;
+using RecursiveAI.OneWebRuntime.Timing;
+using RecursiveAI.OneWebRuntime.TrustedTypes;
 
 namespace RecursiveAI.OneWebRuntime.BrowserTests;
 
@@ -33,9 +35,47 @@ internal static class BrowserOnlyTests
         new("errors.type_and_range_errors_map_to_dotnet_exceptions", false, TypeAndRangeErrors),
         new("errors.dotnet_exception_keeps_its_stack_in_the_page", false, DotnetStackInPage),
         new("errors.stacks_stitch_across_await_both_ways", false, StacksAcrossAwait),
+        new("platform.locks_tasks_and_trusted_types", false, LocksTasksAndTrustedTypes),
+        new("timing.page_entries_reach_csharp", false, TimingEntries),
     ];
 
     private static Window Win => BrowserWeb.Window;
+
+    private static async Task LocksTasksAndTrustedTypes(IPlatformFixture f)
+    {
+        object? held = await Win.Navigator.Locks.Request("owr-test", @lock => Task.FromResult<object?>(@lock?.Name));
+        Check.Equal("owr-test", held as string, "a lock is held while the callback's task runs, and its result comes back");
+        object? posted = await Win.Scheduler.PostTask(() => "ran", null);
+        Check.Equal("ran", posted as string, "a posted task runs and its result comes back");
+        var policy = Win.TrustedTypes.CreatePolicy("owr-test", new TrustedTypePolicyOptions { CreateHTML = (input, _) => input.ToUpperInvariant() });
+        Check.Equal("<B>", policy.CreateHTML("<b>").ToString(), "a trusted type gives its string through ToString");
+    }
+
+    private static async Task TimingEntries(IPlatformFixture f)
+    {
+        var seen = new TaskCompletionSource<string>();
+        var observer = new PerformanceObserver((list, _, _) =>
+        {
+            foreach (PerformanceEntry entry in list.GetEntries())
+            {
+                if (entry is PerformancePaintTiming && entry.Name == "first-contentful-paint")
+                {
+                    seen.TrySetResult(entry.EntryType);
+                }
+            }
+        });
+        observer.Observe(new PerformanceObserverInit { Type = "paint", Buffered = true });
+        BrowserWeb.Document.Body!.AppendChild(BrowserWeb.Document.CreateTextNode("painted"));
+        Check.Equal("paint", await seen.Task.WaitAsync(System.TimeSpan.FromSeconds(10)), "a paint entry is a PerformancePaintTiming");
+        observer.Disconnect();
+
+        var changed = new TaskCompletionSource<int>();
+        var mutations = new MutationObserver((records, _) => changed.TrySetResult(records.Count));
+        mutations.Observe(BrowserWeb.Document.Body!, new MutationObserverInit { ChildList = true });
+        BrowserWeb.Document.Body!.AppendChild(BrowserWeb.Document.CreateTextNode("more"));
+        Check.Equal(1, await changed.Task.WaitAsync(System.TimeSpan.FromSeconds(10)), "a callback gets the list the page passes");
+        mutations.Disconnect();
+    }
 
     private static async Task MicrotaskBeforeTimeout(IPlatformFixture f)
     {

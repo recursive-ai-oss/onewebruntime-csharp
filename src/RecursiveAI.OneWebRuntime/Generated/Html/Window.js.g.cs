@@ -31,6 +31,7 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "name", self => Out.Str(((Window)self.Target).Name), (self, value) => ((Window)self.Target).Name = Conv.DomString(new Arg(realm, "Window.Name", "Name { set; }", "name"), value), JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "location", self => Out.Platform(realm, ((Window)self.Target).Location), (self, value) => { var target = Out.Platform(realm, ((Window)self.Target).Location); if (target.AsObject is { } forwardTo) { realm.Js.Set(forwardTo, "href", value); } }, JsExtendedAttributes.Unforgeable);
         Binder.Attribute(realm, iface, "history", self => Out.Platform(realm, ((Window)self.Target).History), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "navigation", self => Out.Platform(realm, ((Window)self.Target).Navigation), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "customElements", self => Out.Platform(realm, ((Window)self.Target).CustomElements), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "locationbar", self => Out.Platform(realm, ((Window)self.Target).Locationbar), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "menubar", self => Out.Platform(realm, ((Window)self.Target).Menubar), null, JsExtendedAttributes.Replaceable);
@@ -49,6 +50,7 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "navigator", self => Out.Platform(realm, ((Window)self.Target).Navigator), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "clientInformation", self => Out.Platform(realm, ((Window)self.Target).ClientInformation), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "originAgentCluster", self => Out.Bool(((Window)self.Target).OriginAgentCluster), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "cookieStore", self => Out.Platform(realm, ((Window)self.Target).CookieStore), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "screen", self => Out.Platform(realm, ((Window)self.Target).Screen), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "visualViewport", self => (((Window)self.Target).VisualViewport is { } x4 ? Out.Platform(realm, x4) : JsValue.Null), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "innerWidth", self => Out.Number(((Window)self.Target).InnerWidth), null, JsExtendedAttributes.Replaceable);
@@ -66,6 +68,7 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "devicePixelRatio", self => Out.Number(((Window)self.Target).DevicePixelRatio), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "event", self => (((Window)self.Target).Event is { } x5 ? Out.Platform(realm, x5) : JsValue.Undefined), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "external", self => Out.Platform(realm, ((Window)self.Target).External), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "speechSynthesis", self => Out.Platform(realm, ((Window)self.Target).SpeechSynthesis), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "onabort", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "abort", value));
         Binder.Attribute(realm, iface, "onauxclick", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "auxclick", value));
         Binder.Attribute(realm, iface, "onbeforeinput", self => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.GetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "beforeinput"), (self, value) => global::RecursiveAI.OneWebRuntime.Dom.EventHandlerAdapter.SetAttribute(realm, (global::RecursiveAI.OneWebRuntime.Dom.EventTarget)self.Target, "beforeinput", value));
@@ -190,7 +193,9 @@ internal static class WindowJs
         Binder.Attribute(realm, iface, "crossOriginIsolated", self => Out.Bool(((Window)self.Target).CrossOriginIsolated), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "indexedDB", self => Out.Platform(realm, ((Window)self.Target).IndexedDB), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "performance", self => Out.Platform(realm, ((Window)self.Target).Performance), null, JsExtendedAttributes.Replaceable);
+        Binder.Attribute(realm, iface, "scheduler", self => Out.Platform(realm, ((Window)self.Target).Scheduler), null, JsExtendedAttributes.Replaceable);
         Binder.Attribute(realm, iface, "caches", self => Out.Platform(realm, ((Window)self.Target).Caches), null, JsExtendedAttributes.None);
+        Binder.Attribute(realm, iface, "trustedTypes", self => Out.Platform(realm, ((Window)self.Target).TrustedTypes), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "crypto", self => Out.Platform(realm, ((Window)self.Target).Crypto), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "sessionStorage", self => Out.Platform(realm, ((Window)self.Target).SessionStorage), null, JsExtendedAttributes.None);
         Binder.Attribute(realm, iface, "localStorage", self => Out.Platform(realm, ((Window)self.Target).LocalStorage), null, JsExtendedAttributes.None);
@@ -215,6 +220,8 @@ internal static class WindowJs
         Binder.Operation(realm, iface, "getComputedStyle", 1, (self, args) => Op_getComputedStyle(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "captureEvents", 0, (self, args) => Op_captureEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "releaseEvents", 0, (self, args) => Op_releaseEvents(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "webkitRequestAnimationFrame", 1, (self, args) => Op_webkitRequestAnimationFrame(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
+        Binder.Operation(realm, iface, "webkitCancelAnimationFrame", 1, (self, args) => Op_webkitCancelAnimationFrame(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "requestIdleCallback", 1, (self, args) => Op_requestIdleCallback(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "cancelIdleCallback", 1, (self, args) => Op_cancelIdleCallback(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
         Binder.Operation(realm, iface, "getSelection", 0, (self, args) => Op_getSelection(realm, JsValue.Undefined, self, args), JsExtendedAttributes.None);
@@ -739,6 +746,43 @@ internal static class WindowJs
         }
     }
 
+    private static JsValue Op_webkitRequestAnimationFrame(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Window.WebkitRequestAnimationFrame", "WebkitRequestAnimationFrame(FrameRequestCallback callback)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.WebkitRequestAnimationFrame", "WebkitRequestAnimationFrame(FrameRequestCallback callback)", "callback");
+            return Out.Number(target.WebkitRequestAnimationFrame(FrameRequestCallbackJs.FromJs(a0, args[0], false)!));
+            }
+            default:
+                throw Binder.TooFew("Window.WebkitRequestAnimationFrame", "WebkitRequestAnimationFrame(FrameRequestCallback callback)", 1, n);
+        }
+    }
+
+    private static JsValue Op_webkitCancelAnimationFrame(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
+    {
+        var target = (Window)self!.Target;
+        int n = args.Length;
+        if (n > 1) { n = 1; }
+        if (n < 1) { throw Binder.TooFew("Window.WebkitCancelAnimationFrame", "WebkitCancelAnimationFrame(uint handle)", 1, n); }
+        switch (n)
+        {
+            case 1:
+            {
+            var a0 = new Arg(realm, "Window.WebkitCancelAnimationFrame", "WebkitCancelAnimationFrame(uint handle)", "handle");
+            target.WebkitCancelAnimationFrame(Conv.ULong(a0, args[0]));
+            return JsValue.Undefined;
+            }
+            default:
+                throw Binder.TooFew("Window.WebkitCancelAnimationFrame", "WebkitCancelAnimationFrame(uint handle)", 1, n);
+        }
+    }
+
     private static JsValue Op_requestIdleCallback(WebRealm realm, JsValue thisValue, JsHostObject? self, System.ReadOnlySpan<JsValue> args)
     {
         var target = (Window)self!.Target;
@@ -1007,13 +1051,13 @@ internal static class WindowJs
             case 1:
             {
             var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U24(a0, args[0])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 2:
             {
             var a0 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "image");
             var a1 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U24(a0, args[0]), (args[1].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a1, args[1]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 5:
             {
@@ -1022,7 +1066,7 @@ internal static class WindowJs
             var a2 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sy");
             var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
             var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U24(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4])), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             case 6:
             {
@@ -1032,7 +1076,7 @@ internal static class WindowJs
             var a3 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sw");
             var a4 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "sh");
             var a5 = new Arg(realm, "Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, int sx, int sy, int sw, int sh, ImageBitmapOptions? options)", "options");
-            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U22(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
+            return Out.Promise(realm, target.CreateImageBitmap(JsUnions.U24(a0, args[0]), Conv.Long(a1, args[1]), Conv.Long(a2, args[2]), Conv.Long(a3, args[3]), Conv.Long(a4, args[4]), (args[5].IsUndefined ? default(ImageBitmapOptions?) : ImageBitmapOptionsJs.FromJs(a5, args[5]))), static (WebRealm r, ImageBitmap x) => Out.Platform(r, x));
             }
             default:
                 throw Binder.TooFew("Window.CreateImageBitmap", "CreateImageBitmap(RecursiveAI.OneWebRuntime.Union<HTMLImageElement, global::RecursiveAI.OneWebRuntime.Svg.SVGImageElement, HTMLVideoElement, HTMLCanvasElement, ImageBitmap, OffscreenCanvas, global::RecursiveAI.OneWebRuntime.Files.Blob, ImageData> image, ImageBitmapOptions? options)", 1, n);

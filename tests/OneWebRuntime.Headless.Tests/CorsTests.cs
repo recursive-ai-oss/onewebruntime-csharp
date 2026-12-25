@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using RecursiveAI.OneWebRuntime.Host;
-using RecursiveAI.OneWebRuntime.Html;
 using RecursiveAI.OneWebRuntime.Layout;
 using Xunit;
 
@@ -57,18 +56,6 @@ public sealed class CorsTests
         public ResourceRequest[] To(string url) => Requests.Where(r => r.Url.AbsoluteUri == url).ToArray();
     }
 
-    // Gives every image element pixels, so that drawing one taints what it should.
-    private sealed class Pictures(ICanvasHost inner) : ICanvasHost
-    {
-        public ICanvasSurface? CreateSurface(int width, int height) => inner.CreateSurface(width, height);
-
-        public CanvasTextLayout? LayoutText(string text, CanvasFont font, CanvasTextStyle style) => inner.LayoutText(text, font, style);
-
-        public ICanvasSurface? Decode(ReadOnlySpan<byte> bytes) => inner.Decode(bytes);
-
-        public ICanvasSurface? GetImage(HTMLImageElement image) => inner.CreateSurface(1, 1);
-    }
-
     private static readonly (string, string) Any = ("Access-Control-Allow-Origin", "*");
     private static readonly (string, string) Ours = ("Access-Control-Allow-Origin", App);
     private static readonly (string, string) Creds = ("Access-Control-Allow-Credentials", "true");
@@ -76,7 +63,7 @@ public sealed class CorsTests
     private static HeadlessPage Load(Server server, string html)
     {
         server.On(App + "/", html, "text/html");
-        HeadlessPage page = HeadlessPage.Load(new Uri(App + "/"), new HeadlessOptions { Resolver = server, Canvas = new Pictures(new OneImageCanvasHost()) });
+        HeadlessPage page = HeadlessPage.Load(new Uri(App + "/"), new HeadlessOptions { Resolver = server, Canvas = new OneImageCanvasHost() });
         page.RunUntilIdle();
         return page;
     }
