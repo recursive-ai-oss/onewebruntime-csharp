@@ -48,7 +48,8 @@ public static class Tour
         await app.PumpAsync(() => app.ShellLog.Contains("sl-after-show sl-dialog"));
         await Step("dialog-open");
         await app.PressAsync("Escape");
-        await app.PumpAsync(() => app.ShellLog.Contains("sl-after-hide sl-dialog"));
+        // Shoelace fires sl-after-hide and then gives the focus back in a zero-delay timer, which may not have run yet: wait for the focus too.
+        await app.PumpAsync(() => app.ShellLog.Contains("sl-after-hide sl-dialog") && app.Evaluate("document.activeElement.id") == "sl-open-dialog");
         await Step("dialog-closed");
 
         // The drawer is the dialog's sibling: another modal surface, opened by a click and dismissed by Escape.
@@ -56,7 +57,8 @@ public static class Tour
         await app.PumpAsync(() => app.ShellLog.Contains("sl-after-show sl-drawer"));
         await Step("drawer-open");
         await app.PressAsync("Escape");
-        await app.PumpAsync(() => app.ShellLog.Contains("sl-after-hide sl-drawer"));
+        // The same late focus: left to run after the next click, it would take the keyboard away from the menu.
+        await app.PumpAsync(() => app.ShellLog.Contains("sl-after-hide sl-drawer") && app.Evaluate("document.activeElement.id") == "sl-open-drawer");
         await Step("drawer-closed");
 
         // The dropdown menu with the keyboard: click opens it, ArrowDown moves to the first item, Enter selects it and closes the menu.

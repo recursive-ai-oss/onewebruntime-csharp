@@ -36,4 +36,14 @@ public sealed class ShoelaceAppTests
 
     [Fact]
     public Task C_sharp_drives_the_form_and_the_dialog_through_the_proxies() => Run("C_sharp_drives_the_form_and_the_dialog_through_the_proxies");
+
+    // Shoelace fires sl-after-hide first and gives the focus back to the opener in a zero-delay timer. On a slow machine that timer
+    // can run after the page has had its turns, so the tour has to wait for the focus itself. Here every such timer is made that late.
+    [Fact]
+    public async Task The_tour_waits_for_focus_that_returns_in_a_late_timer()
+    {
+        using var app = Start();
+        app.Web.RunScript("{ const set = setTimeout; window.setTimeout = (run, delay, ...args) => set(run, delay || 500, ...args); }");
+        await ShoelaceCorpus.Cases.Single(c => c.Name == "The_tour_fills_the_form_with_real_input_and_the_dialog_returns_focus").Run(app.Driver);
+    }
 }
