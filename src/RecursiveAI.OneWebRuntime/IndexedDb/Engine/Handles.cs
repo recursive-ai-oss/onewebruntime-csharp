@@ -98,32 +98,35 @@ internal sealed class StoreHandle
     /// <summary>IndexedDB §4.5 <c>name</c> setter.</summary>
     public void Rename(string name)
     {
-        if (Store.Deleted)
+        lock (Transaction.Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The object store has been deleted.");
+            if (Store.Deleted)
+            {
+                throw new DomError("InvalidStateError", "The object store has been deleted.");
+            }
+            if (!Transaction.IsUpgrade)
+            {
+                throw new DomError("InvalidStateError", "The object store can only be renamed in a version change transaction.");
+            }
+            if (Transaction.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            if (string.Equals(Store.Name, name, StringComparison.Ordinal))
+            {
+                return;
+            }
+            var db = Transaction.Db;
+            if (db.FindStore(name) is not null)
+            {
+                throw new DomError("ConstraintError", "An object store with the specified name already exists.");
+            }
+            string old = Store.Name;
+            SetStoreName(db, Store, name);
+            Transaction.AddUndo(() => SetStoreName(db, Store, old));
+            Transaction.AddOp(new PersistOp(OpKind.RenameStore, db.Name) { Store = old, NewName = name });
+            _name = name;
         }
-        if (!Transaction.IsUpgrade)
-        {
-            throw new DomError("InvalidStateError", "The object store can only be renamed in a version change transaction.");
-        }
-        if (Transaction.State != TransactionState.Active)
-        {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
-        }
-        if (string.Equals(Store.Name, name, StringComparison.Ordinal))
-        {
-            return;
-        }
-        var db = Transaction.Db;
-        if (db.FindStore(name) is not null)
-        {
-            throw new DomError("ConstraintError", "An object store with the specified name already exists.");
-        }
-        string old = Store.Name;
-        SetStoreName(db, Store, name);
-        Transaction.AddUndo(() => SetStoreName(db, Store, old));
-        Transaction.AddOp(new PersistOp(OpKind.RenameStore, db.Name) { Store = old, NewName = name });
-        _name = name;
     }
 
     private static void SetStoreName(DatabaseState db, StoreState store, string name)
@@ -314,80 +317,86 @@ internal sealed class StoreHandle
     /// <param name="multiEntry">The multiEntry flag.</param>
     public IndexHandle CreateIndex(string name, object keyPath, bool unique, bool multiEntry)
     {
-        if (!Transaction.IsUpgrade)
+        lock (Transaction.Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The index can only be created in a version change transaction.");
+            if (!Transaction.IsUpgrade)
+            {
+                throw new DomError("InvalidStateError", "The index can only be created in a version change transaction.");
+            }
+            if (Store.Deleted)
+            {
+                throw new DomError("InvalidStateError", "The object store has been deleted.");
+            }
+            if (Transaction.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            if (Store.FindIndex(name) is { Deleted: false })
+            {
+                throw new DomError("ConstraintError", "An index with the specified name already exists.");
+            }
+            var kp = keyPath switch
+            {
+                string s => KeyPath.FromString(s),
+                IReadOnlyList<string> l => KeyPath.FromList(l),
+                _ => null,
+            } ?? throw new DomError("SyntaxError", "The keyPath argument contains an invalid key path.");
+            if (kp.IsSequence && multiEntry)
+            {
+                throw new DomError("InvalidAccessError", "The keyPath argument is a sequence and multiEntry is true.");
+            }
+            var store = Store;
+            var ix = new IndexState(store, name, kp, unique, multiEntry) { Populated = false };
+            int at = store.Indexes.FindIndex(i => string.CompareOrdinal(i.Name, name) > 0);
+            store.Indexes.Insert(at < 0 ? store.Indexes.Count : at, ix);
+            var tx = Transaction;
+            tx.AddUndo(() =>
+            {
+                store.Indexes.Remove(ix);
+                ix.Deleted = true;
+            });
+            tx.AddOp(new PersistOp(OpKind.CreateIndex, tx.Db.Name) { Store = store.Name, Index = name, KeyPath = kp.Encode(), FlagA = unique, FlagB = multiEntry });
+            // The index is filled by a step queued behind the requests already placed (IndexedDB §4.5, notes of createIndex()).
+            var populate = tx.PlaceRequest(null, t => Ops.PopulateIndex(t, ix));
+            populate.Silent = true;
+            return GetIndexHandle(ix);
         }
-        if (Store.Deleted)
-        {
-            throw new DomError("InvalidStateError", "The object store has been deleted.");
-        }
-        if (Transaction.State != TransactionState.Active)
-        {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
-        }
-        if (Store.FindIndex(name) is { Deleted: false })
-        {
-            throw new DomError("ConstraintError", "An index with the specified name already exists.");
-        }
-        var kp = keyPath switch
-        {
-            string s => KeyPath.FromString(s),
-            IReadOnlyList<string> l => KeyPath.FromList(l),
-            _ => null,
-        } ?? throw new DomError("SyntaxError", "The keyPath argument contains an invalid key path.");
-        if (kp.IsSequence && multiEntry)
-        {
-            throw new DomError("InvalidAccessError", "The keyPath argument is a sequence and multiEntry is true.");
-        }
-        var store = Store;
-        var ix = new IndexState(store, name, kp, unique, multiEntry) { Populated = false };
-        int at = store.Indexes.FindIndex(i => string.CompareOrdinal(i.Name, name) > 0);
-        store.Indexes.Insert(at < 0 ? store.Indexes.Count : at, ix);
-        var tx = Transaction;
-        tx.AddUndo(() =>
-        {
-            store.Indexes.Remove(ix);
-            ix.Deleted = true;
-        });
-        tx.AddOp(new PersistOp(OpKind.CreateIndex, tx.Db.Name) { Store = store.Name, Index = name, KeyPath = kp.Encode(), FlagA = unique, FlagB = multiEntry });
-        // The index is filled by a step queued behind the requests already placed (IndexedDB §4.5, notes of createIndex()).
-        var populate = tx.PlaceRequest(null, t => Ops.PopulateIndex(t, ix));
-        populate.Silent = true;
-        return GetIndexHandle(ix);
     }
 
     /// <summary>IndexedDB §4.5 <c>deleteIndex(name)</c>.</summary>
     public void DeleteIndex(string name)
     {
-        if (!Transaction.IsUpgrade)
+        lock (Transaction.Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The index can only be deleted in a version change transaction.");
+            if (!Transaction.IsUpgrade)
+            {
+                throw new DomError("InvalidStateError", "The index can only be deleted in a version change transaction.");
+            }
+            if (Store.Deleted)
+            {
+                throw new DomError("InvalidStateError", "The object store has been deleted.");
+            }
+            if (Transaction.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            var ix = Store.FindIndex(name);
+            if (ix is null || ix.Deleted)
+            {
+                throw new DomError("NotFoundError", "The specified index was not found.");
+            }
+            var store = Store;
+            int at = store.Indexes.IndexOf(ix);
+            store.Indexes.RemoveAt(at);
+            ix.Deleted = true;
+            var tx = Transaction;
+            tx.AddUndo(() =>
+            {
+                ix.Deleted = false;
+                store.Indexes.Insert(Math.Min(at, store.Indexes.Count), ix);
+            });
+            tx.AddOp(new PersistOp(OpKind.DeleteIndex, tx.Db.Name) { Store = store.Name, Index = name });
         }
-        if (Store.Deleted)
-        {
-            throw new DomError("InvalidStateError", "The object store has been deleted.");
-        }
-        if (Transaction.State != TransactionState.Active)
-        {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
-        }
-        var ix = Store.FindIndex(name);
-        if (ix is null || ix.Deleted)
-        {
-            throw new DomError("NotFoundError", "The specified index was not found.");
-        }
-        var store = Store;
-        int at = store.Indexes.IndexOf(ix);
-        store.Indexes.RemoveAt(at);
-        ix.Deleted = true;
-        var tx = Transaction;
-        tx.AddUndo(() =>
-        {
-            ix.Deleted = false;
-            store.Indexes.Insert(Math.Min(at, store.Indexes.Count), ix);
-        });
-        tx.AddOp(new PersistOp(OpKind.DeleteIndex, tx.Db.Name) { Store = store.Name, Index = name });
     }
 }
 
@@ -434,32 +443,35 @@ internal sealed class IndexHandle
     /// <summary>IndexedDB §4.6 <c>name</c> setter.</summary>
     public void Rename(string name)
     {
-        if (!Tx.IsUpgrade)
+        lock (Tx.Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The index can only be renamed in a version change transaction.");
+            if (!Tx.IsUpgrade)
+            {
+                throw new DomError("InvalidStateError", "The index can only be renamed in a version change transaction.");
+            }
+            if (Tx.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            if (IsDeleted)
+            {
+                throw new DomError("InvalidStateError", "The index or its object store has been deleted.");
+            }
+            if (string.Equals(Index.Name, name, StringComparison.Ordinal))
+            {
+                return;
+            }
+            if (Index.Store.FindIndex(name) is { Deleted: false })
+            {
+                throw new DomError("ConstraintError", "An index with the specified name already exists.");
+            }
+            string old = Index.Name;
+            var store = Index.Store;
+            SetName(store, Index, name);
+            Tx.AddUndo(() => SetName(store, Index, old));
+            Tx.AddOp(new PersistOp(OpKind.RenameIndex, Tx.Db.Name) { Store = store.Name, Index = old, NewName = name });
+            _name = name;
         }
-        if (Tx.State != TransactionState.Active)
-        {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
-        }
-        if (IsDeleted)
-        {
-            throw new DomError("InvalidStateError", "The index or its object store has been deleted.");
-        }
-        if (string.Equals(Index.Name, name, StringComparison.Ordinal))
-        {
-            return;
-        }
-        if (Index.Store.FindIndex(name) is { Deleted: false })
-        {
-            throw new DomError("ConstraintError", "An index with the specified name already exists.");
-        }
-        string old = Index.Name;
-        var store = Index.Store;
-        SetName(store, Index, name);
-        Tx.AddUndo(() => SetName(store, Index, old));
-        Tx.AddOp(new PersistOp(OpKind.RenameIndex, Tx.Db.Name) { Store = store.Name, Index = old, NewName = name });
-        _name = name;
     }
 
     private static void SetName(StoreState store, IndexState ix, string name)

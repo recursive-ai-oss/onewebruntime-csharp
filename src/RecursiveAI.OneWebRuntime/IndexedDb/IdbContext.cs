@@ -25,7 +25,7 @@ internal sealed class IdbContext : IIdbEventDispatcher
     {
         Backend = backend;
         _hooks = hooks ?? new EventHostHooks();
-        Client = new IdbClient(loop, this, values ?? IdbValueModels.Current);
+        Client = new IdbClient(loop, this, values ?? IdbValueModels.Current) { Gate = backend.Gate };
     }
 
     /// <summary>The engine client.</summary>

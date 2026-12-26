@@ -71,6 +71,9 @@ internal sealed class Transaction : IdbTarget
     /// <summary>The database.</summary>
     public DatabaseState Db => Connection.Db;
 
+    /// <summary>True while what it wrote is stored and its <c>complete</c> event is on its way: too late to abort.</summary>
+    internal bool IsStored => _finalizing;
+
     /// <summary>Requests placed and not yet delivered.</summary>
     public int PendingRequests => _requests.Count;
 
@@ -163,37 +166,46 @@ internal sealed class Transaction : IdbTarget
     /// <summary>IDBTransaction.abort(): IndexedDB §4.10.</summary>
     public void AbortByScript()
     {
-        if (State is TransactionState.Committing or TransactionState.Finished)
+        lock (Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The transaction is already committing or finished.");
+            if (State is TransactionState.Committing or TransactionState.Finished)
+            {
+                throw new DomError("InvalidStateError", "The transaction is already committing or finished.");
+            }
+            Abort(null);
         }
-        Abort(null);
     }
 
     /// <summary>IDBTransaction.commit(): IndexedDB §4.10.</summary>
     public void CommitByScript()
     {
-        if (State != TransactionState.Active)
+        lock (Connection.Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "The transaction is not active.");
+            if (State != TransactionState.Active)
+            {
+                throw new DomError("InvalidStateError", "The transaction is not active.");
+            }
+            Commit();
         }
-        Commit();
     }
 
     /// <summary>IndexedDB §5.6 "asynchronously execute a request". The caller has checked that the transaction is active.</summary>
     internal Request PlaceRequest(object? source, Func<Transaction, object?> operation, Request? existing = null)
     {
-        var req = existing ?? new Request(Client, source);
-        req.Transaction = this;
-        req.Operation = operation;
-        req.Processed = false;
-        req.Done = false;
-        _requests.AddLast(req);
-        if (Started)
+        lock (Connection.Backend.Gate)
         {
-            SchedulePump();
+            var req = existing ?? new Request(Client, source);
+            req.Transaction = this;
+            req.Operation = operation;
+            req.Processed = false;
+            req.Done = false;
+            _requests.AddLast(req);
+            if (Started)
+            {
+                SchedulePump();
+            }
+            return req;
         }
-        return req;
     }
 
     /// <summary>Called when the scheduling rules let the transaction start.</summary>
@@ -347,13 +359,16 @@ internal sealed class Transaction : IdbTarget
     /// <summary>HTML cleanup of Indexed Database transactions: the task or checkpoint that made the transaction has ended.</summary>
     internal void Cleanup()
     {
-        if (State == TransactionState.Active)
+        lock (Connection.Backend.Gate)
         {
-            State = TransactionState.Inactive;
-        }
-        if (State == TransactionState.Inactive && _requests.Count == 0)
-        {
-            Commit();
+            if (State == TransactionState.Active)
+            {
+                State = TransactionState.Inactive;
+            }
+            if (State == TransactionState.Inactive && _requests.Count == 0)
+            {
+                Commit();
+            }
         }
     }
 
@@ -372,6 +387,11 @@ internal sealed class Transaction : IdbTarget
     {
         if (State != TransactionState.Committing || _requests.Count > 0 || !Started || _finalizing)
         {
+            return;
+        }
+        if (Connection.Cleared)
+        {
+            Abort(new DomError("AbortError", "The database was deleted by the host."));
             return;
         }
         _finalizing = true;
@@ -452,23 +472,26 @@ internal sealed class Transaction : IdbTarget
     /// </summary>
     internal void Drop()
     {
-        if (State == TransactionState.Finished && !Connection.Transactions.Contains(this))
+        lock (Connection.Backend.Gate)
         {
-            return;
+            if (State == TransactionState.Finished && !Connection.Transactions.Contains(this))
+            {
+                return;
+            }
+            if (_finalizing)
+            {
+                State = TransactionState.Finished;
+            }
+            else
+            {
+                Abort(new DomError("AbortError", "The document was destroyed."));
+            }
+            if (IsUpgrade)
+            {
+                Db.UpgradeTransaction = null;
+            }
+            Finish();
         }
-        if (_finalizing)
-        {
-            State = TransactionState.Finished;
-        }
-        else
-        {
-            Abort(new DomError("AbortError", "The document was destroyed."));
-        }
-        if (IsUpgrade)
-        {
-            Db.UpgradeTransaction = null;
-        }
-        Finish();
     }
 
     private void Finish()

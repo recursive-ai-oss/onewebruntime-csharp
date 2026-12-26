@@ -179,11 +179,16 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
         }
     }
 
-    // Errors that say the file does not hold what was written to it. The SQL is fixed, so an SQL error means a damaged schema; the
-    // exceptions come from reading rows that are not the ones written.
+    // What says the file does not hold what was written to it: the engine's own words for a broken file, or a table of the fixed SQL gone.
+    // A misuse of the engine is none of these, and must never have a sound file replaced.
     private static bool IsDamage(Exception e) => e is OneLiteException o
-        ? ResultCode.Primary(o.Code) is ResultCode.Error or ResultCode.Corrupt or ResultCode.NotADb
-        : e is InvalidDataException or InvalidCastException or NullReferenceException or IndexOutOfRangeException or ArgumentException or FormatException or OverflowException;
+        && (ResultCode.Primary(o.Code) is ResultCode.Corrupt or ResultCode.NotADb
+            || (ResultCode.Primary(o.Code) == ResultCode.Error
+                && (o.Message.Contains("no such table", StringComparison.Ordinal) || o.Message.Contains("no such column", StringComparison.Ordinal))));
+
+    // The same, or rows that are not the ones written.
+    private static bool IsDamagedRead(Exception e) => IsDamage(e)
+        || e is InvalidDataException or InvalidCastException or NullReferenceException or IndexOutOfRangeException or ArgumentException or FormatException or OverflowException;
 
     /// <inheritdoc />
     public List<DatabaseState> Load()
@@ -280,7 +285,7 @@ internal sealed class OneLitePersistence : IIdbPersistence, IDisposable
         catch (Exception e)
         {
             // Everything is caught: the bytes are the host's, and a damaged file must fail the request, not the event loop.
-            Damaged = IsDamage(e);
+            Damaged = IsDamagedRead(e);
             Close();
             throw new DomError("UnknownError", "The database could not be read: " + e.Message);
         }

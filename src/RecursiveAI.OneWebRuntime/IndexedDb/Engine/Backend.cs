@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using RecursiveAI.OneWebRuntime.Host;
 
@@ -10,8 +11,10 @@ namespace RecursiveAI.OneWebRuntime.IndexedDb.Engine;
 /// script context of the key in the process.
 /// </summary>
 /// <remarks>
-/// <para>Threading: every call is on one event-loop thread; contexts on different loops must share a backend only if the host
-/// serialises them.</para>
+/// <para>Threading: contexts on any threads share a backend. Its state, its transactions and its file are only touched under
+/// <see cref="Gate"/>: by the calls script makes and by the database tasks queued on each context's own loop. The lock is open while
+/// listeners run (<see cref="IdbTarget.Fire"/>), so no context waits for another's script, and nothing is held between tasks. What one
+/// context's step does for another (starting its transaction, going on with its open) only changes engine state and queues tasks.</para>
 /// <para>Data is held in memory while the page runs and written through <see cref="IIdbPersistence"/> at each commit, so the whole key's
 /// databases are read when the first database is opened. That is the limit of the design: it suits an app's own data, not gigabytes.</para>
 /// </remarks>
@@ -26,12 +29,16 @@ internal sealed class IdbBackend : IDisposable
     private IIdbPersistence? _persistence;
     private bool _loaded;
     private long _sequence;
+    // The open and delete requests not yet answered, for when the storage is cleared under them.
+    private readonly List<OpenRequest> _asked = [];
 
     /// <summary>Creates a backend over a persistence layer opened on first use; null keeps the databases in memory only.</summary>
     public IdbBackend(Func<IIdbPersistence?>? openPersistence = null)
     {
         _openPersistence = openPersistence ?? (() => null);
     }
+
+    internal object Gate { get; } = new();
 
     /// <summary>The backend of a storage key for a host: one per (resolver, key), persisted through the resolver's area.</summary>
     /// <exception cref="DomError"><c>SecurityError</c> when the origin is opaque or the host provides no storage for it.</exception>
@@ -68,12 +75,87 @@ internal sealed class IdbBackend : IDisposable
         }
     }
 
-    /// <summary>Closes the persistence layer. Open connections are not affected; for hosts that restart a key's storage and for tests.</summary>
-    public void Dispose()
+    /// <summary>
+    /// The host is about to delete what a key has stored: its connections are closed as the standard closes them when their database goes
+    /// (IndexedDB §5.2 with the forced flag: transactions abort, <c>close</c> fires), requests still waiting fail with <c>AbortError</c>,
+    /// and the file is closed and read again at the next use. May be called from any thread, holding no lock the key's storage takes.
+    /// </summary>
+    public static void Forget(IStorageResolver resolver, StorageLocation location)
+    {
+        Dictionary<StorageLocation, IdbBackend>? map;
+        lock (Registry)
+        {
+            Registry.TryGetValue(resolver, out map);
+        }
+        if (map is null)
+        {
+            return;
+        }
+        IdbBackend? backend;
+        lock (map)
+        {
+            // It stays registered: the contexts that hold it go on sharing one.
+            map.TryGetValue(location, out backend);
+        }
+        backend?.Clear();
+    }
+
+    private void Clear()
+    {
+        lock (Gate)
+        {
+            foreach (var queue in _queues.Values)
+            {
+                queue.Clear();
+            }
+            _queues.Clear();
+            _waits.Clear();
+            var asked = _asked.FindAll(r => !r.Processed);
+            _asked.Clear();
+            foreach (var database in _databases.Values.ToArray())
+            {
+                foreach (var connection in database.Connections.ToArray())
+                {
+                    // Its script may be running on another thread: nothing it can see changes until its own task closes it, and
+                    // until then nothing it commits is written.
+                    connection.Cleared = true;
+                    connection.VersionChangeAnswer = null;
+                    var closing = connection;
+                    closing.Client.QueueDatabaseTask(() => closing.Close(forced: true));
+                }
+            }
+            foreach (var request in asked)
+            {
+                FailOpen(request, new DomError("AbortError", "The database was deleted by the host."), static () => { });
+            }
+            _databases.Clear();
+            Unload();
+        }
+    }
+
+    private void Unload()
     {
         (_persistence as IDisposable)?.Dispose();
         _persistence = null;
         _loaded = false;
+    }
+
+    /// <summary>Closes the database file; for hosts that restart a key's storage and for tests. Open connections are not affected.</summary>
+    public void Dispose()
+    {
+        lock (Gate)
+        {
+            if (_databases.Values.Any(d => d.Connections.Count > 0))
+            {
+                // What is in memory is what the connections use; the file is opened again by the next write.
+                (_persistence as IDisposable)?.Dispose();
+            }
+            else
+            {
+                _databases.Clear();
+                Unload();
+            }
+        }
     }
 
     internal long NextTransactionSequence() => ++_sequence;
@@ -144,18 +226,21 @@ internal sealed class IdbBackend : IDisposable
     /// <summary>The bytes of record values the backend holds in memory, for storage estimates. Databases that are not loaded yet count as zero.</summary>
     public long EstimateBytes()
     {
-        long total = 0;
-        foreach (var db in _databases.Values)
+        lock (Gate)
         {
-            foreach (var store in db.Stores)
+            long total = 0;
+            foreach (var db in _databases.Values)
             {
-                for (int i = 0; i < store.Records.Count; i++)
+                foreach (var store in db.Stores)
                 {
-                    total = checked(total + (store.Records[i].Value?.Length ?? 0) + 16);
+                    for (int i = 0; i < store.Records.Count; i++)
+                    {
+                        total = checked(total + (store.Records[i].Value?.Length ?? 0) + 16);
+                    }
                 }
             }
+            return total;
         }
-        return total;
     }
 
     /// <summary>Writes a transaction's changes; called at commit.</summary>
@@ -171,17 +256,20 @@ internal sealed class IdbBackend : IDisposable
     /// <exception cref="DomError"><c>UnknownError</c> when the stored data cannot be read.</exception>
     public List<(string Name, long Version)> ListDatabases()
     {
-        EnsureLoaded();
-        var list = new List<(string, long)>();
-        foreach (var d in _databases.Values)
+        lock (Gate)
         {
-            if (d.Version != 0)
+            EnsureLoaded();
+            var list = new List<(string, long)>();
+            foreach (var d in _databases.Values)
             {
-                list.Add((d.Name, d.Version));
+                if (d.Version != 0)
+                {
+                    list.Add((d.Name, d.Version));
+                }
             }
+            list.Sort((a, b) => string.CompareOrdinal(a.Item1, b.Item1));
+            return list;
         }
-        list.Sort((a, b) => string.CompareOrdinal(a.Item1, b.Item1));
-        return list;
     }
 
     // ---- connection queues (IndexedDB §2.8.2) -------------------------------------------------------------------------------
@@ -190,6 +278,8 @@ internal sealed class IdbBackend : IDisposable
     {
         private readonly Queue<Action<Action>> _pending = new();
         private bool _running;
+
+        public void Clear() => _pending.Clear();
 
         public void Enqueue(Action<Action> start)
         {
@@ -254,27 +344,31 @@ internal sealed class IdbBackend : IDisposable
     /// </summary>
     internal void Disconnect(IdbClient client)
     {
-        client.Disconnected = true;
-        foreach (var db in new List<DatabaseState>(_databases.Values))
+        lock (Gate)
         {
-            foreach (var connection in db.Connections.FindAll(c => c.Client == client))
+            client.Disconnected = true;
+            _asked.RemoveAll(r => r.Client == client);
+            foreach (var db in new List<DatabaseState>(_databases.Values))
             {
-                connection.Close();
-                foreach (var tx in connection.Transactions.ToArray())
+                foreach (var connection in db.Connections.FindAll(c => c.Client == client))
                 {
-                    tx.Drop();
+                    connection.Close();
+                    foreach (var tx in connection.Transactions.ToArray())
+                    {
+                        tx.Drop();
+                    }
+                    var answer = connection.VersionChangeAnswer;
+                    connection.VersionChangeAnswer = null;
+                    answer?.Invoke();
                 }
-                var answer = connection.VersionChangeAnswer;
-                connection.VersionChangeAnswer = null;
-                answer?.Invoke();
             }
-        }
-        // An open of its own still waiting for others to close gives up its place in the queue.
-        foreach (var wait in _waits.FindAll(w => w.Opener == client))
-        {
-            if (_waits.Remove(wait))
+            // An open of its own still waiting for others to close gives up its place in the queue.
+            foreach (var wait in _waits.FindAll(w => w.Opener == client))
             {
-                wait.Abandon?.Invoke();
+                if (_waits.Remove(wait))
+                {
+                    wait.Abandon?.Invoke();
+                }
             }
         }
     }
@@ -287,9 +381,24 @@ internal sealed class IdbBackend : IDisposable
     /// <param name="version">The version, or null for the current one (1 for a new database).</param>
     public OpenRequest Open(IdbClient client, string name, long? version)
     {
-        var request = new OpenRequest(client);
-        QueueFor(name).Enqueue(done => RunOpen(request, name, version, done));
-        return request;
+        lock (Gate)
+        {
+            var request = new OpenRequest(client);
+            client.Gate = Gate;
+            _asked.RemoveAll(r => r.Done);
+            Ask(request);
+            QueueFor(name).Enqueue(done => RunOpen(request, name, version, done));
+            return request;
+        }
+    }
+
+    // Kept for Clear to fail. A destroyed context is never answered, so its requests are not kept: they would keep all of it alive.
+    private void Ask(OpenRequest request)
+    {
+        if (!request.Client.Disconnected)
+        {
+            _asked.Add(request);
+        }
     }
 
     private static void FailOpen(OpenRequest request, DomError error, Action done)
@@ -493,9 +602,15 @@ internal sealed class IdbBackend : IDisposable
     /// <summary>IndexedDB §4.3 <c>deleteDatabase(name)</c>: starts deleting and returns the request.</summary>
     public OpenRequest Delete(IdbClient client, string name)
     {
-        var request = new OpenRequest(client);
-        QueueFor(name).Enqueue(done => RunDelete(request, name, done));
-        return request;
+        lock (Gate)
+        {
+            var request = new OpenRequest(client);
+            client.Gate = Gate;
+            _asked.RemoveAll(r => r.Done);
+            Ask(request);
+            QueueFor(name).Enqueue(done => RunDelete(request, name, done));
+            return request;
+        }
     }
 
     private void RunDelete(OpenRequest request, string name, Action done)

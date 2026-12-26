@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using RecursiveAI.OneWebRuntime.Hosting;
 
 namespace RecursiveAI.OneWebRuntime.IndexedDb.Engine;
@@ -92,7 +93,16 @@ internal sealed class IdbClient
     internal bool Disconnected { get; set; }
 
     /// <summary>Queues a task on the database access task source.</summary>
-    public void QueueDatabaseTask(Action steps) => Loop.QueueTask(TaskSource.DatabaseAccess, steps);
+    public void QueueDatabaseTask(Action steps) => Loop.QueueTask(TaskSource.DatabaseAccess, () =>
+    {
+        lock (Gate)
+        {
+            steps();
+        }
+    });
+
+    /// <summary>The lock of the backend this context uses (<see cref="IdbBackend"/>); every step on the engine is taken under it.</summary>
+    internal object Gate { get; set; } = new();
 
     /// <summary>
     /// HTML "perform a microtask checkpoint" step "cleanup Indexed Database transactions" (IndexedDB §2.7.1): marks a transaction made by
@@ -150,6 +160,25 @@ internal abstract class IdbTarget
     /// <summary>Fires an event at this target and returns whether a listener threw.</summary>
     internal bool Fire(IdbEvent e)
     {
-        return Client.Dispatcher.Dispatch(this, e);
+        // Listeners are script: the lock is opened for them, so that no page waits for another's script, and taken again after.
+        object gate = Client.Gate;
+        int held = 0;
+        while (Monitor.IsEntered(gate))
+        {
+            Monitor.Exit(gate);
+            held++;
+        }
+
+        try
+        {
+            return Client.Dispatcher.Dispatch(this, e);
+        }
+        finally
+        {
+            while (held-- > 0)
+            {
+                Monitor.Enter(gate);
+            }
+        }
     }
 }

@@ -79,6 +79,9 @@ internal sealed class IdbConnection : IdbTarget
 {
     private string[]? _frozenStoreNames;
 
+    /// <summary>The host deleted what was stored under this connection: it is about to be closed, and writes nothing any more.</summary>
+    internal bool Cleared { get; set; }
+
     internal IdbConnection(IdbClient client, IdbBackend backend, DatabaseState db)
         : base(client)
     {
@@ -137,53 +140,62 @@ internal sealed class IdbConnection : IdbTarget
     /// <exception cref="DomError"><c>InvalidStateError</c>, <c>NotFoundError</c> or <c>InvalidAccessError</c> per the steps.</exception>
     public Transaction CreateTransaction(IReadOnlyList<string> storeNames, TransactionMode mode, string durability)
     {
-        if (Db.UpgradeTransaction is { } up && up.Connection == this)
+        lock (Backend.Gate)
         {
-            throw new DomError("InvalidStateError", "A version change transaction is running.");
-        }
-        if (ClosePending)
-        {
-            throw new DomError("InvalidStateError", "The database connection is closing.");
-        }
-        var scope = new List<StoreState>();
-        foreach (var n in storeNames)
-        {
-            var s = Db.FindStore(n) ?? throw new DomError("NotFoundError", "One of the specified object stores was not found.");
-            if (!scope.Contains(s))
+            if (Db.UpgradeTransaction is { } up && up.Connection == this)
             {
-                scope.Add(s);
+                throw new DomError("InvalidStateError", "A version change transaction is running.");
             }
+            if (ClosePending)
+            {
+                throw new DomError("InvalidStateError", "The database connection is closing.");
+            }
+            var scope = new List<StoreState>();
+            foreach (var n in storeNames)
+            {
+                var s = Db.FindStore(n) ?? throw new DomError("NotFoundError", "One of the specified object stores was not found.");
+                if (!scope.Contains(s))
+                {
+                    scope.Add(s);
+                }
+            }
+            if (scope.Count == 0)
+            {
+                throw new DomError("InvalidAccessError", "The storeNames parameter is empty.");
+            }
+            if (mode == TransactionMode.VersionChange)
+            {
+                throw new ArgumentException("A version change transaction is created by an upgrade only.", nameof(mode));
+            }
+            var tx = new Transaction(this, mode, durability, scope, null);
+            IdbBackend.RegisterTransaction(tx);
+            tx.Client.RegisterCleanup(tx);
+            IdbBackend.StartEligible(Db);
+            return tx;
         }
-        if (scope.Count == 0)
-        {
-            throw new DomError("InvalidAccessError", "The storeNames parameter is empty.");
-        }
-        if (mode == TransactionMode.VersionChange)
-        {
-            throw new ArgumentException("A version change transaction is created by an upgrade only.", nameof(mode));
-        }
-        var tx = new Transaction(this, mode, durability, scope, null);
-        IdbBackend.RegisterTransaction(tx);
-        tx.Client.RegisterCleanup(tx);
-        IdbBackend.StartEligible(Db);
-        return tx;
     }
 
     /// <summary>IndexedDB §5.2 "close a database connection". <paramref name="forced"/> aborts the transactions and fires <c>close</c>.</summary>
     public void Close(bool forced = false)
     {
-        ClosePending = true;
-        if (forced)
+        lock (Backend.Gate)
         {
-            foreach (var tx in Transactions.ToArray())
+            ClosePending = true;
+            if (forced)
             {
-                tx.Abort(new DomError("AbortError", "The connection was closed."));
+                foreach (var tx in Transactions.ToArray())
+                {
+                    if (!tx.IsStored)
+                    {
+                        tx.Abort(new DomError("AbortError", "The connection was closed."));
+                    }
+                }
             }
-        }
-        CheckClosed();
-        if (forced)
-        {
-            Client.QueueDatabaseTask(() => Fire(new IdbEvent("close", false, false)));
+            CheckClosed();
+            if (forced)
+            {
+                Client.QueueDatabaseTask(() => Fire(new IdbEvent("close", false, false)));
+            }
         }
     }
 
@@ -208,56 +220,62 @@ internal sealed class IdbConnection : IdbTarget
     /// <summary>IndexedDB §4.4 <c>createObjectStore(name, options)</c>.</summary>
     public StoreHandle CreateObjectStore(string name, KeyPath? keyPath, bool autoIncrement)
     {
-        var tx = Db.UpgradeTransaction ?? throw new DomError("InvalidStateError", "The database is not running a version change transaction.");
-        if (tx.State != TransactionState.Active)
+        lock (Backend.Gate)
         {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            var tx = Db.UpgradeTransaction ?? throw new DomError("InvalidStateError", "The database is not running a version change transaction.");
+            if (tx.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            if (Db.FindStore(name) is not null)
+            {
+                throw new DomError("ConstraintError", "An object store with the specified name already exists.");
+            }
+            if (autoIncrement && keyPath is not null && (keyPath.IsSequence || keyPath.IsEmptyString))
+            {
+                throw new DomError("InvalidAccessError", "The autoIncrement option cannot be used with an empty or sequence key path.");
+            }
+            var store = new StoreState(name, keyPath, autoIncrement);
+            int at = Db.Stores.FindIndex(s => string.CompareOrdinal(s.Name, name) > 0);
+            Db.Stores.Insert(at < 0 ? Db.Stores.Count : at, store);
+            tx.AddUndo(() =>
+            {
+                Db.Stores.Remove(store);
+                store.Deleted = true;
+            });
+            tx.AddOp(new PersistOp(OpKind.CreateStore, Db.Name) { Store = name, KeyPath = keyPath?.Encode(), FlagA = autoIncrement, Number = 1 });
+            return tx.GetStoreHandle(store);
         }
-        if (Db.FindStore(name) is not null)
-        {
-            throw new DomError("ConstraintError", "An object store with the specified name already exists.");
-        }
-        if (autoIncrement && keyPath is not null && (keyPath.IsSequence || keyPath.IsEmptyString))
-        {
-            throw new DomError("InvalidAccessError", "The autoIncrement option cannot be used with an empty or sequence key path.");
-        }
-        var store = new StoreState(name, keyPath, autoIncrement);
-        int at = Db.Stores.FindIndex(s => string.CompareOrdinal(s.Name, name) > 0);
-        Db.Stores.Insert(at < 0 ? Db.Stores.Count : at, store);
-        tx.AddUndo(() =>
-        {
-            Db.Stores.Remove(store);
-            store.Deleted = true;
-        });
-        tx.AddOp(new PersistOp(OpKind.CreateStore, Db.Name) { Store = name, KeyPath = keyPath?.Encode(), FlagA = autoIncrement, Number = 1 });
-        return tx.GetStoreHandle(store);
     }
 
     /// <summary>IndexedDB §4.4 <c>deleteObjectStore(name)</c>.</summary>
     public void DeleteObjectStore(string name)
     {
-        var tx = Db.UpgradeTransaction ?? throw new DomError("InvalidStateError", "The database is not running a version change transaction.");
-        if (tx.State != TransactionState.Active)
+        lock (Backend.Gate)
         {
-            throw new DomError("TransactionInactiveError", "The transaction is not active.");
-        }
-        var store = Db.FindStore(name) ?? throw new DomError("NotFoundError", "The specified object store was not found.");
-        int at = Db.Stores.IndexOf(store);
-        Db.Stores.RemoveAt(at);
-        store.Deleted = true;
-        foreach (var ix in store.Indexes)
-        {
-            ix.Deleted = true;
-        }
-        tx.AddUndo(() =>
-        {
-            store.Deleted = false;
+            var tx = Db.UpgradeTransaction ?? throw new DomError("InvalidStateError", "The database is not running a version change transaction.");
+            if (tx.State != TransactionState.Active)
+            {
+                throw new DomError("TransactionInactiveError", "The transaction is not active.");
+            }
+            var store = Db.FindStore(name) ?? throw new DomError("NotFoundError", "The specified object store was not found.");
+            int at = Db.Stores.IndexOf(store);
+            Db.Stores.RemoveAt(at);
+            store.Deleted = true;
             foreach (var ix in store.Indexes)
             {
-                ix.Deleted = false;
+                ix.Deleted = true;
             }
-            Db.Stores.Insert(Math.Min(at, Db.Stores.Count), store);
-        });
-        tx.AddOp(new PersistOp(OpKind.DeleteStore, Db.Name) { Store = name });
+            tx.AddUndo(() =>
+            {
+                store.Deleted = false;
+                foreach (var ix in store.Indexes)
+                {
+                    ix.Deleted = false;
+                }
+                Db.Stores.Insert(Math.Min(at, Db.Stores.Count), store);
+            });
+            tx.AddOp(new PersistOp(OpKind.DeleteStore, Db.Name) { Store = name });
+        }
     }
 }
