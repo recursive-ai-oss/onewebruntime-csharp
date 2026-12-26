@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Security
 
 - A page isolated only by the response header `Content-Security-Policy: sandbox allow-scripts` made `blob:` URLs that still named the site's origin, and a worker started from one could read files of the site. This concerns sites that serve untrusted pages from their own origin and rely on that header, with 1.1.0. Such a page now makes `blob:null/` URLs, and its workers are not of the site's origin.
-- The renderer did not hold a picture to the page's Content Security Policy when its address started with `/` or `//`, so with `//host/picture.png` a page could load a picture from a server its policy forbids, and send data to it. This concerns programs on Linux, macOS or Android that hand the renderer their own picture reader (`ImageStore`) and do not check each address, with 1.1.0; headless pages and OneApp windows check a second time and were not affected. Such an address is now judged by the URL it means.
+- The renderer did not hold a picture to the page's Content Security Policy when its address started with `/` or `//`, so with `//host/picture.png` a page could load a picture from a server its policy forbids, and send data to it. This concerns programs that hand the renderer their own picture reader (`ImageStore`) and do not check each address, with 1.1.0. It was measured on Linux; the same rule holds on macOS and Android, and on Windows most likely for addresses with `//`; headless pages and OneApp windows check a second time and were not affected. Such an address is now judged by the URL it means.
 
 ### Fixed
 
