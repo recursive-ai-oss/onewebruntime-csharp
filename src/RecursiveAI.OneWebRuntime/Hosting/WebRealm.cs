@@ -317,20 +317,34 @@ public sealed class WebRealm
     /// </summary>
     public Func<IDisposable?>? EnterScript { get; set; }
 
+    // The document whose realm the callback is of, or null when there is no telling.
+    private ScriptingContext? DocumentOfCallback(JsObject callback) =>
+        // A worker has no agent.
+        Owner is ScriptingContext { Agent: { Engine: not null } agent }
+            // A listener object (not a function itself) is of the realm its prototype is of.
+            ? (JsRealm.IsCallable(JsValue.FromObject(callback)) ? agent.DocumentOfFunction(callback) : agent.DocumentOfPromise(Js, callback, null))
+            : null;
+
     /// <summary>Calls a script callback inside <see cref="EnterScript"/>.</summary>
     /// <param name="callback">The callback.</param>
     /// <param name="thisValue">The <c>this</c> value.</param>
     /// <param name="args">The arguments.</param>
     public JsValue InvokeCallback(JsCallback callback, JsValue thisValue, params ReadOnlySpan<JsValue> args)
     {
+        ScriptingContext? document = DocumentOfCallback(callback.ScriptObject);
         using IDisposable? scope = EnterScript?.Invoke();
+        // HTML "prepare to run script": the callback runs as its own document, whoever's task passed the event or value into it. A
+        // realm that is no document's, or a listener that does not tell, is taken for the realm it was given in.
+        using ScriptingContext.CallbackScope running = ScriptingContext.EnterCallback(document ?? Owner as ScriptingContext);
         return callback.Invoke(thisValue, args);
     }
 
     /// <summary>Calls a script callback that reports its own exceptions, inside <see cref="EnterScript"/>; see <see cref="JsCallback.TryInvoke"/>.</summary>
     public bool TryInvokeCallback(JsCallback callback, JsValue thisValue, ReadOnlySpan<JsValue> args, out JsValue result)
     {
+        ScriptingContext? document = DocumentOfCallback(callback.ScriptObject);
         using IDisposable? scope = EnterScript?.Invoke();
+        using ScriptingContext.CallbackScope running = ScriptingContext.EnterCallback(document ?? Owner as ScriptingContext);
         return callback.TryInvoke(thisValue, args, out result, out _);
     }
 

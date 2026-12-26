@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Security
 
 - A page that replaced built-ins such as `Function.prototype.apply` could obtain the window of a frame or popup of another origin through its `postMessage`, and so run script as that origin and read what it shows.
+- Script in a frame of another origin, sandboxed or not, was taken for the page when the platform ran it in a task of the page: on user input in the frame, on the removal of the frame, or on an event the page dispatched. It runs as the frame now. Before, its `postMessage` arrived with the page's origin and window, it heard and posted on the page's `BroadcastChannel`s, it could start a script of the page's origin as a worker of the page, and `open` navigated the page or opened windows despite the sandbox. This is the known limit of 1.1.0 and 1.1.1.
 
 ## [1.1.1] - 2026-12-26
 

@@ -35,6 +35,19 @@ public sealed partial class ScriptingContext
         return new CurrentScope(previous);
     }
 
+    // As MakeCurrent for the call of a script callback, without an allocation: null changes nothing.
+    internal static CallbackScope EnterCallback(ScriptingContext? context)
+    {
+        ScriptingContext? previous = s_current;
+        s_current = context ?? previous;
+        return new CallbackScope(previous);
+    }
+
+    internal readonly struct CallbackScope(ScriptingContext? previous) : IDisposable
+    {
+        public void Dispose() => s_current = previous;
+    }
+
     private sealed class CurrentScope(ScriptingContext? previous) : IDisposable
     {
         public void Dispose() => s_current = previous;
