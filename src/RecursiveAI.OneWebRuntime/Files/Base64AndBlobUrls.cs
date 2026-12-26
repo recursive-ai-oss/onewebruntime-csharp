@@ -111,14 +111,15 @@ internal static class Base64
 internal sealed class BlobUrlStore
 {
     private readonly Dictionary<string, Blob> _entries = [];
-    private readonly string _origin;
+    // Read when a URL is made: a sandbox in the response's policy makes the origin opaque after the environment has been set up.
+    private readonly Func<string> _origin;
 
-    internal BlobUrlStore(string origin) => _origin = origin;
+    internal BlobUrlStore(Func<string> origin) => _origin = origin;
 
     /// <summary>Generates a blob URL for the blob and stores it (§8.3.1 "generate a new blob URL"): <c>blob:</c> + origin + "/" + a random UUID.</summary>
     internal string Create(Blob blob)
     {
-        string url = "blob:" + _origin + "/" + Guid.NewGuid().ToString("D");
+        string url = "blob:" + _origin() + "/" + Guid.NewGuid().ToString("D");
         _entries[url] = blob;
         return url;
     }
@@ -128,7 +129,7 @@ internal sealed class BlobUrlStore
 
     internal string Create(Media.MediaSource source)
     {
-        string url = "blob:" + _origin + "/" + Guid.NewGuid().ToString("D");
+        string url = "blob:" + _origin() + "/" + Guid.NewGuid().ToString("D");
         _mediaSources[url] = source;
         return url;
     }

@@ -15,7 +15,7 @@ namespace RecursiveAI.OneWebRuntime.Tests;
 /// Cross-document navigation of a top-level navigable (HTML §7.4): the event order, WindowProxy identity, session history across documents,
 /// <c>javascript:</c> URLs, <c>beforeunload</c>, origins and the host's policy, on a manual host context and the test resolver.
 /// </summary>
-public sealed class NavigationTests
+public sealed partial class NavigationTests
 {
     private sealed class Rig(INavigationPolicy? policy = null)
     {

@@ -34,7 +34,7 @@ internal sealed class WebContext
         Origin = origin;
         Loop = loop;
         _sync = loop is null ? SynchronizationContext.Current : null;
-        BlobUrls = new BlobUrlStore(origin);
+        BlobUrls = new BlobUrlStore(() => Origin);
     }
 
     /// <summary>The event loop tasks go to, when the host has one.</summary>
