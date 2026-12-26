@@ -592,7 +592,23 @@ public sealed class HtmlEventLoop : IEventLoop
             }
             _pumpPosted = true;
         }
-        _host.Post(static s => ((HtmlEventLoop)s!).Turn(), this);
+        bool posted = false;
+        try
+        {
+            _host.Post(static s => ((HtmlEventLoop)s!).Turn(), this);
+            posted = true;
+        }
+        finally
+        {
+            if (!posted)
+            {
+                // Or no later task would ever ask for a turn again.
+                lock (_gate)
+                {
+                    _pumpPosted = false;
+                }
+            }
+        }
     }
 
     private void Turn()

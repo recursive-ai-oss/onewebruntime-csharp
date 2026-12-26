@@ -20,13 +20,16 @@ internal readonly record struct StorageChange(string? Key, string? OldValue, str
 /// <see cref="IStorageArea"/>, and a list of the <c>Storage</c> objects that watch it so a change can be broadcast to the others.
 /// </summary>
 /// <remarks>
-/// <para>Threading: event-loop thread only, like every other platform object. Several documents of one process share one area object, so
-/// they are all on the same loop or the host serialises them.</para>
+/// <para>Threading: any thread. Documents of one origin share one area object and may run on different threads (a host that gives each
+/// tab its own), so every member takes the area's lock and sees a consistent state. Each call is atomic on its own; a script's sequence
+/// of calls is not, which HTML §12.2 allows. No script and no event handler runs under the lock.</para>
 /// <para>Quota: the sum of the UTF-16 code units of every key and value must stay within <see cref="QuotaUnits"/> (5 Mi code units,
 /// the limit browsers apply to a typical origin). A change that would pass it throws <c>QuotaExceededError</c> and changes nothing.</para>
 /// <para>Order: entries keep their insertion order, which the specification leaves to the implementation (HTML "reorder").</para>
-/// <para>Persistence: a change marks the area dirty and the blob is rewritten once, in a task on the writer's loop (or at once when it has none
-/// was given). A blob that fails to parse is ignored and replaced by the next write: storage never takes the page down.</para>
+/// <para>Persistence: a change marks the area dirty and the blob is rewritten in a task on the writer's loop (or at once when it has none).
+/// Each writing loop queues its own task, so a loop that is slow or stops does not hold back what others wrote. Saves are serialised, so an
+/// older state never overwrites a newer one. A damaged blob loads as far as it can be read and is replaced by the next write: storage never
+/// takes the page down.</para>
 /// </remarks>
 internal sealed class WebStorageArea
 {
@@ -36,14 +39,20 @@ internal sealed class WebStorageArea
     private const string BlobName = "webstorage-v1";
     private const int Magic = 0x3153574F; // "OWS1" little endian
     private const int MaxEntries = 1 << 20;
+    // A blob may hold somewhat more than the quota (one written while the count of used units was wrong); it is kept, up to this.
+    private const long MaxLoadedUnits = 4 * QuotaUnits;
 
     private readonly IStorageArea? _persist;
     private readonly List<string> _keys = [];
     private readonly Dictionary<string, string> _map = new(StringComparer.Ordinal);
     private readonly List<Subscription> _subscribers = [];
     private long _units;
-    private bool _flushQueued;
     private bool _dirty;
+
+    // _gate guards the entries, the watchers and the flags; it is never held while the host reads or writes. _saveGate is held from the
+    // snapshot to the end of the write, and is always taken before _gate.
+    private readonly Lock _gate = new();
+    private readonly Lock _saveGate = new();
 
     /// <summary>Creates an area, loading what the host kept for it.</summary>
     /// <param name="persist">The host's blobs for this location, or null for a memory-only area.</param>
@@ -57,77 +66,129 @@ internal sealed class WebStorageArea
     }
 
     /// <summary>Number of entries (<c>Storage.length</c>).</summary>
-    public int Count => _keys.Count;
+    public int Count
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _keys.Count;
+            }
+        }
+    }
 
     /// <summary>The code units counted against the quota.</summary>
-    public long UsedUnits => _units;
+    public long UsedUnits
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _units;
+            }
+        }
+    }
 
     /// <summary>The key at <paramref name="index"/>, or null.</summary>
-    public string? KeyAt(int index) => (uint)index < (uint)_keys.Count ? _keys[index] : null;
+    public string? KeyAt(int index)
+    {
+        lock (_gate)
+        {
+            return (uint)index < (uint)_keys.Count ? _keys[index] : null;
+        }
+    }
 
     /// <summary>A copy of the keys in order (the Storage object's supported property names).</summary>
-    public string[] Keys() => _keys.ToArray();
+    public string[] Keys()
+    {
+        lock (_gate)
+        {
+            return _keys.ToArray();
+        }
+    }
 
     /// <summary>The value for a key, or null.</summary>
-    public string? Get(string key) => _map.TryGetValue(key, out var v) ? v : null;
+    public string? Get(string key)
+    {
+        lock (_gate)
+        {
+            return _map.TryGetValue(key, out var v) ? v : null;
+        }
+    }
 
     /// <summary>HTML <c>setItem</c>: stores a pair and broadcasts the change to every watcher except <paramref name="source"/>.</summary>
     /// <exception cref="DomError"><c>QuotaExceededError</c> when the new total would pass <see cref="QuotaUnits"/>.</exception>
     public void Set(string key, string value, string url, object? source)
     {
-        string? old = null;
-        long delta;
-        if (_map.TryGetValue(key, out old))
+        Action? save;
+        lock (_gate)
         {
-            if (string.Equals(old, value, StringComparison.Ordinal))
+            string? old = null;
+            long delta;
+            if (_map.TryGetValue(key, out old))
             {
-                return;
+                if (string.Equals(old, value, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                delta = (long)value.Length - old.Length;
             }
-            delta = (long)value.Length - old.Length;
+            else
+            {
+                delta = (long)key.Length + value.Length;
+            }
+            // A loaded area may already be over the quota; it can still shrink.
+            if (delta > 0 && _units + delta > QuotaUnits)
+            {
+                throw new DomError("QuotaExceededError", "Setting the value of '" + Truncate(key) + "' exceeded the quota.");
+            }
+            if (old is null)
+            {
+                _keys.Add(key);
+            }
+            _map[key] = value;
+            _units += delta;
+            save = Changed(source);
+            Broadcast(new StorageChange(key, old, value, url), source);
         }
-        else
-        {
-            delta = (long)key.Length + value.Length;
-        }
-        if (_units + delta > QuotaUnits)
-        {
-            throw new DomError("QuotaExceededError", "Setting the value of '" + Truncate(key) + "' exceeded the quota.");
-        }
-        if (old is null)
-        {
-            _keys.Add(key);
-        }
-        _map[key] = value;
-        _units += delta;
-        Changed(source);
-        Broadcast(new StorageChange(key, old, value, url), source);
+        save?.Invoke();
     }
 
     /// <summary>HTML <c>removeItem</c>.</summary>
     public void Remove(string key, string url, object? source)
     {
-        if (!_map.Remove(key, out var old))
+        Action? save;
+        lock (_gate)
         {
-            return;
+            if (!_map.Remove(key, out var old))
+            {
+                return;
+            }
+            _keys.Remove(key);
+            _units -= (long)key.Length + old.Length;
+            save = Changed(source);
+            Broadcast(new StorageChange(key, old, null, url), source);
         }
-        _keys.Remove(key);
-        _units -= (long)key.Length + old.Length;
-        Changed(source);
-        Broadcast(new StorageChange(key, old, null, url), source);
+        save?.Invoke();
     }
 
     /// <summary>HTML <c>clear</c>.</summary>
     public void Clear(string url, object? source)
     {
-        if (_keys.Count == 0)
+        Action? save;
+        lock (_gate)
         {
-            return;
+            if (_keys.Count == 0)
+            {
+                return;
+            }
+            _keys.Clear();
+            _map.Clear();
+            _units = 0;
+            save = Changed(source);
+            Broadcast(new StorageChange(null, null, null, url), source);
         }
-        _keys.Clear();
-        _map.Clear();
-        _units = 0;
-        Changed(source);
-        Broadcast(new StorageChange(null, null, null, url), source);
+        save?.Invoke();
     }
 
     /// <summary>
@@ -143,55 +204,113 @@ internal sealed class WebStorageArea
         ArgumentNullException.ThrowIfNull(loop);
         ArgumentNullException.ThrowIfNull(handler);
         var s = new Subscription(this, owner, loop, handler);
-        _subscribers.Add(s);
+        lock (_gate)
+        {
+            _subscribers.Add(s);
+        }
         return s;
     }
 
-    /// <summary>Writes pending changes to the host now.</summary>
+    /// <summary>Writes pending changes to the host now. Returns once they are written, waiting for a save another thread is making.</summary>
     public void Flush()
     {
-        _flushQueued = false;
-        if (!_dirty || _persist is null)
-        {
-            return;
-        }
-        _dirty = false;
-        using var ms = new MemoryStream();
-        using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-        {
-            w.Write(Magic);
-            w.Write(_keys.Count);
-            foreach (var k in _keys)
-            {
-                WriteString(w, k);
-                WriteString(w, _map[k]);
-            }
-        }
-        using var stream = StorageWait.Run(_persist.OpenAsync(BlobName, StorageMode.Write, CancellationToken.None));
-        stream.Write(ms.GetBuffer(), 0, (int)ms.Length);
-        stream.Flush();
-    }
-
-    private void Changed(object? source)
-    {
-        _dirty = true;
         if (_persist is null)
         {
             return;
         }
-        // The write is flushed by a task of the writer's loop. The area outlives documents, so it keeps the loop of none of them.
-        IEventLoop? loop = _subscribers.Find(s => ReferenceEquals(s.Owner, source))?.Loop;
-        if (loop is null or HtmlEventLoop { IsDiscarded: true })
+        lock (_saveGate)
         {
-            Flush();
-        }
-        else if (!_flushQueued)
-        {
-            _flushQueued = true;
-            loop.QueueTask(TaskSource.Miscellaneous, Flush);
+            using var ms = new MemoryStream();
+            lock (_gate)
+            {
+                if (!_dirty)
+                {
+                    return;
+                }
+                _dirty = false;
+                Serialize(ms);
+            }
+            Write(_persist, ms);
         }
     }
 
+    private void Serialize(MemoryStream ms)
+    {
+        using var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true);
+        w.Write(Magic);
+        w.Write(_keys.Count);
+        foreach (var k in _keys)
+        {
+            WriteString(w, k);
+            WriteString(w, _map[k]);
+        }
+    }
+
+    private static void Write(IStorageArea persist, MemoryStream ms)
+    {
+        using var stream = StorageWait.Run(persist.OpenAsync(BlobName, StorageMode.Write, CancellationToken.None));
+        stream.Write(ms.GetBuffer(), 0, (int)ms.Length);
+        stream.Flush();
+    }
+
+    // Under _gate. Returns what the writer has to do once it has left the lock to get the change saved, or null.
+    private Action? Changed(object? source)
+    {
+        if (_persist is null)
+        {
+            return null;
+        }
+        _dirty = true;
+        // The write is flushed by a task of the writer's loop. The area outlives documents, so it keeps the loop of none of them.
+        Subscription? writer = null;
+        foreach (var s in _subscribers)
+        {
+            if (ReferenceEquals(s.Owner, source))
+            {
+                writer = s;
+                break;
+            }
+        }
+        if (writer is null || writer.Loop is HtmlEventLoop { IsDiscarded: true })
+        {
+            return Flush;
+        }
+        if (writer.FlushQueued)
+        {
+            return null;
+        }
+        writer.FlushQueued = true;
+        return FlushLater(writer);
+    }
+
+    // Apart from Changed, so that a write that queues nothing allocates nothing for it.
+    private Action FlushLater(Subscription writer) => () =>
+    {
+        try
+        {
+            writer.Loop.QueueTask(TaskSource.Miscellaneous, () =>
+            {
+                Unqueued(writer);
+                Flush();
+            });
+        }
+        catch (Exception)
+        {
+            // The host's context refuses the post: there is no later, so save now.
+            Unqueued(writer);
+            Flush();
+        }
+    };
+
+    private void Unqueued(Subscription writer)
+    {
+        lock (_gate)
+        {
+            writer.FlushQueued = false;
+        }
+    }
+
+    // Under _gate, so that every watcher's tasks are queued in the order of the writes. Queueing runs nothing of the watcher's.
     private void Broadcast(StorageChange change, object? source)
     {
         // HTML "broadcast a Storage object": every other Storage object of the area gets a task on its own loop.
@@ -200,7 +319,15 @@ internal sealed class WebStorageArea
             if (!ReferenceEquals(s.Owner, source))
             {
                 var handler = s.Handler;
-                s.Loop.QueueTask(TaskSource.DomManipulation, () => handler(change));
+                try
+                {
+                    s.Loop.QueueTask(TaskSource.DomManipulation, () => handler(change));
+                }
+                catch (Exception)
+                {
+                    // A watcher whose thread is gone without its page being closed: the host's context refuses the post. The others still
+                    // get the event, and the writer's change is still saved.
+                }
             }
         }
     }
@@ -219,40 +346,36 @@ internal sealed class WebStorageArea
         }
         catch (InvalidDataException)
         {
-            _keys.Clear();
-            _map.Clear();
-            _units = 0;
+            // Not our blob, or damaged from here on: what was read before stays.
         }
     }
 
-    // Untrusted bytes: every length is checked against what is left, and the entry count against a fixed cap.
+    // Untrusted bytes: every length is checked against what is left, and the entries and their size against fixed caps. Everything up to
+    // the first unreadable entry is kept. The entries themselves decide where the blob ends, not the announced count, which an unguarded
+    // writer could get wrong; a key stored twice keeps its first place and its last value.
     private void Parse(ReadOnlySpan<byte> data)
     {
         if (data.Length < 8 || BitConverter.ToInt32(data) != Magic)
         {
             throw new InvalidDataException("not a web storage blob");
         }
-        int count = BitConverter.ToInt32(data[4..]);
-        if (count < 0 || count > MaxEntries)
-        {
-            throw new InvalidDataException("bad entry count");
-        }
         int pos = 8;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < MaxEntries && pos < data.Length; i++)
         {
             string k = ReadString(data, ref pos);
             string v = ReadString(data, ref pos);
-            if (_map.ContainsKey(k))
+            bool seen = _map.TryGetValue(k, out var old);
+            long units = _units + (seen ? (long)v.Length - old!.Length : (long)k.Length + v.Length);
+            if (units > MaxLoadedUnits)
             {
-                throw new InvalidDataException("duplicate key");
+                throw new InvalidDataException("far over quota");
             }
-            _keys.Add(k);
+            if (!seen)
+            {
+                _keys.Add(k);
+            }
             _map[k] = v;
-            _units += (long)k.Length + v.Length;
-        }
-        if (_units > QuotaUnits)
-        {
-            throw new InvalidDataException("over quota");
+            _units = units;
         }
     }
 
@@ -299,7 +422,16 @@ internal sealed class WebStorageArea
 
         public Action<StorageChange> Handler { get; } = handler;
 
-        public void Dispose() => area._subscribers.Remove(this);
+        /// <summary>A save is waiting on this watcher's loop. Guarded by the area's lock.</summary>
+        public bool FlushQueued { get; set; }
+
+        public void Dispose()
+        {
+            lock (area._gate)
+            {
+                area._subscribers.Remove(this);
+            }
+        }
     }
 }
 
@@ -307,13 +439,14 @@ internal sealed class WebStorageArea
 /// The areas of one host: one per storage key for <c>localStorage</c>, one per (key, session) for <c>sessionStorage</c>. A resolver
 /// has one registry, so documents of the same origin in one process see the same area object and receive each other's changes.
 /// </summary>
-/// <remarks>Threading: event-loop thread only.</remarks>
+/// <remarks>Threading: any thread. Areas of different locations load independently of each other.</remarks>
 internal sealed class WebStorageRegistry
 {
     private static readonly ConditionalWeakTable<IStorageResolver, WebStorageRegistry> Registries = new();
 
     private readonly IStorageResolver _resolver;
-    private readonly Dictionary<StorageLocation, WebStorageArea> _areas = [];
+    // Guarded by itself; a slot's area is made under the slot's own lock, so one origin never waits for another's host.
+    private readonly Dictionary<StorageLocation, Slot> _areas = [];
 
     private WebStorageRegistry(IStorageResolver resolver) => _resolver = resolver;
 
@@ -343,19 +476,35 @@ internal sealed class WebStorageRegistry
             throw new DomError("SecurityError", "Storage is not available for an opaque origin.");
         }
         var location = new StorageLocation(kind, origin, partition);
-        if (_areas.TryGetValue(location, out var area))
+        Slot? slot;
+        lock (_areas)
         {
-            return area;
+            if (!_areas.TryGetValue(location, out slot))
+            {
+                _areas[location] = slot = new Slot();
+            }
         }
-        IStorageArea host;
-        try
+        lock (slot)
         {
-            host = _resolver.Resolve(location);
+            if (slot.Area is { } area)
+            {
+                return area;
+            }
+            IStorageArea host;
+            try
+            {
+                host = _resolver.Resolve(location);
+            }
+            catch (InvalidOperationException e)
+            {
+                throw new DomError("SecurityError", "The host does not allow storage here: " + e.Message);
+            }
+            return slot.Area = new WebStorageArea(host);
         }
-        catch (InvalidOperationException e)
-        {
-            throw new DomError("SecurityError", "The host does not allow storage here: " + e.Message);
-        }
-        return _areas[location] = new WebStorageArea(host);
+    }
+
+    private sealed class Slot
+    {
+        public WebStorageArea? Area;
     }
 }

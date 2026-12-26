@@ -8,7 +8,8 @@ namespace RecursiveAI.OneWebRuntime.Html;
 /// <see cref="WebStorageArea"/>. Other documents of the same storage key see its changes as <c>storage</c> events.
 /// </summary>
 /// <remarks>
-/// Threading: event-loop thread of the owning document. <c>SetItem</c> throws <c>QuotaExceededError</c> past the quota
+/// Threading: event-loop thread of the owning document; documents on other threads may use the same area at the same time, and each call
+/// sees a consistent state. <c>SetItem</c> throws <c>QuotaExceededError</c> past the quota
 /// (see <see cref="WebStorageArea.QuotaUnits"/>). The legacy named properties (<c>storage.foo</c>, <c>delete storage.foo</c>,
 /// enumeration) come from <see cref="SupportedPropertyNames"/>, <see cref="GetItem"/>, <see cref="SetItem"/> and <see cref="RemoveItem"/>.
 /// </remarks>

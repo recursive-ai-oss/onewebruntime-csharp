@@ -39,6 +39,7 @@ The databases of one storage key are one OneLite file, `indexeddb.sqlite`, with 
 
 - The storage key is the document's serialized origin. A document whose origin is opaque (anything but `http`, `https`, `ws`, `wss`, `ftp`) has no storage: the accessors throw `SecurityError`.
 - Every location is asked from `WebHost.Storage` (`IStorageResolver`): `LocalStorage` and `SessionStorage` keep one small blob each, `IndexedDb` keeps its database through OneLite. Documents of one host and key share one area object, so a change in one is seen by the other and fires a `storage` event at the other's window.
+- Those documents may run on different threads. Each Web Storage call is atomic; a sequence of calls is not. Events are queued in the order of the writes. Saves of one area never overlap, and a damaged blob loads as far as it can be read.
 - Session storage belongs to a script environment; two environments of one origin do not share it.
 - `navigator.storage.persist()` asks `WebHost.Permissions` for `persistent-storage`; the answer is remembered per resolver and origin for `persisted()`.
 - `estimate()` asks the resolver when it also implements `IStorageQuota`; otherwise usage is the engine's own count (Web Storage code units × 2 plus the bytes of IndexedDB records held in memory) and the quota is 1 GiB.
