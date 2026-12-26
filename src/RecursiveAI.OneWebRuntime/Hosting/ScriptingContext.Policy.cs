@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using RecursiveAI.OneHtml.Mutation;
@@ -191,9 +192,7 @@ public sealed partial class ScriptingContext
             return true;
         }
 
-        // Most addresses are absolute, and need no look at the document's base.
-        if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? url)
-            && (!Uri.TryCreate(DocumentObject?.BaseURI, UriKind.Absolute, out Uri? baseUrl) || !Uri.TryCreate(baseUrl, address, out url)))
+        if (!TryNamedUrl(address, out Uri? url))
         {
             return true;
         }
@@ -206,6 +205,11 @@ public sealed partial class ScriptingContext
         return Secured(url, ResourceKind.Image, fromImageSet: false) is { } secured
             && (_csp is not { IsEmpty: false } policies || policies.AllowsUrl(Destinations.Image, secured, report: false));
     }
+
+    // An address as the document names it, parsed against its base by the URL Standard. Uri alone takes "/x" and "//host/x" for a
+    // file's path on Unix, which no policy for the page's addresses would then be asked about.
+    private bool TryNamedUrl(string address, [NotNullWhen(true)] out Uri? url) =>
+        Uri.TryCreate(Html.UrlResolution.Resolve(address, DocumentObject?.BaseURI ?? "about:blank"), UriKind.Absolute, out url);
 
     // Mixed Content and Upgrade Insecure Requests; null when the address must not be asked for.
     private Uri? Secured(Uri url, ResourceKind kind, bool fromImageSet)
