@@ -30,7 +30,7 @@
     <PackageId>$(MSBuildProjectName)</PackageId>
     <IsPackable>true</IsPackable>
     <!-- The one place the package version lives. All packages of the library ship with the same version. -->
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Authors>Recursive AI, LLC</Authors>
     <Company>Recursive AI, LLC</Company>
     <Copyright>Copyright (c) Recursive AI, LLC</Copyright>
@@ -42,7 +42,7 @@
     <RepositoryUrl>https://github.com/recursive-ai-oss/onewebruntime-csharp</RepositoryUrl>
     <PackageProjectUrl>https://recursiveai.org/onewebruntime/</PackageProjectUrl>
     <!-- Packing fails on an unintended breaking change against the last published version. Move the baseline to each new release. -->
-    <PackageValidationBaselineVersion>1.0.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
