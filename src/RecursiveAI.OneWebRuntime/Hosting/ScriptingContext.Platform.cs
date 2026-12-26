@@ -48,6 +48,25 @@ public sealed partial class ScriptingContext
         public void Dispose() => s_current = previous;
     }
 
+    // Around a member call from script of this document: ScriptingContext.Current stays, for it stands for the incumbent, unless it
+    // is a document of another engine. An engine holds one origin and its script can call the functions of that engine only, so such a
+    // document did not make this call, however script came to run (a proxy trap, a getter, a custom element reaction): this one, whose
+    // member it is, has the caller's origin.
+    private IDisposable EnterMemberCall(Dom.DomHost dom)
+    {
+        IDisposable document = dom.MakeCurrent();
+        return ReferenceEquals(Current?.Agent, Agent) ? document : new MemberScope(MakeCurrent(), document);
+    }
+
+    private sealed class MemberScope(IDisposable first, IDisposable then) : IDisposable
+    {
+        public void Dispose()
+        {
+            then.Dispose();
+            first.Dispose();
+        }
+    }
+
     private sealed class CurrentScope(ScriptingContext? previous) : IDisposable
     {
         public void Dispose() => s_current = previous;

@@ -655,7 +655,7 @@ public sealed partial class ScriptingContext
             return;
         }
 
-        Realm.EnterCall = _ => dom.MakeCurrent();
+        Realm.EnterCall = _ => EnterMemberCall(dom);
         dom.ScriptRealm = Realm;
         Realm.HtmlConstructor = (realm, iface, newTarget) =>
             (dom.CustomElements ?? throw new InvalidOperationException("The document has no event loop."))

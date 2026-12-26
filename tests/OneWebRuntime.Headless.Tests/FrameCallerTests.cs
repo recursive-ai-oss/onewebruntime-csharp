@@ -44,7 +44,7 @@ public sealed class FrameCallerTests
           const t = (name, f) => { try { seen[name] = String(f()) } catch (e) { seen[name] = e.name } };
           t('sent', () => parent.postMessage('sent', '*'));
           new BroadcastChannel('c').postMessage('from frame');
-          new BroadcastChannel('d').onmessage = e => { seen.heard = e.data };
+          new BroadcastChannel('d').onmessage = e => { parent.postMessage('heard ' + e.data, '*') };
           t('href', () => location.href.split('/')[2]);
           t('worker', () => { new Worker('https://app.test/w.js').onmessage = e => { seen.pageWorker = e.data }; return 'started' });
           t('open', () => open('https://app.test/dest', '_blank') && 'window');
@@ -126,6 +126,9 @@ public sealed class FrameCallerTests
         page.RunUntilIdle(1000);
 
         Assert.Equal(App + "/index.html", page.Url.AbsoluteUri);
+        // Neither what the frame says on a channel is heard by the page, nor the other way round.
+        Assert.Equal("", page.Script.MainWorld.Evaluate("heard.join()").ToString());
+        Assert.DoesNotContain("heard from page", page.Script.MainWorld.Evaluate("got.join()").ToString(), StringComparison.Ordinal);
         // A removed frame has no window to report from, and opens nothing.
         if (way == "removed")
         {
@@ -140,7 +143,7 @@ public sealed class FrameCallerTests
         Assert.StartsWith($"frame {origin} seen href=other.test {open} ", got[1]);
         // Neither the page's script as the frame's worker (refused, or never heard from) nor what the page broadcasts.
         Assert.DoesNotContain("pageWorker", got[^1]);
-        Assert.DoesNotContain("heard=", got[^1]);
+        Assert.DoesNotContain(got, message => message.Contains("heard from page", StringComparison.Ordinal));
         Assert.Equal(sandboxed ? 0 : 1, windows.Requests.Count);
     }
 

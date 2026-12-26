@@ -62,7 +62,7 @@ public sealed partial class ScriptingContext
         realm.EnterScript = EnterCallbackScope;
         if (Dom is { } dom)
         {
-            realm.EnterCall = _ => dom.MakeCurrent();
+            realm.EnterCall = _ => EnterMemberCall(dom);
         }
 
         InstallGlobals(js);
