@@ -350,7 +350,8 @@ public sealed class LoopbackTests
             Assert.Equal(["message:one:1", "named:two", "error"], log);
             Assert.Equal(EventSource.Connecting, es.ReadyState);
             h.Clock.Advance(TimeSpan.FromSeconds(3));
-            h.PumpUntil(() => log.Count == 5);
+            // The server ends this stream as well: on a slow machine its error can come in the same turn as the two events.
+            h.PumpUntil(() => log.Count >= 5);
             Assert.Equal(2, server.Requests.Count(r => r == "GET /sse"));
             es.Close();
         }
