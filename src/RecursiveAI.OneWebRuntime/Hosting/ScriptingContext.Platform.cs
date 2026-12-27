@@ -405,31 +405,74 @@ public sealed partial class ScriptingContext
     /// <summary>The script realm of this document. <see cref="Engine"/> may be shared with other documents of its origin.</summary>
     public JsRealm JsRealm => Realm.Js;
 
-    // The "site for cookies" (RFC 6265bis §5.2): the top-level page's address, or that of the nearest ancestor of another site, so that a
-    // page framed by another site inside its own is third-party too.
+    // The "site for cookies" (RFC 6265bis §5.2) of what this document asks for, its own address being url: the top-level page's address when
+    // every document from here up is of that site, else one of another site, so that a page framed by another site inside its own is
+    // third-party too. Documents are judged by their origins, not their addresses: an opaque one is of no site, and an about: one has its
+    // creator's.
     internal Uri CookieSiteUrl(Uri url)
     {
         // A sandboxed document without an origin is same-site with nothing.
         if ((Sandbox & global::RecursiveAI.OneWebRuntime.Navigation.SandboxFlags.Origin) != 0)
         {
-            return new Uri("https://sandboxed.invalid/");
+            return NoSite;
         }
 
-        if (Navigable is not { Parent: not null } navigable)
+        if (Navigable is not { Parent: not null })
         {
             return url;
         }
 
-        for (Navigation.Navigable? n = navigable.Parent; n is not null; n = n.Parent)
+        // An about: or blob: address names no site; the document's origin does.
+        return SiteFromHereUp(url.Scheme is "about" or "blob" && SiteAddress is { } own ? own : url);
+    }
+
+    // As CookieSiteUrl for the request that loads a frame of this document, which is one of the frame's ancestors, the top-level page too.
+    internal Uri ChildCookieSiteUrl(Uri url) => Navigable is null ? url : SiteFromHereUp(url);
+
+    private static Uri NoSite => new("https://sandboxed.invalid/");
+
+    // The address that stands for this document when cookies compare sites: its own, or one of the origin it was given. Null when its
+    // origin is opaque.
+    private Uri? SiteAddress
+    {
+        get
         {
-            Uri ancestor = n.ActiveContext._documentUrl;
-            if (ancestor.Scheme is "http" or "https" && Cookies.CookieJar.SiteOf(ancestor) != Cookies.CookieJar.SiteOf(url))
+            string origin = OriginString;
+            // A blob: address carries the origin of its maker.
+            if (origin == "null" && _inheritedOrigin is null && _documentUrl.Scheme == "blob")
             {
-                return ancestor;
+                origin = _documentUrl.AbsoluteUri["blob:".Length..];
+            }
+
+            return Uri.TryCreate(origin, UriKind.Absolute, out Uri? parsed) && parsed.Scheme is "http" or "https"
+                ? (_documentUrl.Scheme is "http" or "https" ? _documentUrl : parsed)
+                : null;
+        }
+    }
+
+    private Uri SiteFromHereUp(Uri url)
+    {
+        Uri? top = null;
+        bool opaque = false;
+        Navigation.Navigable? above = Navigable?.Parent;
+        for (ScriptingContext? document = this; document is not null; document = above?.ActiveContext, above = above?.Parent)
+        {
+            if (document.SiteAddress is not { } address)
+            {
+                // Keep looking: an ancestor of another site also says what a third party's storage is kept under.
+                opaque = true;
+            }
+            else if (Cookies.CookieJar.SiteOf(address) != Cookies.CookieJar.SiteOf(url))
+            {
+                return address;
+            }
+            else
+            {
+                top = address;
             }
         }
 
-        return navigable.Top.ActiveContext._documentUrl;
+        return opaque || top is null ? NoSite : top;
     }
 
     // The site a third-party frame's storage is kept under, apart from the same origin's own; null when first-party.

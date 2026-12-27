@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RecursiveAI.OneWebRuntime.Cookies;
 using Xunit;
 using Rig = RecursiveAI.OneWebRuntime.Tests.TargetNavigationTests.Rig;
@@ -27,5 +28,26 @@ public sealed class CrossSiteDocumentCookieTests
         r.Script($"for (const a of ['a=1; SameSite=Strict', 'b=1; SameSite=Lax', 'c=1', 'd=1; SameSite=None']) document.cookie = a + '{rest}'", r.Main.Children[0]);
         Assert.Equal("none=1; d=1", r.Eval("document.cookie", r.Main.Children[0]));
         Assert.Equal(5, jar.Count);
+    }
+
+    [Theory]
+    [InlineData("data:text/html,<iframe src=https://app.test/v></iframe>", null, "none=1")]
+    [InlineData(null, "<iframe src=https://app.test/v></iframe>", "strict=1; lax=1; none=1")]
+    [InlineData("https://other.test/m", null, "none=1")]
+    public void A_frame_is_judged_by_the_origins_of_the_documents_around_it(string? src, string? srcdoc, string seen)
+    {
+        var jar = new CookieJar(new CookieJarOptions { ThirdParty = ThirdPartyCookiePolicy.Allow });
+        var r = new Rig(cookies: jar).Page("/v", "<p>v</p>").Page("https://other.test/m", "<iframe src=https://app.test/v></iframe>");
+        foreach ((string name, CookieSameSite sameSite) in new[] { ("strict", CookieSameSite.Strict), ("lax", CookieSameSite.Lax), ("none", CookieSameSite.None) })
+        {
+            jar.Add(new Cookie(name, "1", "app.test") { Secure = true, SameSite = sameSite }, r.Host.Clock.UtcNow);
+        }
+
+        r.Start(src is null ? $"<iframe srcdoc=\"{srcdoc}\"></iframe>" : $"<iframe src=\"{src}\"></iframe>");
+        Assert.Equal(seen, r.Eval("document.cookie", r.Main.Children[0].Children[0]));
+
+        // The request that loaded the inner frame carried the same.
+        var sent = r.Resolver.Sent.Last(q => q.Url.AbsolutePath == "/v");
+        Assert.Equal(seen, sent.Headers.FirstOrDefault(h => h.Key.Equals("Cookie", StringComparison.OrdinalIgnoreCase)).Value);
     }
 }

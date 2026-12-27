@@ -291,7 +291,7 @@ public sealed partial class Navigable
         ScriptingContext parent = _active;
         var source = new Csp.CspReportSource(
             url, WebContext.OriginOf(url), referrer is null ? string.Empty : Csp.CspReports.Strip(referrer), response.Status, Csp.CspReports.Endpoints(headers, url));
-        var resolver = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(url) ?? url);
+        var resolver = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.ChildCookieSiteUrl(url) ?? url);
         policies.Violated = violation =>
         {
             parent.Console.Warn((violation.Policy.ReportOnly ? "Report only: " : string.Empty) + "Content Security Policy does not let " + violation.Blocked + " be framed here.");

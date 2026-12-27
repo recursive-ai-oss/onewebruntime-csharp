@@ -815,7 +815,7 @@ public sealed partial class Navigable
         }
 
         string? refused = null;
-        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.CookieSiteUrl(requested) ?? requested, (to, redirected) =>
+        var cookies = new CookieResolver(_host.Resolver, _host.Cookies, _host.CookieHandling, _host.Clock, () => Parent?._active.ChildCookieSiteUrl(requested) ?? requested, (to, redirected) =>
             {
                 string? refusal = secureFrame && !Referrers.IsTrustworthy(to) ? "Mixed content" : redirected ? Judge(to, true) : null;
                 refused ??= refusal;
