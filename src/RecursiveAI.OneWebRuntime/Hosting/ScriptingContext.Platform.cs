@@ -327,7 +327,6 @@ public sealed partial class ScriptingContext
 
         // What a surviving object may still ask for is compiled now: a released realm takes no new source.
         Bindings.ScriptValues.Prepare(realm);
-        Navigation.CrossOriginWindow.Prepare(realm);
         Engine.ReleaseRealm(realm.Js);
     }
 

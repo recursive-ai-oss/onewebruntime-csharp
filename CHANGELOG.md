@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- A page that replaced built-ins such as `Function.prototype.apply` could obtain the window of a frame or popup of another origin through its `postMessage`, and so run script as that origin and read what it shows.
+
 ## [1.1.1] - 2026-12-26
 
 ### Security

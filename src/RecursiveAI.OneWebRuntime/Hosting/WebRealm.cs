@@ -220,6 +220,9 @@ public sealed class WebRealm
         }
     }
 
+    /// <summary>What makes this realm's view of a window of another origin, and its <c>postMessage</c> as the realm started with it.</summary>
+    internal (JsValue Factory, JsValue PostMessage)? CrossOriginWindow { get; set; }
+
     /// <summary>The WindowProxy of a realm whose global object is a <c>Window</c> (HTML 7.2.2), or null.</summary>
     internal JsObject? GlobalProxy { get; set; }
 

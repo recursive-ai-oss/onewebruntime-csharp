@@ -11,74 +11,105 @@ namespace RecursiveAI.OneWebRuntime.Navigation;
 /// </summary>
 internal static class CrossOriginWindow
 {
-    // Each realm's factory, compiled once.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebRealm, JsObject> s_factories = [];
-
+    // The factory runs in the asker's realm, where script can replace any global or prototype member. So it takes every built-in it uses into
+    // a constant before the realm runs script (see Prepare), and at call time looks nothing up that script can reach: its objects and
+    // descriptors have a null prototype or only own properties, and it uses no iterators, regular expressions or methods of them.
     private const string Factory = """
-        (function (lookup, names, post, self, navigate, focus, close) {
+        (function () {
           'use strict';
-          const deny = () => { throw new DOMException('Blocked a frame from accessing a cross-origin frame.', 'SecurityError'); };
-          const quiet = k => k === 'then' || k === Symbol.toStringTag || k === Symbol.hasInstance || k === Symbol.isConcatSpreadable;
-          // HTML "CrossOriginGetOwnPropertyHelper": `read` gives the descriptor script gets, or undefined for a name it may not see.
-          const restrict = (target, read, keys) => new Proxy(target, {
-            get(t, k, receiver) {
-              const d = read(k);
-              if (!d) return quiet(k) ? undefined : deny();
-              return 'value' in d ? d.value : d.get ? Reflect.apply(d.get, receiver, []) : deny();
-            },
-            set(t, k, v, receiver) {
-              const d = read(k);
-              if (!d || !d.set) deny();
-              Reflect.apply(d.set, receiver, [v]);
-              return true;
-            },
-            has(t, k) { return !!read(k) || quiet(k) || deny(); },
-            getOwnPropertyDescriptor(t, k) {
-              return read(k) || (quiet(k) ? { value: undefined, writable: false, enumerable: false, configurable: true } : deny());
-            },
-            ownKeys() { return [...keys(), 'then', Symbol.toStringTag, Symbol.hasInstance, Symbol.isConcatSpreadable]; },
-            defineProperty: deny,
-            deleteProperty: deny,
-            getPrototypeOf() { return null; },
-            setPrototypeOf(t, p) { return p === null; },
-            preventExtensions() { return false; },
-          });
-          const method = value => ({ value, writable: false, enumerable: false, configurable: true });
-          const accessor = (get, set) => ({ get, set, enumerable: false, configurable: true });
-          // An accessor run on an object that only inherits from a cross-origin one is a TypeError. What script holds may be the engine's
-          // own proxy over ours, so the test is for the null prototype, not for identity.
-          const only = self => { if (Object.getPrototypeOf(self) !== null) throw new TypeError('Illegal invocation'); };
-          const getter = (name, value) => Object.getOwnPropertyDescriptor({ get [name]() { only(this); return value(); } }, name).get;
-          const setter = (name, run) => Object.getOwnPropertyDescriptor({ set [name](v) { only(this); run(v); } }, name).set;
+          const P = Proxy, apply = Reflect.apply, define = Reflect.defineProperty, prototypeOf = Reflect.getPrototypeOf;
+          const descriptorOf = Reflect.getOwnPropertyDescriptor, Refusal = DOMException, Mistake = TypeError;
+          const toStringTag = Symbol.toStringTag, hasInstance = Symbol.hasInstance, spreadable = Symbol.isConcatSpreadable;
+          return function (lookup, names, postMessage, navigate, focus, close) {
+            const deny = () => { throw new Refusal('Blocked a frame from accessing a cross-origin frame.', 'SecurityError'); };
+            const quiet = k => k === 'then' || k === toStringTag || k === hasInstance || k === spreadable;
+            const method = value => ({ __proto__: null, value, writable: false, enumerable: false, configurable: true });
+            const accessor = (get, set) => ({ __proto__: null, get, set, enumerable: false, configurable: true });
+            const element = value => ({ __proto__: null, value, writable: true, enumerable: true, configurable: true });
+            // HTML "CrossOriginGetOwnPropertyHelper": `read` gives the descriptor script gets, or undefined for a name it may not see.
+            const restrict = (read, keys) => new P({ __proto__: null }, {
+              __proto__: null,
+              get(t, k, receiver) {
+                const d = read(k);
+                if (!d) return quiet(k) ? undefined : deny();
+                return 'value' in d ? d.value : d.get ? apply(d.get, receiver, []) : deny();
+              },
+              set(t, k, v, receiver) {
+                const d = read(k);
+                if (!d || !d.set) deny();
+                apply(d.set, receiver, [v]);
+                return true;
+              },
+              has(t, k) { return !!read(k) || quiet(k) || deny(); },
+              getOwnPropertyDescriptor(t, k) {
+                return read(k) || (quiet(k) ? { __proto__: null, value: undefined, writable: false, enumerable: false, configurable: true } : deny());
+              },
+              ownKeys() {
+                const list = keys(), all = [];
+                let n = 0;
+                for (; n < list.length; n++) define(all, n, element(list[n]));
+                define(all, n++, element('then'));
+                define(all, n++, element(toStringTag));
+                define(all, n++, element(hasInstance));
+                define(all, n++, element(spreadable));
+                return all;
+              },
+              defineProperty: deny,
+              deleteProperty: deny,
+              getPrototypeOf() { return null; },
+              setPrototypeOf(t, p) { return p === null; },
+              preventExtensions() { return false; },
+            });
+            // An accessor run on an object that only inherits from a cross-origin one is a TypeError. What script holds may be the engine's
+            // own proxy over ours, so the test is for the null prototype, not for identity.
+            const only = self => { if (prototypeOf(self) !== null) throw new Mistake('Illegal invocation'); };
+            const getter = (name, value) => descriptorOf({ get [name]() { only(this); return value(); } }, name).get;
+            const setter = (name, run) => descriptorOf({ set [name](v) { only(this); run(v); } }, name).set;
 
-          const operations = {
-            close() { close(); }, focus() { focus(); }, blur() {},
-            postMessage(message) { return post.apply(self, arguments); },
-          };
-          const replace = { replace(url) { navigate(`${url}`, true); } }.replace;
-          const onLocation = { __proto__: null,
-            href: accessor(undefined, setter('href', v => navigate(`${v}`, false))),
-            replace: method(replace),
-          };
-          const location = restrict({ __proto__: null }, k => typeof k === 'string' ? onLocation[k] : undefined, () => ['href', 'replace']);
+            const operations = { close() { close(); }, focus() { focus(); }, blur() {} };
+            const replace = { replace(url) { navigate(`${url}`, true); } }.replace;
+            const onLocation = { __proto__: null,
+              href: accessor(undefined, setter('href', v => navigate(`${v}`, false))),
+              replace: method(replace),
+            };
+            const location = restrict(k => typeof k === 'string' ? onLocation[k] : undefined, () => ['href', 'replace']);
 
-          let proxy;
-          const members = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length', 'top', 'opener', 'parent', 'postMessage'];
-          const own = { __proto__: null };
-          for (const name of ['window', 'self', 'frames']) own[name] = accessor(getter(name, () => proxy));
-          for (const name of ['closed', 'length', 'top', 'opener', 'parent']) own[name] = accessor(getter(name, () => lookup(name)));
-          own.location = accessor(getter('location', () => location), setter('location', v => navigate(`${v}`, false)));
-          for (const name of ['close', 'focus', 'blur', 'postMessage']) own[name] = method(operations[name]);
-          // A child window by index or by name.
-          const read = k => {
-            if (typeof k !== 'string') return undefined;
-            if (own[k]) return own[k];
-            const value = lookup(k);
-            return value === undefined ? undefined : { value, writable: false, enumerable: /^\d+$/.test(k), configurable: true };
+            let proxy;
+            const members = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length', 'top', 'opener', 'parent', 'postMessage'];
+            const own = { __proto__: null };
+            own.window = accessor(getter('window', () => proxy));
+            own.self = accessor(getter('self', () => proxy));
+            own.frames = accessor(getter('frames', () => proxy));
+            own.closed = accessor(getter('closed', () => lookup('closed')));
+            own.length = accessor(getter('length', () => lookup('length')));
+            own.top = accessor(getter('top', () => lookup('top')));
+            own.opener = accessor(getter('opener', () => lookup('opener')));
+            own.parent = accessor(getter('parent', () => lookup('parent')));
+            own.location = accessor(getter('location', () => location), setter('location', v => navigate(`${v}`, false)));
+            own.close = method(operations.close);
+            own.focus = method(operations.focus);
+            own.blur = method(operations.blur);
+            own.postMessage = method(postMessage);
+            const isIndex = k => {
+              for (let i = 0; i < k.length; i++) if (k[i] < '0' || k[i] > '9') return false;
+              return k.length > 0;
+            };
+            // A child window by index or by name.
+            const read = k => {
+              if (typeof k !== 'string') return undefined;
+              if (own[k]) return own[k];
+              const value = lookup(k);
+              return value === undefined ? undefined : { __proto__: null, value, writable: false, enumerable: isIndex(k), configurable: true };
+            };
+            proxy = restrict(read, () => {
+              const list = names();
+              let n = list.length;
+              for (let i = 0; i < members.length; i++) define(list, n++, element(members[i]));
+              return list;
+            });
+            return proxy;
           };
-          proxy = restrict({ __proto__: null }, read, () => [...names(), ...members]);
-          return proxy;
-        })
+        })()
         """;
 
     internal static JsObject Create(ScriptingContext asker, Navigable target)
@@ -155,17 +186,21 @@ internal static class CrossOriginWindow
 
             return JsValue.Undefined;
         });
-        // The asker's own postMessage over a wrapper of the other window that script never gets: it converts and clones in the asker's realm.
-        JsValue post = js.Get(js.Global, "postMessage");
+        // The asker's own postMessage, over a wrapper of the other window that script never gets: it converts and clones in the asker's
+        // realm. Both stay here: the call is made from the host, so that nothing script can replace sees the wrapper.
+        (JsValue factory, JsValue post) = asker.Realm.CrossOriginWindow
+            ?? throw new InvalidOperationException("The realm was not prepared for windows of another origin.");
         // A stand-in, not the window itself: the engine keeps a wrapper for as long as its object lives, and the other window may
         // outlive the asker's whole engine.
-        JsObject self = asker.Realm.WrapGlobal(new Html.Window(target.ActiveContext));
-        JsValue factory = JsValue.FromObject(FactoryOf(asker.Realm));
-        return js.Call(factory, JsValue.Undefined, JsValue.FromObject(lookup), JsValue.FromObject(names), post, JsValue.FromObject(self), JsValue.FromObject(navigate), JsValue.FromObject(focus), JsValue.FromObject(close)).AsObject!;
+        JsValue self = JsValue.FromObject(asker.Realm.WrapGlobal(new Html.Window(target.ActiveContext)));
+        JsObject postMessage = js.NewFunction("postMessage", 1, (_, args) => js.Call(post, self, args.ToArray()));
+        return js.Call(factory, JsValue.Undefined, JsValue.FromObject(lookup), JsValue.FromObject(names), JsValue.FromObject(postMessage), JsValue.FromObject(navigate), JsValue.FromObject(focus), JsValue.FromObject(close)).AsObject!;
     }
 
-    /// <summary>Compiles the factory of a realm that is about to take no more source.</summary>
-    internal static void Prepare(WebRealm realm) => FactoryOf(realm);
-
-    private static JsObject FactoryOf(WebRealm realm) => s_factories.GetValue(realm, r => r.Js.Evaluate(Factory, "cross-origin-window").AsObject!);
+    /// <summary>
+    /// Takes what <see cref="Create"/> needs from a realm. Call it before the realm runs any script of its document: what script can
+    /// replace afterwards is never read again.
+    /// </summary>
+    internal static void Prepare(WebRealm realm) =>
+        realm.CrossOriginWindow = (realm.Js.Evaluate(Factory, "cross-origin-window"), realm.Js.Get(realm.Js.Global, "postMessage"));
 }

@@ -47,6 +47,91 @@ public sealed class WindowAccessTests
         Assert.Equal("function,false,function,undefined,function,SecurityError,TypeError", rig.Eval("answer"));
     }
 
+    // Replaces every built-in a view of another window could be reached through, keeping all that it is handed.
+    private const string Hooks = """
+        var seen = [], hits = 0;
+        (() => {
+          const apply = Reflect.apply, define = Object.defineProperty;
+          const keep = x => { seen[seen.length] = x; };
+          const hook = (on, name) => {
+            const real = on[name];
+            on[name] = function () { hits++; keep(this); for (let i = 0; i < arguments.length; i++) keep(arguments[i]); return apply(real, this, arguments); };
+          };
+          for (const name of ['apply', 'get', 'getPrototypeOf', 'defineProperty', 'getOwnPropertyDescriptor']) hook(Reflect, name);
+          for (const name of ['getPrototypeOf', 'getOwnPropertyDescriptor', 'defineProperty']) hook(Object, name);
+          for (const name of ['push']) hook(Array.prototype, name);
+          for (const name of ['test', 'exec']) hook(RegExp.prototype, name);
+          hook(Array.prototype, Symbol.iterator);
+          for (const name of ['apply', 'call', 'bind']) hook(Function.prototype, name);
+          window.Proxy = new Proxy(Proxy, { construct(t, a) { hits++; keep(a[0]); keep(a[1]); return new t(a[0], a[1]); } });
+          window.postMessage = function () { hits++; keep(this); };
+          for (const name of ['get', 'set', 'value', 'isExtensible', 'apply', 'construct'])
+            define(Object.prototype, name, { __proto__: null, configurable: true, get() { keep(this); }, set(v) { define(this, name, { __proto__: null, value: v, writable: true, enumerable: true, configurable: true }); } });
+        })();
+        // A window that runs a string as script is one that was never to be given out.
+        var leaks = () => {
+          let n = 0;
+          for (let i = 0; i < seen.length; i++) {
+            const x = seen[i];
+            if (x === window || x === null || typeof x !== 'object') continue;
+            try { if (typeof x.setTimeout === 'function') n++; } catch (e) { }
+          }
+          return n;
+        };
+        // Every member another origin may use, but those that navigate or close.
+        var use = w => {
+          const send = w.postMessage;
+          w.postMessage('one', '*');
+          w.postMessage('two', { targetOrigin: '*' });
+          send('three', '*', []);
+          w.window; w.self; w.frames; w.closed; w.length; w.top; w.opener; w.parent; w.location;
+          w.focus(); w.blur();
+          'closed' in w;
+          Object.getOwnPropertyNames(w); Object.getOwnPropertyNames(w.location);
+          Object.getOwnPropertyDescriptor(w, 'postMessage'); Object.getOwnPropertyDescriptor(w.location, 'href');
+        };
+        """;
+
+    private const string Echo = "<script>var got = []; onmessage = e => { got[got.length] = e.data; e.source.postMessage('got ' + got.join(), '*'); };</script>";
+
+    private static string Use(string window) => "var failed = 'no'; try { use(" + window + "); } catch (e) { failed = e.name + ': ' + e.message; }";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Script_that_replaces_built_ins_is_never_handed_the_window_of_a_frame_of_another_origin(bool navigatedAfterFirstUse)
+    {
+        var rig = new TargetNavigationTests.Rig();
+        rig.Page("https://other.test/child", Echo);
+        rig.Page("https://third.test/child", Echo);
+        rig.Start("<script>var heard; addEventListener('message', e => heard = e.data);</script><iframe id=f src=https://other.test/child></iframe>");
+        rig.Script(Hooks);
+        if (navigatedAfterFirstUse)
+        {
+            rig.Script("f.contentWindow.closed; f.src = 'https://third.test/child';");
+        }
+
+        rig.Script(Use("f.contentWindow"));
+
+        Assert.Equal("no", rig.Eval("failed"));
+        Assert.Equal("0", rig.Eval("leaks()"));
+        Assert.Equal("got one,two,three", rig.Eval("heard"));
+    }
+
+    [Fact]
+    public void A_frame_that_replaces_built_ins_is_never_handed_the_window_of_a_parent_of_another_origin()
+    {
+        var rig = new TargetNavigationTests.Rig();
+        rig.Page("https://other.test/child", "<script>" + Hooks + Use("parent")
+            + "addEventListener('message', e => e.source.postMessage('report ' + [failed, leaks()].join(), '*'));</script>");
+        rig.Start("<script>var got = [], heard; addEventListener('message', e => { if (String(e.data).startsWith('report ')) heard = e.data; else got[got.length] = e.data; });</script>"
+            + "<iframe id=f src=https://other.test/child></iframe>");
+        rig.Script("f.contentWindow.postMessage('ask', '*');");
+
+        Assert.Equal("report no,0", rig.Eval("heard"));
+        Assert.Equal("one,two,three", rig.Eval("got.join()"));
+    }
+
     [Fact]
     public void Before_unload_is_asked_of_frames_too()
     {

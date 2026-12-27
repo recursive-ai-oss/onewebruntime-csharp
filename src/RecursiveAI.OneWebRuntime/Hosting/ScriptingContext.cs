@@ -163,6 +163,8 @@ public sealed partial class ScriptingContext
         InstallConsole(Realm.Js);
         HideSharedMemory(Realm.Js);
         InstallWebPlatform();
+        // Before any script of the document runs.
+        Navigation.CrossOriginWindow.Prepare(Realm);
         // Generated typed proxies reach script through this; the most recently created environment is the one they use.
         var proxyHost = _proxyHost = new ScriptProxyHost(this);
         Proxies.JsBridge.Host = proxyHost;
