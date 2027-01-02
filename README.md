@@ -22,6 +22,8 @@ the same recorded steps.
 dotnet add package RecursiveAI.OneWebRuntime
 ```
 
+Known issue: `new Request(..., {mode:'no-cors'})` can keep non-safelisted headers; fixed in the next release.
+
 ## Quick start
 
 Script and C# share one document: what JavaScript builds, C# reads and edits,
